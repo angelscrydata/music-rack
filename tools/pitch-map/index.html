@@ -329,12 +329,16 @@ function droneOff(){
   d.oscs.forEach(o=>o.stop(c.currentTime+.3));$('dgo').textContent='drone on';$('dgo').classList.remove('on');$('dnote').textContent='';
 }
 const droneRestart=()=>{if(drone){droneOff();setTimeout(droneOn,320)}};
+// guide notes are scheduled ahead, so keep hold of them to cancel the rest if the exercise stops early
+let plucks=[];
+function hush(){const c=ctx;if(c)for(const p of plucks){try{p.g.gain.cancelScheduledValues(c.currentTime);p.g.gain.setTargetAtTime(0,c.currentTime,.01);p.o.stop(c.currentTime+.05);p.o2.stop(c.currentTime+.05)}catch(e){}}plucks=[]}
 function pluck(m,when,len=.5,vol=.16){
   const c=ac(),o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain();
   o.type='triangle';o2.type='sine';o.frequency.value=hz(m);o2.frequency.value=hz(m+12);
   const g2=c.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(c.destination);
   g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(vol,when+.02);g.gain.exponentialRampToValueAtTime(.001,when+len);
   o.start(when);o2.start(when);o.stop(when+len+.05);o2.stop(when+len+.05);
+  plucks.push({g,o,o2});o.onended=()=>{plucks=plucks.filter(p=>p.o!==o)};
 }
 const ctxAt=t=>ctx.currentTime+(t-performance.now()/1000);
 
@@ -436,7 +440,7 @@ function tickEx(now){
   if(now>ex.notes.at(-1).t1+.2)endEx();
 }
 function endEx(cut){
-  if(!ex)return;ex.over=true;$('ego').textContent='start';$('ego').classList.remove('on');
+  if(!ex)return;ex.over=true;hush();$('ego').textContent='start';$('ego').classList.remove('on');
   if(cut){$('eres').textContent='stopped.';return}
   // the average only covers moments you were on the note, so a missed note doesn't skew it
   const hits=ex.notes.filter(n=>n.hit).length,gn=ex.notes.reduce((a,n)=>a+n.good,0),dv=ex.notes.reduce((a,n)=>a+n.gdev,0)/Math.max(1,gn);
