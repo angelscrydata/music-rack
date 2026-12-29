@@ -89,7 +89,10 @@ select:hover{background-color:#241029}
 
 /* fx */
 .fx{display:flex;flex-direction:column;gap:12px}
-.fxhd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fxhd{display:flex;align-items:center;gap:6px;min-width:0}
+#presets{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#4a2d52 transparent;padding-bottom:4px;scroll-snap-type:x proximity}
+#presets::-webkit-scrollbar{height:6px}#presets::-webkit-scrollbar-thumb{background:#4a2d52}
+#presets .sm{flex:none;scroll-snap-align:start}
 .fxhd h2{font-size:22px;margin-right:8px}
 .strips{flex:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
 @media(max-width:640px){.strips{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -177,10 +180,11 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
     <div class="row">
      <button class="sm" id="mute" title="mute the mic (M)" disabled>mute</button>
      <button class="sm" id="lowcut" title="cuts rumble, bumps and breath pops below 100 Hz">low cut</button>
+     <button class="sm" id="guard" title="feedback guard: finds a howling frequency and dips just that note">fb guard</button>
      <span class="sp"></span>
      <details class="how"><summary>tips</summary>
       <div class="tips">
-       <p><b>feedback</b>if it howls, turn the volume down, point the speakers away from the mic, step back from them, or turn on low cut. <kbd>M</kbd> mutes in a hurry.</p>
+       <p><b>feedback</b><i>fb guard</i> (on by default) catches a howl and dips just that note. If it still howls, turn the volume down, point the speakers away from the mic, or step back from them. Drive, bright tone, reverb and harmony all make feedback likelier. <kbd>M</kbd> mutes in a hurry.</p>
        <p><b>delay</b>wired speakers and a wired mic keep the delay low. Bluetooth speakers add a lot, which makes singing feel off.</p>
        <p><b>faders</b>drag them, scroll on them, or use the arrow keys. Double-click one to put it back.</p>
        <p><b>keys</b><kbd>M</kbd> mute, <kbd>R</kbd> record.</p>
@@ -211,7 +215,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
 (()=>{
 const $=id=>document.getElementById(id);
 const KEY='mic-channel';
-const DEF={input:'',inputLabel:'',output:'',vol:100,tone:50,drive:0,double:0,harmony:0,iv:-12,robot:0,oldTimey:0,reverb:30,echo:10,time:280,lowcut:false};
+const DEF={input:'',inputLabel:'',output:'',guard:true,vol:100,tone:50,drive:0,double:0,harmony:0,iv:-12,robot:0,oldTimey:0,reverb:30,echo:10,time:280,lowcut:false};
 const prefs={...DEF};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
@@ -260,7 +264,11 @@ function applyFx(){
   const tilt=(prefs.tone-50)/50; // -1 warm ... +1 bright
   n.lowShelf.gain.setTargetAtTime(-tilt*9,t,.03);n.highShelf.gain.setTargetAtTime(tilt*9,t,.03);
   const d=prefs.drive/100;
-  n.driveDry.gain.setTargetAtTime(1-d,t,.03);n.driveWet.gain.setTargetAtTime(d*.55,t,.03);n.drivePre.gain.setTargetAtTime(1+d*7,t,.03);
+  // drive: the shaper's input gain sets the crunch, and its output is scaled so quiet sounds come out no
+  // louder than about 2x. (It used to boost them ~13x, which turned the speakers' own sound in the mic
+  // into feedback.) Loud singing comes out about as loud as the dry voice.
+  const pg=1+d*2,small=3*pg/Math.tanh(3),wg=Math.min(.25,2/small);
+  n.driveDry.gain.setTargetAtTime(1-d,t,.03);n.driveWet.gain.setTargetAtTime(d*wg,t,.03);n.drivePre.gain.setTargetAtTime(pg,t,.03);
   const r=prefs.robot/100;
   n.robotDry.gain.setTargetAtTime(1-r,t,.03);n.robotWet.gain.setTargetAtTime(r*1.3,t,.03);
   const db=prefs.double/100*.6;
@@ -399,11 +407,17 @@ async function start(){
   voice.connect(master);
   voice.connect(convolver).connect(wet).connect(master);
   voice.connect(delay);delay.connect(feedback).connect(delay);delay.connect(echo).connect(master);
-  master.connect(limiter).connect(ctx.destination);
+  // feedback guard: six notch filters, transparent until the detector aims one at a ringing frequency
+  const notches=[...Array(6)].map(()=>bq('peaking',1000,24,0));
+  master.connect(notches[0]);
+  for(let i=1;i<notches.length;i++)notches[i-1].connect(notches[i]);
+  notches[5].connect(limiter).connect(ctx.destination);
+  const anFb=ctx.createAnalyser();anFb.fftSize=4096;anFb.smoothingTimeConstant=0;limiter.connect(anFb);
   limiter.connect(anOut);
   const recDest=ctx.createMediaStreamDestination();limiter.connect(recDest);
 
-  nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,recDest,clean,old,lowShelf,highShelf,driveDry,driveWet,drivePre,robotDry,robotWet,dblL,dblR,shifters,duck};
+  nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,recDest,clean,old,lowShelf,highShelf,driveDry,driveWet,drivePre,robotDry,robotWet,dblL,dblR,shifters,duck,notches,anFb};
+  guard.reset();
   applyAll();
   faderEls.harmony?.classList.toggle('na',!shifters.length);
   await setOutput(prefs.output);
@@ -424,6 +438,7 @@ async function start(){
 
 function stop(){
   stopRecording();
+  guard.reset();
   cancelAnimationFrame(raf);
   stream?.getTracks().forEach(t=>t.stop());
   ctx?.close();
@@ -438,6 +453,42 @@ function stop(){
   keepAwake(false);report();
 }
 const say=t=>{$('status').textContent=t};
+
+// ---------- feedback guard ----------
+// Feedback is one frequency ringing on and on, far louder than anything else. Twenty times a second this
+// looks for a single peak at least 20 dB above every other one that holds still for 0.4 s, and dips that
+// exact frequency with a narrow notch (more if it comes back). A voice has many harmonics close in level,
+// so singing doesn't trip it. Notches clear when the mic turns off. Uses a timer, not animation frames,
+// so it keeps working while the mic channel is hidden in the rack.
+const guard=(()=>{
+  let timer=0,cand=-1,count=0,lastV=-200,next=0;const used=[];
+  function reset(){clearInterval(timer);timer=0;cand=-1;count=0;used.length=0;next=0;
+    if(nodes)nodes.notches.forEach(f=>f.gain.setTargetAtTime(0,ctx.currentTime,.05));
+    if(nodes&&prefs.guard)timer=setInterval(tick,50);
+    $('guard').classList.toggle('on',prefs.guard);}
+  function tick(){
+    if(!nodes)return;
+    const an=nodes.anFb,f=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(f);
+    const hz=ctx.sampleRate/an.fftSize,lo=Math.ceil(120/hz),hi=Math.floor(9000/hz);
+    let m=lo;for(let i=lo;i<hi;i++)if(f[i]>f[m])m=i;
+    const vm=f[m];
+    if(vm<-40){cand=-1;count=0;return}
+    let v2=-200;for(let i=lo;i<hi;i++)if(Math.abs(i-m)>4&&f[i]>f[i-1]&&f[i]>=f[i+1]&&f[i]>v2)v2=f[i];
+    if(vm-v2<20){cand=-1;count=0;return}
+    if(cand>=0&&Math.abs(m-cand)<=2&&vm>=lastV-6)count++;else count=1;
+    cand=m;lastV=vm;
+    if(count<8)return;
+    count=0;
+    const a=f[m-1],b=f[m],c=f[m+1],off=.5*(a-c)/(a-2*b+c||1),freq=(m+off)*hz;
+    let k=used.findIndex(u=>Math.abs(u.f-freq)/freq<.03);
+    if(k<0){k=next;next=(next+1)%6;used[k]={f:freq,g:0}}
+    used[k].g=Math.max(-30,used[k].g-12);
+    const nf=nodes.notches[k],t=ctx.currentTime;
+    nf.frequency.setValueAtTime(used[k].f,t);nf.gain.setTargetAtTime(used[k].g,t,.02);
+    say(`feedback at ${used[k].f>=1000?(used[k].f/1000).toFixed(1)+' kHz':Math.round(used[k].f)+' Hz'}: guard dipped it`);
+  }
+  return {reset};
+})();
 
 async function setOutput(id){
   if(ctx&&typeof ctx.setSinkId==='function'){try{await ctx.setSinkId(id||'')}catch(e){console.warn('setSinkId failed',e)}}
@@ -541,6 +592,8 @@ function setMute(on){
   $('ledMute').classList.toggle('on',on);
 }
 $('mute').addEventListener('click',()=>nodes&&setMute(!muted));
+$('guard').addEventListener('click',()=>{prefs.guard=!prefs.guard;save();guard.reset();say(prefs.guard?'feedback guard on':'feedback guard off')});
+$('guard').classList.toggle('on',prefs.guard);
 const lowcutUi=()=>$('lowcut').classList.toggle('on',prefs.lowcut);
 $('lowcut').addEventListener('click',()=>{prefs.lowcut=!prefs.lowcut;save();lowcutUi();applyLevels()});
 lowcutUi();
@@ -634,6 +687,8 @@ const PRESETS=[
   ['robot',{robot:80,reverb:20,echo:15,time:180}],
   ['imogen heap',{tone:56,harmony:92,iv:CHORD,reverb:42}],
 ].map(([n,p])=>[n,{...FLAT,...p}]);
+// one line of presets: a mouse wheel scrolls it sideways
+$('presets').addEventListener('wheel',e=>{const el=$('presets');if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&el.scrollWidth>el.clientWidth){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 $('presets').innerHTML=PRESETS.map(([n])=>`<button class="sm" data-preset="${n}">${n}</button>`).join('');
 $('presets').addEventListener('click',e=>{
   const b=e.target.closest('[data-preset]');if(!b)return;
