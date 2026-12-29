@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pitch map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A4%3C/text%3E%3C/svg%3E">
-<meta name="description" content="Sing into your microphone and see your pitch live on a scrolling piano roll. Tuner, drone, follow-along exercises, range test and drift stats. Runs in your browser.">
+<meta name="description" content="Sing into your microphone and see your pitch live on a scrolling piano roll. Tuner, drone, exercises, ear training, range test and drift stats. Runs in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -130,9 +130,17 @@ select:hover{background-color:#241029}
 @media(max-width:860px){.prac{grid-template-columns:minmax(0,1fr)}}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tabs h2{font-size:22px;margin-right:8px}
-.panel{display:flex;flex-direction:column;gap:8px;margin-top:10px;min-height:96px}
+.panel{display:flex;flex-direction:column;gap:8px;margin-top:10px;min-height:133px}
 .pline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .note{color:#8a6f85;font-size:14px}
+.panel.run>.note{display:none}.panel:not(.run) .chips{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:3px}
+.chips i{font:17px/1 VT323,monospace;font-style:normal;min-width:32px;padding:4px 4px 3px;text-align:center;border:1px solid #3a2c40;color:#7a6680;background:#0b080c}
+.chips i.cur{border-color:#d6b3ff;color:#f3e6ff;box-shadow:0 0 6px #b98cff66}
+.chips i.ask{border-style:dashed;border-color:#8d7f96;color:#a898b0}
+.chips i.hit{border-color:#ff8fd8;color:#ffe3f6;background:#ff8fd826}
+.chips i.dead{border-color:#fff1fa;color:#fff;background:#ff8fd844;box-shadow:0 0 6px #ff3fb877}
+.chips i.miss{border-color:#2c2230;color:#5a4a5e;text-decoration:line-through}
 .res{font:20px/1.2 VT323,monospace;color:#c3a0d2}
 .res b{font-weight:400;color:#ffe3f6}
 .drift{display:flex;flex-direction:column;padding:8px 10px 6px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d}
@@ -191,7 +199,7 @@ select:hover{background-color:#241029}
       <p><b>colours</b> white = dead on (within 10¢) · pink = close (within 25¢) · violet = off. 100¢ = one semitone.</p>
       <p><b>lanes</b> pink-tinted lanes are in your key, the violet lane is its home note.</p>
       <p><b>headphones</b> for drone and guide tones, so the mic only hears you.</p>
-      <p><b>keys</b> <span class="k">space</span> listen · <span class="k">D</span> drone · <span class="k">R</span> record · <span class="k">F</span> follow along</p>
+      <p><b>keys</b> <span class="k">space</span> listen · <span class="k">D</span> drone · <span class="k">R</span> record · <span class="k">M</span> match · <span class="k">F</span> exercises</p>
      </div></details>
     </div>
     <div class="screen"><canvas id="roll" aria-label="scrolling pitch roll. drag to look around, double-click to jump back to now"></canvas><button class="sm now" id="now" hidden>back to now ▸</button></div>
@@ -203,8 +211,9 @@ select:hover{background-color:#241029}
      <h2>practice</h2>
      <button class="sm on" data-tab="free" role="tab">free sing</button>
      <button class="sm" data-tab="drone" role="tab">drone</button>
-     <button class="sm" data-tab="follow" role="tab">follow along</button>
-     <button class="sm" data-tab="range" role="tab">range test</button>
+     <button class="sm" data-tab="follow" role="tab">exercises</button>
+     <button class="sm" data-tab="match" role="tab">match</button>
+     <button class="sm" data-tab="range" role="tab">range</button>
     </div>
     <div class="panel" data-panel="free">
      <span class="note">sing anything. try holding one note as steady as you can: "steady" counts how long you stay within 15¢.</span>
@@ -213,21 +222,30 @@ select:hover{background-color:#241029}
     <div class="panel" data-panel="drone" hidden>
      <span class="note">a steady reference note on the key's home note. sing it, then find other notes against it. headphones help.</span>
      <div class="pline"><button class="sm" id="dgo">drone on</button><label class="fld"><span class="eng">octave</span><select id="doct"><option>2</option><option>3</option><option>4</option></select></label><button class="sm" id="dfifth">+ fifth</button><span class="res" id="dnote"></span></div>
+     <span class="res" id="dint"></span>
     </div>
     <div class="panel" data-panel="follow" hidden>
-     <span class="note">notes scroll in from the right. sing each one as it crosses the line. it plays each note first if guide is on.</span>
+     <span class="note">notes scroll in from the right. sing each one as it crosses the line. with guide on "call &amp; response" it plays a note, then goes quiet while you sing it back.</span>
+     <div class="chips" id="echips"></div>
      <div class="pline">
       <select id="ex" aria-label="exercise"></select>
       <label class="fld"><span class="eng">start</span><select id="eoct" aria-label="start octave"></select></label>
       <label class="fld"><span class="eng">speed</span><select id="tempo"><option value="0">slow</option><option value="1">medium</option><option value="2">fast</option></select></label>
-      <button class="sm" id="guide">guide</button>
+      <label class="fld"><span class="eng">guide</span><select id="guide"><option value="call">call &amp; response</option><option value="first">first note only</option><option value="off">off</option></select></label>
+      <label class="fld"><span class="eng">then</span><select id="eloop"><option value="once">stop</option><option value="repeat">repeat</option><option value="up">step up</option><option value="down">step down</option></select></label>
       <button class="sm" id="ego">start</button>
      </div>
      <span class="res" id="eres"></span>
     </div>
+    <div class="panel" data-panel="match" hidden>
+     <span class="note">ear training. it plays a note, then you find it and hold it for a moment. ten rounds. notes sit around the exercise start note, so set that to fit your voice first.</span>
+     <div class="chips" id="mchips"></div>
+     <div class="pline"><button class="sm" id="mgo">start</button><button class="sm" id="mre" disabled>hear it again</button><button class="sm" id="mkey">in key only</button><button class="sm" id="mshow">show the note</button></div>
+     <span class="res" id="mres"></span>
+    </div>
     <div class="panel" data-panel="range" hidden>
      <span class="note">slide down to the lowest note you can hold comfortably for a second, then up to the highest. it only counts notes you hold.</span>
-     <div class="pline"><span class="res">low <b id="rlo">--</b> · high <b id="rhi">--</b> · span <b id="rspan">--</b></span><button class="sm" id="rclear">start over</button></div>
+     <div class="pline"><span class="res">low <b id="rlo">--</b> · high <b id="rhi">--</b> · span <b id="rspan">--</b></span><button class="sm" id="rclear">start over</button><button class="sm" id="rfit" disabled>fit exercises to it</button></div>
      <span class="res" id="rtype"></span>
     </div>
    </div>
@@ -246,8 +264,9 @@ const $=id=>document.getElementById(id);
 const status=t=>{const box=$('status'),x=$('stx');x.textContent=t;const over=x.scrollWidth-box.clientWidth+20;box.style.setProperty('--d',-over+'px');box.classList.toggle('run',over>20)};
 
 /* ---------- settings ---------- */
-const DEF={root:0,mode:'major',a4:440,flat:false,span:18,ex:0,eoct:3,tempo:1,guide:true,doct:3,fifth:false};
+const DEF={root:0,mode:'major',a4:440,flat:false,span:18,ex:0,eoct:3,tempo:1,guide:'call',loop:'once',doct:3,fifth:false,mkey:true,mshow:false,best:{}};
 let set={...DEF};try{set={...DEF,...JSON.parse(localStorage.getItem('pitch-map')||'{}')}}catch(e){}
+if(set.guide===true)set.guide='call';else if(set.guide===false)set.guide='off';
 const save=()=>{try{localStorage.setItem('pitch-map',JSON.stringify(set))}catch(e){}};
 
 /* ---------- notes ---------- */
@@ -302,7 +321,7 @@ async function startMic(){
 function stopMic(){
   if(!live)return;if(rec)recStop();
   live.stream.getTracks().forEach(t=>t.stop());live.src.disconnect();live=null;frozenAt=performance.now()/1000;
-  if(ex&&!ex.over)endEx(true);
+  if(ex&&(!ex.over||exNext))endEx(true);if(mt)endMatch(true);
   $('mic').textContent='listen';$('mic').classList.remove('on');$('ledmic').classList.remove('on');$('ledsig').classList.remove('on');
   $('tsrc').textContent='no signal';setLevel(0);showTuner(NaN);status('stopped. hit listen to go again.');
 }
@@ -327,6 +346,15 @@ function droneOff(){
   if(!drone)return;const c=ctx,d=drone;drone=null;
   d.out.gain.cancelScheduledValues(c.currentTime);d.out.gain.setValueAtTime(d.out.gain.value,c.currentTime);d.out.gain.linearRampToValueAtTime(0,c.currentTime+.25);
   d.oscs.forEach(o=>o.stop(c.currentTime+.3));$('dgo').textContent='drone on';$('dgo').classList.remove('on');$('dnote').textContent='';
+}
+const INT=['unison','minor 2nd','major 2nd','minor 3rd','major 3rd','4th','tritone','5th','minor 6th','major 6th','minor 7th','major 7th'];
+function showInterval(m){
+  if(!drone){$('dint').textContent='';return}
+  if(isNaN(m)){$('dint').innerHTML='sing against it. this shows the interval you land on.';return}
+  // name the gap from the drone, counting down when you're below it
+  const s=m-drone.m,r=Math.round(s),c=Math.round((s-r)*100),a=Math.abs(r),oc=Math.floor(a/12),k=a%12;
+  const name=k===0&&oc>0?(oc>1?oc+' octaves':'octave'):INT[k]+(oc?' + '+(oc>1?oc+' octaves':'octave'):'');
+  $('dint').innerHTML=`you: <b>${name}${r<0?' below':''}</b> · <b>${c>0?'+':''}${c}¢</b>${Math.abs(c)<=10?' · in tune':''}`;
 }
 const droneRestart=()=>{if(drone){droneOff();setTimeout(droneOn,320)}};
 // guide notes are scheduled ahead, so keep hold of them to cancel the rest if the exercise stops early
@@ -381,6 +409,7 @@ function showRange(){
   $('rng').textContent=lo==null?'--':nm(lo)+'–'+nm(hi);
   $('rlo').textContent=lo==null?'--':nm(lo);$('rhi').textContent=hi==null?'--':nm(hi);
   $('rspan').textContent=lo==null?'--':(hi-lo)+' semitones';
+  $('rfit').disabled=lo==null||hi-lo<7;
   if(lo==null||hi-lo<7){$('rtype').textContent=lo==null?'':'keep going, it needs a wider span to guess.';return}
   let bv=null,bs=-1e9;
   for(const [n,a,b] of VOICES){const ov=Math.min(hi,b)-Math.max(lo,a),sc=ov-Math.abs((lo+hi)/2-(a+b)/2)*.5;if(sc>bs){bs=sc;bv=[n,a,b]}}
@@ -411,16 +440,22 @@ const EX=[['5-note scale',[0,1,2,3,4,3,2,1,0]],['scale up & down',[0,1,2,3,4,5,6
   ['thirds',[0,2,1,3,2,4,3,1,0]],['octave jumps',[0,7,0,7,0]],['long tones',[0,2,4,2,0],2.4],['one note',[0],5]];
 const TEMPO=[1.5,1.05,.72];
 let ex=null;
-const degM=d=>12*(set.eoct+1)+set.root+STEPS[set.mode][((d%7)+7)%7]+12*Math.floor(d/7);
-async function startEx(){
-  unpan();
+let exShift=0,exRep=0,exNext=null;
+const degM=d=>exShift+12*(set.eoct+1)+set.root+STEPS[set.mode][((d%7)+7)%7]+12*Math.floor(d/7);
+async function startEx(chain){
+  unpan();if(mt)endMatch(true);
+  if(!chain){exShift=0;exRep=0}
   if(!live&&!(await startMic()))return;
-  const [name,degs,mul=1]=EX[set.ex],dur=TEMPO[set.tempo]*mul,now=performance.now()/1000,t0=now+2.4;
-  ex={name,notes:degs.map((d,i)=>({m:degM(d),t0:t0+i*dur,t1:t0+(i+1)*dur-.12,n:0,good:0,gdev:0,hit:null})),over:false};
-  if(set.guide){pluck(ex.notes[0].m,ctxAt(now+.6),.7);ex.notes.forEach(n=>pluck(n.m,ctxAt(n.t0),Math.min(.55,dur*.6)))}
-  $('ego').textContent='stop';$('ego').classList.add('on');
-  $('eres').innerHTML=`<b>${name}</b> from ${nm(ex.notes[0].m)}. first note coming…`;
-  status(set.guide?'follow along. headphones stop the guide notes counting as you.':'follow along. sing each note as it hits the line.');
+  clearTimeout(exNext);exNext=null;
+  // call & response: each note gets a "listen" slot where it plays, then a quiet "sing" slot that's scored,
+  // so the speaker never sounds while you're being scored (the mic can't tell two pitches apart)
+  const [name,degs,mul=1]=EX[set.ex],dur=TEMPO[set.tempo]*mul,call=set.guide==='call',cl=call?Math.max(.7,TEMPO[set.tempo]*.8):0;
+  const now=performance.now()/1000,t0=now+2.4+cl;
+  ex={name,call,notes:degs.map((d,i)=>{const s0=t0+i*(dur+cl);return {m:degM(d),c0:s0-cl,t0:s0,t1:s0+dur-.12,n:0,good:0,gdev:0,hit:null}}),over:false};
+  if(set.guide==='first')pluck(ex.notes[0].m,ctxAt(now+.6),.9);
+  if(call)ex.notes.forEach(n=>pluck(n.m,ctxAt(n.c0),Math.min(.6,cl*.8)));
+  $('ego').textContent='stop';$('ego').classList.add('on');$('ego').closest('.panel').classList.add('run');
+  status(call?'exercises. listen to each note, then sing it back in the gap.':'exercises. sing each note as it hits the line.');
 }
 function scoreEx(now,m){
   for(const n of ex.notes){
@@ -430,26 +465,101 @@ function scoreEx(now,m){
     if(Math.abs(dev)<=30){n.good++;n.gdev+=dev}
   }
 }
+let chipSig='';
+function exChips(now){
+  const html=ex.notes.map(n=>{const a=n.good?n.gdev/n.good:0;
+    const cls=n.hit===true?(Math.abs(a)<=10?'dead':'hit'):n.hit===false?'miss':now>=n.t0&&now<=n.t1?'cur':ex.call&&now>=n.c0&&now<n.t0?'ask':'';
+    return `<i class="${cls}" title="${n.hit!=null?(n.hit?'hit, ':'missed, ')+(n.good?Math.round(a)+'¢':''):''}">${nm(n.m)}</i>`}).join('');
+  if(html!==chipSig){$('echips').innerHTML=html;chipSig=html}
+}
 function tickEx(now){
   if(!ex||ex.over)return;
   let done=0,hits=0;
   for(const n of ex.notes)if(now>n.t1&&n.hit==null){n.hit=n.n>0&&n.good/n.n>=.5}
   ex.notes.forEach(n=>{if(n.hit!=null){done++;if(n.hit)hits++}});
-  const cur=ex.notes.find(n=>now>=n.t0&&now<=n.t1);
-  if(done<ex.notes.length)$('eres').innerHTML=`<b>${ex.name}</b> · note ${Math.min(done+1,ex.notes.length)}/${ex.notes.length}${cur?' · sing <b>'+nm(cur.m)+'</b>':''} · hits <b>${hits}</b>`;
+  exChips(now);
+  const first=ex.notes[0],cur=ex.notes.find(n=>now>=n.t0&&now<=n.t1),ask=ex.call&&ex.notes.find(n=>now>=n.c0&&now<n.t0);
+  const rep=exRep?` · round ${exRep+1}`:'';
+  if(now<(ex.call?first.c0:first.t0))$('eres').innerHTML=`<b>${ex.name}</b> from ${nm(first.m)}${rep} · get ready <b>${Math.ceil((ex.call?first.c0:first.t0)-now)}</b>`;
+  else if(done<ex.notes.length)$('eres').innerHTML=`<b>${ex.name}</b>${rep} · `+(cur?`sing <b>${nm(cur.m)}</b>`:ask?`listen…`:'…')+` · hits <b>${hits}</b>/${ex.notes.length}`;
   if(now>ex.notes.at(-1).t1+.2)endEx();
 }
 function endEx(cut){
-  if(!ex)return;ex.over=true;hush();$('ego').textContent='start';$('ego').classList.remove('on');
-  if(cut){$('eres').textContent='stopped.';return}
+  if(!ex)return;const was=!ex.over;ex.over=true;hush();
+  clearTimeout(exNext);exNext=null;
+  $('ego').textContent='start';$('ego').classList.remove('on');
+  if(cut){if(was||exRep)$('eres').innerHTML=`stopped.${exRep?' you did '+exRep+' full round'+(exRep>1?'s':'')+'.':''}`;exRep=0;return}
+  exChips(performance.now()/1000);
   // the average only covers moments you were on the note, so a missed note doesn't skew it
-  const hits=ex.notes.filter(n=>n.hit).length,gn=ex.notes.reduce((a,n)=>a+n.good,0),dv=ex.notes.reduce((a,n)=>a+n.gdev,0)/Math.max(1,gn);
-  const msg=`${hits}/${ex.notes.length} notes hit`+(gn?` · when on the note, ${Math.abs(dv)<3?'right in the middle':'about '+Math.abs(dv).toFixed(0)+'¢ '+(dv<0?'flat':'sharp')}`:'');
-  $('eres').innerHTML=`<b>${ex.name}</b> · ${msg}`;status(hits===ex.notes.length?'clean run. try it faster.':'done. '+msg+'.');
+  const N=ex.notes.length,hits=ex.notes.filter(n=>n.hit).length,gn=ex.notes.reduce((a,n)=>a+n.good,0),dv=ex.notes.reduce((a,n)=>a+n.gdev,0)/Math.max(1,gn);
+  const key=set.ex+'|'+set.tempo+'|'+set.guide,prev=set.best[key],nb=prev==null||hits/N>prev;
+  if(nb){set.best[key]=hits/N;save()}
+  const msg=`${hits}/${N} notes hit`+(gn?` · when on the note, ${Math.abs(dv)<3?'right in the middle':'about '+Math.abs(dv).toFixed(0)+'¢ '+(dv<0?'flat':'sharp')}`:'');
+  const bestTxt=nb&&prev!=null?' · <b>new best</b>':prev!=null?` · best ${Math.round(prev*N)}/${N}`:'';
+  $('eres').innerHTML=`<b>${ex.name}</b> · ${msg}${bestTxt}`;
+  // keep going? repeat, or move the whole exercise a half step up or down (a classic warm-up)
+  const step=set.loop==='up'?1:set.loop==='down'?-1:0,ms=ex.notes.map(n=>n.m);
+  const outOfRange=Math.abs(exShift+step)>12;   // a full octave of half steps is plenty for one go
+  if(set.loop!=='once'&&exRep<11&&!outOfRange&&live){
+    exRep++;exShift+=step;
+    $('ego').textContent='stop';$('ego').classList.add('on');
+    status(step?`next round a half step ${step>0?'up':'down'}.`:'again.');
+    exNext=setTimeout(()=>startEx(true),1600);return;
+  }
+  status(outOfRange?'that was a full octave of half steps, nice. '+msg+'.':hits===N?'clean run. try it faster.':'done. '+msg+'.');
+  exRep=0;
 }
-$('ego').onclick=()=>ex&&!ex.over?endEx(true):startEx();
+$('ego').onclick=()=>ex&&(!ex.over||exNext)?endEx(true):startEx();
 
 /* ---------- record & play back ---------- */
+/* ---------- match: hear a note, find it ---------- */
+const ROUNDS=10;let mt=null;
+function matchPool(){
+  // around the follow-along start note (set it from your range with "fit exercises to it")
+  const a=12*(set.eoct+1)+set.root-2,b=a+14;
+  const all=[];for(let m=a;m<=b;m++)if(!set.mkey||inKey(pcOf(m)))all.push(m);return all.length?all:[a];
+}
+async function startMatch(){
+  if(ex&&(!ex.over||exNext))endEx(true);
+  if(!live&&!(await startMic()))return;
+  unpan();mt={rounds:[],cur:null,timer:null};
+  $('mgo').textContent='stop';$('mgo').classList.add('on');$('mre').disabled=false;$('mgo').closest('.panel').classList.add('run');
+  status('match. listen, then find the note and hold it.');nextRound();
+}
+function playTarget(){const c=mt&&mt.cur;if(!c)return;const now=performance.now()/1000;
+  pluck(c.m,ctxAt(now+.05),1,.18);c.listenAt=now+1.15;c.lock=0;c.dev=0;c.devN=0}   // ignore the mic while it plays
+function nextRound(){
+  if(!mt)return;if(mt.rounds.length>=ROUNDS)return endMatch();
+  const pool=matchPool(),prev=mt.cur&&mt.cur.m;let m;do m=pool[Math.floor(Math.random()*pool.length)];while(pool.length>1&&m===prev);
+  mt.cur={m,t0:performance.now()/1000,found:null,lock:0,dev:0,devN:0};mt.rounds.push(mt.cur);playTarget();renderMatch();
+}
+function matchTick(now,dt,m){
+  const c=mt&&mt.cur;if(!c||c.found!=null||now<c.listenAt)return;
+  if(!isNaN(m)&&Math.abs(m-c.m)*100<=25){c.lock+=dt;c.dev+=(m-c.m)*100;c.devN++}else{c.lock=0;c.dev=0;c.devN=0}
+  if(c.lock>=.6){c.found=true;c.secs=Math.max(0,now-.6-c.listenAt);c.cents=c.dev/c.devN}
+  else if(now-c.listenAt>8)c.found=false;
+  if(c.found!=null){c.t1=now;renderMatch();mt.timer=setTimeout(nextRound,1200)}
+}
+function renderMatch(){
+  if(!mt)return;const c=mt.cur;
+  $('mchips').innerHTML=Array.from({length:ROUNDS},(_,i)=>{const r=mt.rounds[i];if(!r)return '<i></i>';
+    const show=r.found!=null||set.mshow;
+    return `<i class="${r.found===true?(Math.abs(r.cents)<=10?'dead':'hit'):r.found===false?'miss':'cur'}">${show?nm(r.m):'?'}</i>`}).join('');
+  const n=mt.rounds.length;
+  $('mres').innerHTML=c.found===true?`round ${n}/${ROUNDS} · found <b>${nm(c.m)}</b> in <b>${c.secs.toFixed(1)}s</b>, ${Math.abs(c.cents)<5?'right on it':Math.abs(c.cents).toFixed(0)+'¢ '+(c.cents<0?'flat':'sharp')}`
+    :c.found===false?`round ${n}/${ROUNDS} · it was <b>${nm(c.m)}</b>. next one…`
+    :`round ${n}/${ROUNDS} · listen, then find it and hold it`+(set.mshow?` · <b>${nm(c.m)}</b>`:'');
+}
+function endMatch(cut){
+  if(!mt)return;clearTimeout(mt.timer);const rs=mt.rounds.filter(r=>r.found!=null),f=rs.filter(r=>r.found);mt=null;
+  $('mgo').textContent='start';$('mgo').classList.remove('on');$('mre').disabled=true;
+  if(cut){$('mres').textContent='stopped.';return}
+  const secs=f.reduce((a,r)=>a+r.secs,0)/Math.max(1,f.length),dv=f.reduce((a,r)=>a+r.cents,0)/Math.max(1,f.length);
+  const prev=set.best.match,nb=prev==null||f.length>prev;if(nb){set.best.match=f.length;save()}
+  const msg=`${f.length}/${ROUNDS} found`+(f.length?` · ${secs.toFixed(1)}s on average to lock in · ${Math.abs(dv)<3?'centred':'about '+Math.abs(dv).toFixed(0)+'¢ '+(dv<0?'flat':'sharp')}`:'');
+  $('mres').innerHTML=msg+(nb&&prev!=null?' · <b>new best</b>':prev!=null?` · best ${prev}/${ROUNDS}`:'');
+  status('done. '+msg+'.');
+}
 let rec=null,take=null,player=null;
 function recStart(){
   if(!live){status('hit listen first, then record.');return}
@@ -506,6 +616,7 @@ function draw(now){
   // where to look: follow the exercise, or the recent voice
   let tc=null;
   if(ex&&!ex.over){const ms=ex.notes.map(n=>n.m);tc=(Math.min(...ms)+Math.max(...ms))/2}
+  else if(mt){const p=matchPool();tc=(p[0]+p.at(-1))/2}
   else{const rec=[];for(let i=frames.length-1;i>=0&&frames[i].t>tn-2.5;i--)if(!isNaN(frames[i].m))rec.push(frames[i].m);
     if(rec.length>5){rec.sort((a,b)=>a-b);tc=rec[rec.length>>1]}}
   if(tc!=null&&!panned)vc+=(tc-vc)*.05;
@@ -531,12 +642,22 @@ function draw(now){
     for(const n of ex.notes){
       const x0=x(n.t0),x1=x(n.t1);if(x1<LBL||x0>W)continue;
       const y0=y(n.m+.5)+1,hgt=lh-2,cur=tn>=n.t0&&tn<=n.t1;
+      if(ex.call){const c0=x(n.c0),c1=x(n.t0)-3;if(c1>c0){g.setLineDash([3,4]);g.strokeStyle='rgba(168,152,176,.55)';g.lineWidth=1;g.strokeRect(c0+.5,y0+.5,c1-c0-1,hgt-1);g.setLineDash([]);
+        if(c1-c0>46&&c0>=LBL&&lh>=14){g.fillStyle='#8d7f96';g.fillText('listen',c0+5,y0+hgt/2+1)}}}
       g.fillStyle=n.hit===true?'rgba(255,143,216,.32)':n.hit===false?'rgba(90,70,95,.25)':cur?'rgba(185,140,255,.30)':'rgba(185,140,255,.13)';
       g.fillRect(x0,y0,x1-x0,hgt);
       g.strokeStyle=n.hit===true?'#ff8fd8':n.hit===false?'#5f4a5c':'#d6b3ff';g.lineWidth=cur?2:1.2;g.strokeRect(x0+.5,y0+.5,x1-x0-1,hgt-1);
       if(x1-x0>34&&lh>=14){g.fillStyle=n.hit===false?'#7a6680':'#f3e6ff';g.fillText(nm(n.m),Math.max(x0,LBL)+6,y0+hgt/2+1)}
     }
   }
+  // count-in, big, by the line
+  if(ex&&!ex.over){const st=ex.call?ex.notes[0].c0:ex.notes[0].t0;if(tn<st&&xn>=LBL){g.font='64px VT323, monospace';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(255,227,246,.85)';g.shadowColor='#ff3fb8';g.shadowBlur=14;g.fillText(Math.ceil(st-tn),Math.min(W-40,xn+50),H/2);g.shadowBlur=0;g.textAlign='left'}}
+  // match target: shown if you asked, or once the round is over
+  if(mt||viewT==null){const R=mt?mt.rounds:[];g.font='18px VT323, monospace';g.textBaseline='middle';
+    for(const r of R){if(r.found==null&&!set.mshow)continue;const x0=x(r.listenAt),x1=x(r.t1??tn);if(x1<LBL||x0>W||x1<=x0)continue;const y0=y(r.m+.5)+1,hgt=lh-2;
+      g.fillStyle=r.found===true?'rgba(255,143,216,.28)':r.found===false?'rgba(90,70,95,.25)':'rgba(185,140,255,.16)';g.fillRect(x0,y0,x1-x0,hgt);
+      g.strokeStyle=r.found===true?'#ff8fd8':r.found===false?'#5f4a5c':'#d6b3ff';g.lineWidth=1.2;g.strokeRect(x0+.5,y0+.5,x1-x0-1,hgt-1);
+      if(x1-x0>34&&lh>=14){g.fillStyle='#f3e6ff';g.fillText(nm(r.m),Math.max(x0,LBL)+6,y0+hgt/2+1)}}}
   // your voice: note blocks underneath, the line on top
   let i0=frames.length-1;while(i0>0&&frames[i0-1].t>=tmin)i0--;
   const lim=replay?tn:Infinity;
@@ -582,7 +703,8 @@ function listenTick(){
     hist.push({t:now,m:sm});if(hist.length>4000)hist.splice(0,1000);
     if(rec)rec.frames.push({t:now-rec.t0,m:sm});
     onPitch(now,dt,sm);
-    const tgt=ex&&!ex.over?ex.notes.find(n=>now>=n.t0-.15&&now<=n.t1):null;
+    matchTick(now,dt,sm);showInterval(disp);
+    const tgt=ex&&!ex.over?ex.notes.find(n=>now>=n.t0-.15&&now<=n.t1):mt&&mt.cur&&(set.mshow||mt.cur.found!=null)?mt.cur:null;
     // the readout eases a little so vibrato doesn't make it flicker; the line on the roll stays raw
     disp=isNaN(sm)?NaN:isNaN(disp)||Math.abs(sm-disp)>.5?sm:disp+(sm-disp)*.3;
     showTuner(disp,tgt?tgt.m:null);
@@ -601,8 +723,8 @@ fillRoot();$('mode').value=set.mode;
 fill($('a4'),[430,432,435,438,440,442,444,446].map(v=>[v,v]),set.a4);
 fill($('ex'),EX.map((e,i)=>[i,e[0]]),set.ex);
 fill($('eoct'),[2,3,4,5].map(o=>[o,'octave '+o]),set.eoct);
-$('tempo').value=set.tempo;$('doct').value=set.doct;
-const syncBtns=()=>{$('acc').textContent=set.flat?'b':'#';$('guide').classList.toggle('on',set.guide);$('dfifth').classList.toggle('on',set.fifth);
+$('tempo').value=set.tempo;$('doct').value=set.doct;$('guide').value=set.guide;$('eloop').value=set.loop;
+const syncBtns=()=>{$('acc').textContent=set.flat?'b':'#';$('mkey').classList.toggle('on',set.mkey);$('mshow').classList.toggle('on',set.mshow);$('dfifth').classList.toggle('on',set.fifth);
   $('eoct').querySelectorAll('option').forEach(o=>o.textContent='from '+(set.flat?FL:SH)[set.root]+o.value)};
 syncBtns();
 $('root').onchange=e=>{set.root=+e.target.value;save();syncBtns();droneRestart();drawDrift()};
@@ -614,7 +736,19 @@ $('zout').onclick=()=>{set.span=Math.min(36,set.span+4);save()};
 $('ex').onchange=e=>{set.ex=+e.target.value;save()};
 $('eoct').onchange=e=>{set.eoct=+e.target.value;save()};
 $('tempo').onchange=e=>{set.tempo=+e.target.value;save()};
-$('guide').onclick=()=>{set.guide=!set.guide;save();syncBtns()};
+$('guide').onchange=e=>{set.guide=e.target.value;save()};
+$('eloop').onchange=e=>{set.loop=e.target.value;save()};
+const unrun=id=>{$(id).closest('.panel').classList.remove('run')};
+$('ex').addEventListener('change',()=>{if(!ex||ex.over)unrun('echips')});
+$('mgo').onclick=()=>mt?endMatch(true):startMatch();
+$('mre').onclick=playTarget;
+$('mkey').onclick=()=>{set.mkey=!set.mkey;save();syncBtns()};
+$('mshow').onclick=()=>{set.mshow=!set.mshow;save();syncBtns();renderMatch()};
+$('rfit').onclick=()=>{
+  // lowest start octave whose home note sits at or just above your low note, so a full scale fits
+  let o=2;while(o<5&&12*(o+1)+set.root<lo)o++;
+  set.eoct=o;$('eoct').value=o;save();status(`exercises and match now start from ${nm(12*(o+1)+set.root)}.`);
+};
 $('doct').onchange=e=>{set.doct=+e.target.value;save();droneRestart()};
 $('dfifth').onclick=()=>{set.fifth=!set.fifth;save();syncBtns();droneRestart()};
 $('dgo').onclick=()=>drone?droneOff():droneOn();
@@ -630,6 +764,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='d'){tab('drone');$('dgo').click()}
   else if(k==='r')$('rec').click();
   else if(k==='f'){tab('follow');$('ego').click()}
+  else if(k==='m'){tab('match');$('mgo').click()}
 });
 drawDrift();showRange();
 requestAnimationFrame(frame);
