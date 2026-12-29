@@ -2,6 +2,8 @@
 
 Browser music tools in one rack. Pick a unit on the left and goof off with it. Everything runs in your browser and nothing is uploaded.
 
+**Try it: https://music-rack.angelscrydata.workers.dev**
+
 ## The units
 
 - **key finder** `kf-01`: play a song out loud (or load a file) and it tells you the key, plus the guitar chords that fit. [More](tools/key-finder/README.md)
