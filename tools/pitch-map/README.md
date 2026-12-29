@@ -20,7 +20,7 @@ Colours: **white** = dead on (within 10¢), **pink** = close (within 25¢), **vi
   - **guide**: *call & response* plays each note, then goes quiet while you sing it back, so the speaker never covers you while you're being scored. *first note only* gives you a starting pitch. *off* is all you.
   - **then**: stop, repeat, or *step up* / *step down* a half step each round (a classic warm-up), up to an octave.
   - A row of note chips fills in as you go: pink for a hit, white for dead on, crossed out for a miss. At the end you get your score, how far off you were when you were on the note, and your best for that exercise.
-- **match**: ear training. It plays a note, you find it and hold it for a moment. Ten rounds, scored on how many you found, how fast, and how in tune. Use *hear it again* if you lose it, *in key only* for easier notes, and *show the note* if you want to see the target.
+- **match**: ear training. It plays a note, you find it and hold it for a moment. Ten rounds, scored on how many you found, how fast, and how in tune. *plays for* sets how long the note sounds (0.5 to 5 seconds). Use *hear it again* if you lose it, *in key only* for easier notes, and *show the note* if you want to see the target.
 - **range**: slide to your lowest and highest comfortable notes. Only notes you hold count. It shows your range and the closest voice type (a rough guide, not a label). *fit exercises to it* sets the exercise start note to suit your voice, and match uses it too.
 
 ## Other things
