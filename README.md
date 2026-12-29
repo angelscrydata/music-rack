@@ -24,7 +24,9 @@ npm start
 
 Then open http://localhost:5190. If that port is busy it moves to the next free one and prints the address. To pick a port yourself, run `PORT=3000 npm start`.
 
-It's all static files: `index.html` is the rack, each unit lives in `tools/<name>/index.html`, and `server.js` just serves them. You can put the folder on any static host. The microphone needs an `https://` address or `localhost`.
+Run this way, settings and recordings are saved in a `saved/` folder here, so they survive clearing the browser or switching ports. On the website they stay in the browser instead. `saved/` is never committed (it's in `.gitignore`) and never uploaded with the site (it's in `.assetsignore`).
+
+It's all static files: `index.html` is the rack, each unit lives in `tools/<name>/index.html`, and `server.js` serves them and handles the saving. You can put the folder on any static host. The microphone needs an `https://` address or `localhost`.
 
 ## Adding a unit
 

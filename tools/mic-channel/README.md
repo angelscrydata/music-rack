@@ -4,7 +4,7 @@ Your mic through your computer's speakers, live, with reverb, echo and an old ti
 
 The effects are the same ones as in [angel hours karaoke](https://github.com/angelscrydata/angel-hours-karaoke), and so is the low-delay setup.
 
-It runs entirely in your browser. Nothing is uploaded. Takes are kept in your browser until you delete them.
+It runs entirely in your browser. Nothing is uploaded. Takes are kept until you delete them: in your browser on the website, or as audio files on your computer when you run it yourself (see below).
 
 ## How to use it
 
@@ -29,7 +29,7 @@ Ten faders, in the order the sound goes through them. Drag them, scroll on them,
 - **echo**: how much echo, and how long it rings on.
 - **echo time**: the gap between echoes. Hit **tap** along to the beat and the echo lands on it.
 
-The buttons above them are presets: **dry**, **karaoke** (the karaoke machine's sound), **cathedral**, **slapback**, **canyon**, **radio**, **stadium**, **choir**, **grunge**, **megaphone**, **robot** and **imogen heap** (the chord harmonizer with a soft reverb, after *Hide and Seek*). They set the effects but never touch the volume.
+The buttons above them are presets: **dry**, **karaoke** (the karaoke machine's sound), **cathedral**, **slapback**, **canyon**, **radio**, **stadium**, **choir**, **grunge**, **megaphone**, and **robot**. They set the effects but never touch the volume.
 
 The harmony follows a fixed interval, so the chord is always a major chord built on whatever note you sing. It doesn't know the song's key: on some notes it will sound off, which is part of the fun.
 
@@ -40,6 +40,8 @@ The harmony follows a fixed interval, so the chord is always a major chord built
 Press **rec** (or <kbd>R</kbd>) to record your mic with its effects, and again to stop. Each take shows its waveform: click it to play from that spot. Click a take's name to rename it, **save** downloads it (an .m4a in Chrome), and **×** deletes it (click twice, so a stray tap can't lose one).
 
 Takes record the mic only, not other sound on the computer.
+
+Where they're kept depends on how you open it. On the website, takes and settings stay in that browser (clearing its site data loses them, so **save** the ones you love). Run on your own computer with `npm start`, each take is a real audio file in `saved/mic-channel/`, named after the take, and settings go in `saved/settings.json`. Those survive clearing the browser and changing ports, and renaming or deleting a take renames or deletes its file. Takes recorded in the browser before that move into the folder the first time you open it this way.
 
 ## Inside music rack
 

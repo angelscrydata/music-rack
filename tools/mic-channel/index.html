@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/keep.js"></script>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mic channel</title>
@@ -188,7 +189,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
        <p><b>delay</b>wired speakers and a wired mic keep the delay low. Bluetooth speakers add a lot, which makes singing feel off.</p>
        <p><b>faders</b>drag them, scroll on them, or use the arrow keys. Double-click one to put it back.</p>
        <p><b>keys</b><kbd>M</kbd> mute, <kbd>R</kbd> record.</p>
-       <p><b>takes</b>record your mic with its effects (not other sound on the computer). They're kept in this browser until you delete them. Click a take's name to rename it, click its waveform to jump around, and <i>save</i> downloads it.</p>
+       <p><b>takes</b>record your mic with its effects (not other sound on the computer). They're kept until you delete them: on the website, in this browser; run on your own computer, as audio files in the <i>saved</i> folder. Click a take's name to rename it, click its waveform to jump around, and <i>save</i> downloads it.</p>
       </div>
      </details>
     </div>
@@ -201,7 +202,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
   </section>
 
   <section class="plate tape">
-   <div class="tapehd"><h2>tape</h2><button class="rec" id="rec" title="record your mic with its effects (R)" disabled>rec</button><span class="px" id="recTime" style="color:#ff9ee0"></span><span class="eng" id="tapeNote">turn the mic on to record</span></div>
+   <div class="tapehd"><h2>tape</h2><button class="rec" id="rec" title="record your mic with its effects (R)" disabled>rec</button><span class="px" id="recTime" style="color:#ff9ee0"></span><span class="eng" id="tapeNote">turn the mic on to record</span><span class="sp" style="flex:1"></span><span class="eng" id="where" hidden title="running on your own computer: takes are audio files in the saved/mic-channel folder next to music rack">saved to the saved/mic-channel folder</span></div>
    <ul class="takes" id="takes"></ul>
    <p class="empty" id="empty">no takes yet</p>
   </section>
@@ -685,7 +686,6 @@ const PRESETS=[
   ['grunge',{tone:44,drive:55,double:30,reverb:15,echo:12,time:120}],
   ['megaphone',{tone:62,drive:70,oldTimey:60,reverb:10}],
   ['robot',{robot:80,reverb:20,echo:15,time:180}],
-  ['imogen heap',{tone:56,harmony:92,iv:CHORD,reverb:42}],
 ].map(([n,p])=>[n,{...FLAT,...p}]);
 // one line of presets: a mouse wheel scrolls it sideways
 $('presets').addEventListener('wheel',e=>{const el=$('presets');if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&el.scrollWidth>el.clientWidth){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
@@ -705,7 +705,10 @@ function markPreset(){
 markPreset();
 
 // ---------- tape: record what comes out of the speakers ----------
-// Takes are kept in this browser (IndexedDB) so they survive a reload or switching units.
+// Where takes live: run on your own computer (npm start), they're real audio files in the saved/mic-channel/
+// folder next to the code, so they survive clearing the browser or changing ports. On the hosted site there's
+// no server, so they're kept in this browser (IndexedDB) instead. Both survive a reload or switching units.
+const LOCAL=!!window.musicRackLocal,UNIT='mic-channel';
 const db$=new Promise(res=>{
   try{const r=indexedDB.open('mic-channel',1);
     r.onupgradeneeded=()=>r.result.createObjectStore('takes',{keyPath:'id'});
@@ -713,6 +716,37 @@ const db$=new Promise(res=>{
   }catch(e){res(null)}
 });
 const store=async(mode,fn)=>{const d=await db$;if(!d)return null;return new Promise(res=>{const tx=d.transaction('takes',mode);const q=fn(tx.objectStore('takes'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null)})};
+const idb={list:()=>store('readonly',s=>s.getAll()),put:t=>store('readwrite',s=>s.put(t)),del:id=>store('readwrite',s=>s.delete(id))};
+const pad2=x=>String(x).padStart(2,'0');
+const stampOf=t=>{const d=new Date(t.started);return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}.${pad2(d.getMinutes())}`};
+const fileBaseOf=t=>`${(t.name||`take ${t.n}`).replace(/[\\/:*?"<>|]+/g,'').slice(0,60).trim()||`take ${t.n}`} - ${stampOf(t)}`;
+const withUrl=t=>({...t,url:`/saved/${UNIT}/${encodeURIComponent(t.file)}`});
+async function upload(t){
+  try{
+    const meta={id:t.id,n:t.n,name:t.name||'',started:t.started,seconds:t.seconds,peaks:t.peaks,fileBase:fileBaseOf(t)};
+    const r=await fetch(`/api/takes/${UNIT}?meta=${encodeURIComponent(JSON.stringify(meta))}`,{method:'POST',body:t.blob,headers:{'Content-Type':t.blob.type||'audio/webm'}});
+    return r.ok?withUrl(await r.json()):null;
+  }catch(e){return null}
+}
+const takesStore={
+  async list(){
+    if(!LOCAL)return (await idb.list())||[];
+    let list=[];try{list=(await (await fetch(`/api/takes/${UNIT}`)).json()).map(withUrl)}catch(e){}
+    // takes recorded in this browser before local saving existed move into the folder, once
+    for(const t of (await idb.list())||[]){
+      const done=list.some(x=>x.id===t.id)||await upload(t).then(x=>x&&list.push(x));
+      if(done)await idb.del(t.id);else list.push(t);
+    }
+    return list;
+  },
+  async add(t){if(LOCAL){const s=await upload(t);if(s)return s}await idb.put(t);return t}, // if the folder can't be written, keep it in the browser
+  async rename(t){
+    if(!(LOCAL&&t.file)){await idb.put(t);return t}
+    try{const r=await fetch(`/api/takes/${UNIT}/${encodeURIComponent(t.id)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:t.name||'',fileBase:fileBaseOf(t)})});if(r.ok)return withUrl({...t,...await r.json()})}catch(e){}
+    return t;
+  },
+  async remove(t){if(LOCAL&&t.file){try{await fetch(`/api/takes/${UNIT}/${encodeURIComponent(t.id)}`,{method:'DELETE'})}catch(e){}}else await idb.del(t.id)},
+};
 
 let recorder=null,recTimer=0,nextN=1;
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
@@ -770,19 +804,18 @@ async function finishTake(blob,started){
     if(!isAac(blob.type))blob=toWav(buf);
   }catch(e){console.warn('could not read the take',e)}
   const take={id:started+'-'+Math.random().toString(36).slice(2,7),n:nextN++,started,seconds,peaks,blob};
-  await store('readwrite',s=>s.put(take));
-  addTake(take,true);
+  addTake(await takesStore.add(take),true);
 }
 
 const takeAudios=()=>[...document.querySelectorAll('.take')].map(li=>li._audio).filter(Boolean);
 function emptyUi(){$('empty').hidden=!!$('takes').children.length}
 
 function addTake(take,front){
-  const url=URL.createObjectURL(take.blob);
-  const d=new Date(take.started),pad=x=>String(x).padStart(2,'0');
-  const when=`${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const stamp=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}`;
-  const ext=isAac(take.blob.type)?'m4a':take.blob.type==='audio/wav'?'wav':'webm';
+  let url=take.url||URL.createObjectURL(take.blob);
+  const d=new Date(take.started);
+  const when=`${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const type=take.type||take.blob?.type||'';
+  const ext=isAac(type)?'m4a':type==='audio/wav'?'wav':'webm';
   const li=document.createElement('li');li.className='take';
   const audio=new Audio(url);li._audio=audio;
   if(prefs.output&&audio.setSinkId)audio.setSinkId(prefs.output).catch(()=>{});
@@ -793,8 +826,8 @@ function addTake(take,front){
     <a class="btn sm" href="${url}">save</a>
     <button class="sm" type="button" aria-label="delete take ${take.n}">×</button>`;
   const [play,nmEl,cv,,dl,del]=li.children;
-  const tn=nmEl.querySelector('.tn'),base=`mic channel take ${take.n}`;
-  const fileName=()=>`${(take.name||base).replace(/[\\/:*?"<>|]+/g,'').slice(0,60).trim()||base} - ${stamp}.${ext}`;
+  const tn=nmEl.querySelector('.tn');
+  const fileName=()=>`${take.name?'':'mic channel '}${fileBaseOf(take)}.${ext}`;
   tn.textContent=take.name||`take ${take.n}`;dl.download=fileName();
   tn.addEventListener('click',()=>{if(tn.isContentEditable)return;tn.contentEditable='plaintext-only';tn.focus();getSelection().selectAllChildren(tn)});
   tn.addEventListener('keydown',e=>{
@@ -808,9 +841,16 @@ function addTake(take,front){
     if(!tn.isContentEditable)return;
     tn.contentEditable='false';
     const v=tn.textContent.replace(/\s+/g,' ').trim().slice(0,60);
+    const was=take.name||'';
     take.name=v&&v!==`take ${take.n}`?v:'';tn.textContent=take.name||`take ${take.n}`;dl.download=fileName();
     tn.blur();
-    await store('readwrite',s=>s.put(take));
+    if(take.name===was)return;
+    const s=await takesStore.rename(take);
+    if(s.url&&s.url!==url){ // the file on disk was renamed too
+      take.file=s.file;url=s.url;dl.href=url;
+      const swap=()=>{const t=audio.currentTime;audio.src=url;audio.currentTime=t};
+      audio.paused?swap():audio.addEventListener('pause',swap,{once:true});
+    }
   }
   const draw=()=>{
     const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
@@ -847,8 +887,8 @@ function addTake(take,front){
   del.addEventListener('click',async()=>{
     if(!armed){del.textContent='delete?';del.classList.add('on');armed=setTimeout(()=>{armed=0;del.textContent='×';del.classList.remove('on')},3000);return}
     clearTimeout(armed);
-    audio.pause();URL.revokeObjectURL(url);li.remove();emptyUi();
-    await store('readwrite',s=>s.delete(take.id));
+    audio.pause();if(url.startsWith('blob:'))URL.revokeObjectURL(url);li.remove();emptyUi();
+    await takesStore.remove(take);
   });
   front?$('takes').prepend(li):$('takes').append(li);
   emptyUi();
@@ -857,9 +897,10 @@ function addTake(take,front){
 new ResizeObserver(()=>document.querySelectorAll('.take').forEach(li=>li._draw&&li._draw())).observe($('takes'));
 
 (async()=>{
-  const all=await store('readonly',s=>s.getAll());
-  (all||[]).sort((a,b)=>b.started-a.started).forEach(t=>addTake(t,false));
-  nextN=1+Math.max(0,...(all||[]).map(t=>t.n||0));
+  const all=await takesStore.list();
+  all.sort((a,b)=>b.started-a.started).forEach(t=>addTake(t,false));
+  nextN=1+Math.max(0,...all.map(t=>t.n||0));
+  if(LOCAL)$('where').hidden=false;
   emptyUi();
 })();
 
