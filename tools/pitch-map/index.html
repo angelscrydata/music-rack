@@ -49,6 +49,7 @@ select:hover{background-color:#241029}
 .sm.on{background:var(--sun);color:#1a0414;border-color:#ffe0f5 #99135f #99135f #ffe0f5;box-shadow:none}
 .fld{display:inline-flex;align-items:center;gap:6px}
 .fld>.eng{color:#8a6f85;text-shadow:none}
+.micpick{display:flex}.micpick select{flex:1;min-width:0;width:100%;text-overflow:ellipsis}
 
 /* header strip */
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 22px}
@@ -184,6 +185,7 @@ select:hover{background-color:#241029}
     <div class="leds eng"><span class="led v on">pwr</span><span class="led" id="ledmic">mic</span><span class="led" id="ledsig">sig</span><span class="led r" id="ledrec">rec</span></div>
     <button class="go" id="mic">listen</button>
     <div class="vu" id="vu" aria-hidden="true"></div>
+    <label class="fld micpick" title="which microphone to listen to"><span class="eng">mic</span><select id="input" aria-label="microphone"><option value="">auto: USB if plugged in</option></select></label>
     <div class="lcdline" id="status"><span id="stx">hit listen and sing a note.</span></div>
     <div class="lcd tuner idle" id="tuner">
      <div class="trow px"><span id="tsrc">no signal</span><span id="hz">--- Hz</span></div>
@@ -273,7 +275,7 @@ const $=id=>document.getElementById(id);
 const status=t=>{const box=$('status'),x=$('stx');x.textContent=t;const over=x.scrollWidth-box.clientWidth+20;box.style.setProperty('--d',-over+'px');box.classList.toggle('run',over>20)};
 
 /* ---------- settings ---------- */
-const DEF={root:0,mode:'major',a4:440,flat:false,span:18,ex:0,voice:3,tempo:1,guide:'call',loop:'once',fifth:false,mkey:true,mshow:false,mlen:1,best:{}};
+const DEF={input:'',root:0,mode:'major',a4:440,flat:false,span:18,ex:0,voice:3,tempo:1,guide:'call',loop:'once',fifth:false,mkey:true,mshow:false,mlen:1,best:{}};
 let set={...DEF};try{set={...DEF,...JSON.parse(localStorage.getItem('pitch-map')||'{}')}}catch(e){}
 if(set.eoct!=null){set.voice=set.eoct;delete set.eoct;delete set.doct}
 if(set.guide===true)set.guide='call';else if(set.guide===false)set.guide='off';
@@ -318,10 +320,49 @@ function mpm(x,sr){
   return {rms,f:sr/(pk+sh),clar:b-.25*(a-d)*sh};
 }
 
+// ---------- which mic: a pick from the menu wins, otherwise a plugged-in USB mic, otherwise the default ----------
+const USB=/\(([0-9a-f]{4}):([0-9a-f]{4})\)|\busb\b/i;
+async function listMics(){
+  let ds=[];
+  try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications')}catch(e){}
+  const sel=$('input');sel.textContent='';
+  sel.add(new Option('auto: USB if plugged in',''));
+  ds.forEach((d,i)=>sel.add(new Option(d.label||`mic ${i+1}`,d.deviceId)));
+  sel.value=ds.some(d=>d.deviceId===set.input)?set.input:'';
+  return ds;
+}
+const pickMic=ds=>set.input&&ds.some(d=>d.deviceId===set.input)?set.input:(ds.find(d=>USB.test(d.label))||{}).deviceId||'';
+const micAsk=id=>navigator.mediaDevices.getUserMedia({audio:{...(id?{deviceId:{exact:id}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+const usingId=stream=>stream.getAudioTracks()[0]?.getSettings().deviceId||'';
+async function openMic(){
+  let stream=await micAsk(pickMic(await listMics())).catch(()=>micAsk(''));
+  // the first time, mic names are hidden until access is given, so look again for a USB mic now
+  const want=pickMic(await listMics());
+  if(want&&want!==usingId(stream)){try{const s2=await micAsk(want);stream.getTracks().forEach(t=>t.stop());stream=s2}catch(e){}}
+  return stream;
+}
+// swap the mic under a running session without stopping the exercise or the recording
+async function swapMic(){
+  if(!live)return;
+  const want=pickMic(await listMics());
+  if(want===usingId(live.stream)&&live.stream.getAudioTracks()[0]?.readyState==='live')return;
+  let stream;try{stream=await micAsk(want).catch(()=>micAsk(''))}catch(e){return}
+  if(rec)recStop();   // a take is tied to one mic, so finish it (it's kept) before switching
+  const src=ac().createMediaStreamSource(stream);src.connect(live.an);
+  live.src.disconnect();live.stream.getTracks().forEach(t=>t.stop());
+  live.stream=stream;live.src=src;watchEnd(stream);
+  status('listening on '+(stream.getAudioTracks()[0]?.label||'the mic')+'.');
+}
+const watchEnd=stream=>stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(live&&live.stream===stream)swapMic()}));   // unplugged mid-song
+$('input').addEventListener('change',e=>{set.input=e.target.value;save();swapMic()});
+navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{const ds=await listMics();if(live&&!set.input&&pickMic(ds)!==usingId(live.stream))swapMic()});
+listMics();
+
 async function startMic(){
   const c=ac();let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  try{stream=await openMic()}
   catch(e){status(location.protocol==='file:'?'the mic needs https or localhost. run npm start.':'no mic access. allow the microphone in your browser and try again.');return false}
+  watchEnd(stream);
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=N;src.connect(an);
   live={stream,src,an,buf:new Float32Array(N)};raw=[];frozenAt=null;unpan();
   $('mic').textContent='stop';$('mic').classList.add('on');$('ledmic').classList.add('on');$('tsrc').textContent='live';
@@ -373,7 +414,7 @@ function pluck(m,when,len=.5,vol=.16){
   o.type='triangle';o2.type='sine';o.frequency.value=hz(m);o2.frequency.value=hz(m+12);
   const g2=c.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(c.destination);
   g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(vol,when+.02);
-  if(len>1)g.gain.linearRampToValueAtTime(vol*.7,when+len-.35);   // long notes hold, then fade
+  if(len>=.6)g.gain.linearRampToValueAtTime(vol*.7,when+len-Math.min(.35,len*.3));   // held notes sustain, then fade
   g.gain.exponentialRampToValueAtTime(.001,when+len);
   o.start(when);o2.start(when);o.stop(when+len+.05);o2.stop(when+len+.05);
   plucks.push({g,o,o2});o.onended=()=>{plucks=plucks.filter(p=>p.o!==o)};
@@ -459,11 +500,11 @@ async function startEx(chain){
   clearTimeout(exNext);exNext=null;
   // call & response: each note gets a "listen" slot where it plays, then a quiet "sing" slot that's scored,
   // so the speaker never sounds while you're being scored (the mic can't tell two pitches apart)
-  const [name,degs,mul=1]=EX[set.ex],dur=TEMPO[set.tempo]*mul,call=set.guide==='call',cl=call?Math.max(.7,TEMPO[set.tempo]*.8):0;
+  const [name,degs,mul=1]=EX[set.ex],dur=TEMPO[set.tempo]*mul,call=set.guide==='call',cl=call?dur+.3:0;   // the listen slot is as long as the sing slot, plus a breath
   const now=performance.now()/1000,t0=now+2.4+cl;
   ex={name,call,notes:degs.map((d,i)=>{const s0=t0+i*(dur+cl);return {m:degM(d),c0:s0-cl,t0:s0,t1:s0+dur-.12,n:0,good:0,gdev:0,hit:null}}),over:false};
   if(set.guide==='first')pluck(ex.notes[0].m,ctxAt(now+.6),.9);
-  if(call)ex.notes.forEach(n=>pluck(n.m,ctxAt(n.c0),Math.min(.6,cl*.8)));
+  if(call)ex.notes.forEach(n=>pluck(n.m,ctxAt(n.c0),n.t1-n.t0));   // played for exactly as long as you hold it
   $('ego').textContent='stop';$('ego').classList.add('on');$('ego').closest('.panel').classList.add('run');
   status(call?'exercises. listen to each note, then sing it back in the gap.':'exercises. sing each note as it hits the line.');
 }

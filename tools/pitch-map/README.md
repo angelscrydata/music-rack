@@ -6,7 +6,7 @@ It runs entirely in your browser. Nothing is uploaded. Recordings stay in the ta
 
 ## How to use it
 
-1. Open the page on a laptop or desktop and press **listen**.
+1. Open the page on a laptop or desktop and press **listen**. The **mic** menu under it starts on *auto*, which uses a plugged-in USB mic if there is one. Pick a mic to always use that one; you can switch mid-exercise.
 2. Allow the microphone when your browser asks.
 3. Sing. The line is your voice, the blocks underneath are the note you're nearest, and the tuner on the left shows the note and how many cents sharp or flat you are.
 
@@ -23,7 +23,7 @@ Pick **your voice** first (low, mid-low, mid-high, high). Exercises and match ar
 
 - **sing**: sing anything. "steady" times how long you hold one note within 15¢, and it remembers your longest.
 - **exercises**: notes scroll in from the right, and you sing each one as it crosses the line. Pick from 5-note scale, scale up and down, arpeggio, thirds, octave jumps, long tones or one note, at three speeds.
-  - **guide**: *call & response* plays each note, then goes quiet while you sing it back, so the speaker never covers you while you're being scored. *first note only* gives you a starting pitch. *off* is all you.
+  - **guide**: *call & response* plays each note for as long as you'll hold it, then goes quiet while you sing it back, so the speaker never covers you while you're being scored. *first note only* gives you a starting pitch. *off* is all you.
   - **then**: stop, repeat, or *step up* / *step down* a half step each round (a classic warm-up), up to an octave.
   - Note chips fill in as you go: pink for a hit, white for dead on, crossed out for a miss. At the end you get your score, how far off you were on the notes you hit, and your best for that exercise.
 - **match**: ear training. It plays a note, and you find it by ear and hold it for a moment. Ten rounds, scored on how many you found, how fast, and how in tune. While it plays, the tuner and roll ignore the speaker so they don't give it away. *plays for* sets the note length (0.5 to 5 seconds), *hear it again* replays it, *in key only* gives easier notes, and *show the note* shows the target.
