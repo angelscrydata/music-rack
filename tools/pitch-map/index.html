@@ -112,7 +112,10 @@ select:hover{background-color:#241029}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .tools .sp{flex:1}
 .screen{flex:1;position:relative;background:#0b080c;border:2px solid #000;box-shadow:inset 0 0 0 1px #ff8fd814,inset 0 2px 10px #000,0 1px 0 #ffffff0d}
-.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.screen canvas.drag{cursor:grabbing}
+.screen .now{position:absolute;top:8px;right:8px;z-index:2}
+.screen .now[hidden]{display:none}
 .how{position:relative}
 .how summary{list-style:none;cursor:pointer;font:600 14px "Chakra Petch",sans-serif;color:var(--ink);padding:6px 12px;background:#1c171f;border:2px solid;border-color:#40364a #050306 #050306 #40364a}
 .how summary::-webkit-details-marker{display:none}
@@ -191,7 +194,7 @@ select:hover{background-color:#241029}
       <p><b>keys</b> <span class="k">space</span> listen · <span class="k">D</span> drone · <span class="k">R</span> record · <span class="k">F</span> follow along</p>
      </div></details>
     </div>
-    <div class="screen"><canvas id="roll" aria-label="scrolling pitch roll"></canvas></div>
+    <div class="screen"><canvas id="roll" aria-label="scrolling pitch roll. drag to look around, double-click to jump back to now"></canvas><button class="sm now" id="now" hidden>back to now ▸</button></div>
    </section>
   </div>
   <section class="plate prac">
@@ -291,7 +294,7 @@ async function startMic(){
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e){status(location.protocol==='file:'?'the mic needs https or localhost. run npm start.':'no mic access. allow the microphone in your browser and try again.');return false}
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=N;src.connect(an);
-  live={stream,src,an,buf:new Float32Array(N)};raw=[];frozenAt=null;
+  live={stream,src,an,buf:new Float32Array(N)};raw=[];frozenAt=null;unpan();
   $('mic').textContent='stop';$('mic').classList.add('on');$('ledmic').classList.add('on');$('tsrc').textContent='live';
   status(drone||set.guide&&ex?'listening. headphones keep the drone out of the mic.':'listening. sing a note.');
   return true;
@@ -406,6 +409,7 @@ const TEMPO=[1.5,1.05,.72];
 let ex=null;
 const degM=d=>12*(set.eoct+1)+set.root+STEPS[set.mode][((d%7)+7)%7]+12*Math.floor(d/7);
 async function startEx(){
+  unpan();
   if(!live&&!(await startMic()))return;
   const [name,degs,mul=1]=EX[set.ex],dur=TEMPO[set.tempo]*mul,now=performance.now()/1000,t0=now+2.4;
   ex={name,notes:degs.map((d,i)=>({m:degM(d),t0:t0+i*dur,t1:t0+(i+1)*dur-.12,n:0,good:0,gdev:0,hit:null})),over:false};
@@ -462,7 +466,7 @@ function recStop(){if(!rec)return;const r=rec;rec=null;r.mr.stop();$('rec').clas
 $('rec').onclick=()=>rec?recStop():recStart();
 $('play').onclick=()=>{
   if(player){player.pause();return}
-  if(!take)return;player=new Audio(take.url);
+  if(!take)return;unpan();player=new Audio(take.url);
   player.onplaying=()=>{$('play').textContent='■ stop';$('play').classList.add('on');$('tsrc').textContent='take'};
   const end=()=>{player=null;$('play').textContent='▶ play';$('play').classList.remove('on');$('tsrc').textContent=live?'live':'no signal';showTuner(NaN)};
   player.onpause=end;player.onended=end;player.play();
@@ -473,6 +477,23 @@ const takeAt=t=>{const f=take.frames;let lo=0,h=f.length-1;if(h<0)return NaN;whi
 const cv=$('roll'),g=cv.getContext('2d');let W=0,H=0,dpr=1,vc=57;
 new ResizeObserver(()=>{dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}).observe(cv);
 const LBL=52,PPS=105;
+// panning: drag the roll to look back in time or up and down the keyboard.
+// viewT is the moment shown at the playhead line (null = follow now); while panned the view stops following your voice.
+let viewT=null,panned=false,lastTn=0,lastLh=20;
+function unpan(){viewT=null;panned=false;$('now').hidden=true}
+{let d=null;
+ cv.addEventListener('pointerdown',e=>{if(e.button)return;cv.setPointerCapture(e.pointerId);cv.classList.add('drag');
+   d={x:e.clientX,y:e.clientY,t:viewT??lastTn,vc}});
+ cv.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+   if(!panned&&Math.hypot(dx,dy)<4)return;
+   panned=true;$('now').hidden=false;
+   const t0=(player?take.frames:hist)[0]?.t??lastTn;
+   viewT=Math.min(lastTn,Math.max(Math.min(t0,lastTn),d.t-dx/PPS));
+   vc=Math.min(100,Math.max(28,d.vc+dy/lastLh))});
+ const up=()=>{d=null;cv.classList.remove('drag')};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('dblclick',unpan);
+ $('now').onclick=unpan;}
 const devCol=a=>a<=10?'#fff1fa':a<=25?'#ff8fd8':'#9a7ab8';
 function draw(now){
   if(!W)return;
@@ -483,8 +504,9 @@ function draw(now){
   if(ex&&!ex.over){const ms=ex.notes.map(n=>n.m);tc=(Math.min(...ms)+Math.max(...ms))/2}
   else{const rec=[];for(let i=frames.length-1;i>=0&&frames[i].t>tn-2.5;i--)if(!isNaN(frames[i].m))rec.push(frames[i].m);
     if(rec.length>5){rec.sort((a,b)=>a-b);tc=rec[rec.length>>1]}}
-  if(tc!=null)vc+=(tc-vc)*.05;
-  const span=set.span,lh=H/span,top=vc+span/2,y=m=>(top-m)*lh,px=LBL+(W-LBL)*.78,x=t=>px-(tn-t)*PPS,tmin=tn-(px-LBL)/PPS;
+  if(tc!=null&&!panned)vc+=(tc-vc)*.05;
+  lastTn=tn;const tv=viewT??tn;
+  const span=set.span,lh=H/span,top=vc+span/2,y=m=>(top-m)*lh,px=LBL+(W-LBL)*.78,x=t=>px-(tv-t)*PPS,tmin=tv-(px-LBL)/PPS,xn=x(tn);lastLh=lh;
   // lanes
   const kLo=Math.floor(top-span)-1,kHi=Math.ceil(top)+1;
   for(let k=kLo;k<=kHi;k++){
@@ -495,8 +517,8 @@ function draw(now){
     g.fillStyle=pc===0?'rgba(255,255,255,.07)':'rgba(255,255,255,.025)';g.fillRect(LBL,y0+lh-1,W-LBL,1);
   }
   // time grid + future area
-  g.fillStyle='rgba(255,255,255,.035)';for(let s=Math.ceil(tmin);s<tn+(W-px)/PPS;s++)g.fillRect(Math.round(x(s)),0,1,H);
-  g.fillStyle='rgba(0,0,0,.28)';g.fillRect(px,0,W-px,H);
+  g.fillStyle='rgba(255,255,255,.035)';for(let s=Math.ceil(tmin);s<tv+(W-px)/PPS;s++)g.fillRect(Math.round(x(s)),0,1,H);
+  if(xn<W){g.fillStyle='rgba(0,0,0,.28)';g.fillRect(Math.max(LBL,xn),0,W-Math.max(LBL,xn),H)}
   // drone lane
   if(drone){g.setLineDash([6,6]);g.strokeStyle='rgba(214,179,255,.55)';g.lineWidth=1;[drone.m].concat(set.fifth?[drone.m+7]:[]).forEach(m=>{g.beginPath();g.moveTo(LBL,y(m));g.lineTo(W,y(m));g.stroke()});g.setLineDash([])}
   // exercise targets
@@ -524,7 +546,7 @@ function draw(now){
     g.beginPath();g.moveTo(x(a.t),y(a.m));g.lineTo(x(b.t),y(b.m));g.stroke()}
   g.shadowBlur=0;
   // playhead
-  g.fillStyle='rgba(255,227,246,.75)';g.shadowColor='#ff3fb8';g.shadowBlur=8;g.fillRect(Math.round(px)-1,0,2,H);g.shadowBlur=0;
+  g.fillStyle='rgba(255,227,246,.75)';g.shadowColor='#ff3fb8';g.shadowBlur=8;if(xn>=LBL)g.fillRect(Math.round(xn)-1,0,2,H);g.shadowBlur=0;
   // the note being sung right now, highlighted in the label column
   let curM=NaN;if(replay)curM=takeAt(tn);else if(frames.length&&now-frames.at(-1).t<.15)curM=frames.at(-1).m;
   // labels
