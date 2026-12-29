@@ -22,7 +22,7 @@ Five faders. Drag them, scroll on them, or use the arrow keys. Double-click one 
 - **reverb**: a big room (cathedral).
 - **echo**: how much echo, and how long it rings on.
 - **echo time**: the gap between echoes. Hit **tap** along to the beat and the echo lands on it.
-- **old timey**: turns your voice into a crackly 1930s radio crooner, a little or all the way.
+- **old timey**: turns your voice into a 1930s radio crooner (thin, nasal and a bit gritty, without the record static), a little or all the way.
 
 The buttons above them are presets: **dry**, **karaoke** (the karaoke machine's sound), **cathedral**, **slapback**, **canyon** and **radio**. They set the effects but never touch the volume.
 

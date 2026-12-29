@@ -237,12 +237,6 @@ function impulse(ctx,seconds=2.2,decay=3){
   return buf;
 }
 function gritCurve(n=2048,k=2){const c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
-function crackleBuffer(ctx,seconds=6){
-  const len=Math.floor(ctx.sampleRate*seconds),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
-  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*.12;
-  for(let i=0;i<len;i++)if(Math.random()<.0006){const a=(.3+Math.random()*.7)*(Math.random()<.5?-1:1);for(let j=0;j<40&&i+j<len;j++)d[i+j]+=a*Math.exp(-j/6)}
-  return buf;
-}
 // soft clipper as the limiter: untouched below 0.7, rounds off peaks above it, never past 1.0, no added delay
 function softClipCurve(n=2048,knee=.7){
   const c=new Float32Array(n);
@@ -263,7 +257,6 @@ function applyOldTimey(){
   if(!nodes)return;const t=ctx.currentTime,a=prefs.oldTimey/100;
   nodes.clean.gain.setTargetAtTime(1-a,t,.03);
   nodes.old.gain.setTargetAtTime(a*.7,t,.03);
-  nodes.crackle.gain.setTargetAtTime(a*.05,t,.03);
 }
 
 // No mic picked: use a plugged-in USB mic over the built-in one. A mic picked from the menu always wins.
@@ -304,15 +297,12 @@ async function start(){
   const voice=ctx.createGain(),clean=ctx.createGain(),old=ctx.createGain();old.gain.value=0;
   const grit=ctx.createWaveShaper();grit.curve=gritCurve();grit.oversample='2x';
   const drive=ctx.createGain();drive.gain.value=1.6;
-  const crackleSrc=ctx.createBufferSource();crackleSrc.buffer=crackleBuffer(ctx);crackleSrc.loop=true;
-  const crackle=ctx.createGain();crackle.gain.value=0;
 
   src.connect(hp).connect(input);
   input.connect(anIn);
   input.connect(mute);
   mute.connect(clean).connect(voice);
   mute.connect(bq('highpass',450,.7)).connect(bq('lowpass',3200,.7)).connect(bq('peaking',1700,1,5)).connect(drive).connect(grit).connect(old).connect(voice);
-  crackleSrc.connect(bq('highpass',800,.7)).connect(crackle).connect(master);crackleSrc.start();
   voice.connect(master);
   voice.connect(convolver).connect(wet).connect(master);
   voice.connect(delay);delay.connect(feedback).connect(delay);delay.connect(echo).connect(master);
@@ -320,7 +310,7 @@ async function start(){
   limiter.connect(anOut);
   const recDest=ctx.createMediaStreamDestination();limiter.connect(recDest);
 
-  nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,recDest,clean,old,crackle};
+  nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,recDest,clean,old};
   applyLevels();applyOldTimey();
   await setOutput(prefs.output);
   await ctx.resume();
