@@ -489,7 +489,7 @@ function endEx(cut){
   if(!ex)return;const was=!ex.over;ex.over=true;hush();
   clearTimeout(exNext);exNext=null;
   $('ego').textContent='start';$('ego').classList.remove('on');
-  if(cut){if(was||exRep)$('eres').innerHTML=`stopped.${exRep?' you did '+exRep+' full round'+(exRep>1?'s':'')+'.':''}`;exRep=0;return}
+  if(cut){if(was||exRep)$('eres').innerHTML=`stopped.${exRep?' you did '+exRep+' full round'+(exRep>1?'s':'')+'.':''}`;exRep=0;stopMic();return}
   exChips(performance.now()/1000);
   // the average only covers moments you were on the note, so a missed note doesn't skew it
   const N=ex.notes.length,hits=ex.notes.filter(n=>n.hit).length,gn=ex.notes.reduce((a,n)=>a+n.good,0),dv=ex.notes.reduce((a,n)=>a+n.gdev,0)/Math.max(1,gn);
@@ -507,6 +507,7 @@ function endEx(cut){
     status(step?`next round a half step ${step>0?'up':'down'}.`:'again.');
     exNext=setTimeout(()=>startEx(true),1600);return;
   }
+  stopMic();   // done: freeze the roll on your run
   status(outOfRange?'that was a full octave of half steps, nice. '+msg+'.':hits===N?'clean run. try it faster.':'done. '+msg+'.');
   exRep=0;
 }
@@ -554,6 +555,7 @@ function renderMatch(){
 function endMatch(cut){
   if(!mt)return;clearTimeout(mt.timer);hush();const rs=mt.rounds.filter(r=>r.found!=null),f=rs.filter(r=>r.found);mt=null;
   $('mgo').textContent='start';$('mgo').classList.remove('on');$('mre').disabled=true;
+  stopMic();
   if(cut){$('mres').textContent='stopped.';return}
   const secs=f.reduce((a,r)=>a+r.secs,0)/Math.max(1,f.length),dv=f.reduce((a,r)=>a+r.cents,0)/Math.max(1,f.length);
   const prev=set.best.match,nb=prev==null||f.length>prev;if(nb){set.best.match=f.length;save()}
@@ -600,7 +602,7 @@ const keyAt=e=>e.offsetX<LBL?Math.round(lastTop-e.offsetY/lastLh):null;
 function unpan(){viewT=null;panned=false;$('now').hidden=true}
 {let d=null;
  cv.addEventListener('pointerdown',e=>{if(e.button)return;
-   const k=keyAt(e);if(k!=null){pluck(k,ac().currentTime+.01,1,.18);flashK=k;flashT=performance.now()/1000;return}
+   const k=keyAt(e);if(k!=null){if(!drone)pluck(k,ac().currentTime+.01,1,.18);flashK=k;flashT=performance.now()/1000;return}
    cv.setPointerCapture(e.pointerId);cv.classList.add('drag');
    d={x:e.clientX,y:e.clientY,t:viewT??lastTn,vc}});
  cv.addEventListener('pointermove',e=>{if(!d){hoverK=keyAt(e);cv.classList.toggle('key',hoverK!=null);return}const dx=e.clientX-d.x,dy=e.clientY-d.y;
