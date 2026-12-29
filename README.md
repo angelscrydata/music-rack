@@ -9,7 +9,7 @@ Browser music tools in one rack. Pick a unit on the left and goof off with it. E
 
 Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
 
-On a laptop or desktop the units sit down the left side, and on small windows they shrink to their model tags. On a phone they become a row across the top.
+On a laptop or desktop the units sit down the left side, and on small windows they shrink to just their names. On a phone they become a row across the top.
 
 ## Run it on your own computer
 
@@ -26,7 +26,7 @@ It's all static files: `index.html` is the rack, each unit lives in `tools/<name
 ## Adding a unit
 
 1. Make a folder under `tools/` with an `index.html`.
-2. Add one line to the `TOOLS` list in `index.html` (id, name, model tag, and a one-line description that shows on hover).
+2. Add one line to the `TOOLS` list in `index.html` (id, name, a two-or-three-word descriptor shown under the name, and a one-line description that shows on hover).
 3. When the unit is loaded inside the rack it gets an `embedded` class on its `<html>`. Use it to hide its own header and footer, since the rack has them.
 
 ---
