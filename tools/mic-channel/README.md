@@ -16,15 +16,22 @@ It runs entirely in your browser. Nothing is uploaded. Takes are kept in your br
 
 ## The effects
 
-Five faders. Drag them, scroll on them, or use the arrow keys. Double-click one to put it back.
+Ten faders, in the order the sound goes through them. Drag them, scroll on them, or use the arrow keys. Double-click one to put it back.
 
 - **volume**: how loud the mic is, up to 200%.
+- **tone**: warmer (down) or brighter (up). The middle is flat.
+- **drive**: grit and crunch, for rock vocals.
+- **old timey**: turns your voice into a 1930s radio crooner (thin, nasal and a bit gritty, without the record static).
+- **robot**: a ring modulator, the classic sci-fi robot voice.
+- **double**: two copies of you a hair late, one on each side, like a second take sung along. Makes a voice sound bigger.
+- **harmony**: a second voice following you at a set interval. The button under it picks the interval: octave down, 5th down, 4th down, 3rd up, 5th up, octave up, or **chord**, which stacks three voices into a chord around you and fades your plain voice back, like a vocal harmonizer. Harmony voices trail you by a few hundredths of a second; your own voice doesn't wait for them.
 - **reverb**: a big room (cathedral).
 - **echo**: how much echo, and how long it rings on.
 - **echo time**: the gap between echoes. Hit **tap** along to the beat and the echo lands on it.
-- **old timey**: turns your voice into a 1930s radio crooner (thin, nasal and a bit gritty, without the record static), a little or all the way.
 
-The buttons above them are presets: **dry**, **karaoke** (the karaoke machine's sound), **cathedral**, **slapback**, **canyon** and **radio**. They set the effects but never touch the volume.
+The buttons above them are presets: **dry**, **karaoke** (the karaoke machine's sound), **cathedral**, **slapback**, **canyon**, **radio**, **stadium**, **choir**, **grunge**, **megaphone**, **robot** and **imogen heap** (the chord harmonizer with a soft reverb, after *Hide and Seek*). They set the effects but never touch the volume.
+
+The harmony follows a fixed interval, so the chord is always a major chord built on whatever note you sing. It doesn't know the song's key: on some notes it will sound off, which is part of the fun.
 
 **low cut** removes rumble, bumps and breath pops below 100 Hz. **mute** (or <kbd>M</kbd>) silences the mic in a hurry.
 

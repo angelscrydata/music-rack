@@ -49,7 +49,7 @@ select:hover{background-color:#241029}
 .head h1{font-size:20px;display:flex;align-items:baseline;gap:10px}
 .head h1 .px{color:var(--sun);text-shadow:0 0 6px #ff3fb888}
 
-.hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px}
+.hero{display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);gap:10px}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
 
 /* deck */
@@ -91,11 +91,13 @@ select:hover{background-color:#241029}
 .fx{display:flex;flex-direction:column;gap:12px}
 .fxhd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .fxhd h2{font-size:22px;margin-right:8px}
-.strips{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.strip{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px 10px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d}
-.strip>.eng{color:#a898b0;text-shadow:none;text-align:center;line-height:1.1;min-height:2.3em;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.strips{flex:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+@media(max-width:640px){.strips{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.strip.grp{box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d,inset 0 2px 0 #3a2442}
+.strip{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 2px 10px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d}
+.strip>.eng{color:#a898b0;text-shadow:none;text-align:center;line-height:1.1;height:3.4em;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 .strip>.eng small{display:block;font-size:12px;color:#6f6177}
-.fader{--f:.5;position:relative;flex:1;width:44px;min-height:140px;cursor:ns-resize;touch-action:none;outline-offset:4px}
+.fader{--f:.5;position:relative;flex:1;width:38px;min-height:140px;cursor:ns-resize;touch-action:none;outline-offset:4px}
 .fader::before{content:"";position:absolute;left:50%;top:11px;bottom:11px;width:6px;margin-left:-3px;background:#050306;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff12}
 .fader::after{content:"";position:absolute;inset:11px 4px;pointer-events:none;
   background:repeating-linear-gradient(180deg,#ffffff22 0 1px,transparent 1px 10%) left/7px 100% no-repeat,repeating-linear-gradient(180deg,#ffffff22 0 1px,transparent 1px 10%) right/7px 100% no-repeat}
@@ -103,9 +105,9 @@ select:hover{background-color:#241029}
 .fader .cap{position:absolute;left:2px;right:2px;height:22px;bottom:calc(var(--f)*(100% - 22px));z-index:1;
   background:linear-gradient(180deg,#5a4e60,#2a222e 45%,#16111a 55%,#3a3040);border:1px solid;border-color:#7a6e80 #000 #000 #7a6e80;box-shadow:0 3px 6px #000c}
 .fader .cap::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;background:var(--sun);box-shadow:0 0 4px var(--hot)}
-.fader.off .fill{background:#4a3a52;box-shadow:none}
-.strip .val{font-size:22px;color:#ffe3f6;text-shadow:0 0 6px #ff3fb877;min-height:20px}
-.strip .sm,.strip .slot{min-height:28px;font-size:18px;padding:0 8px}
+.fader.off .fill,.fader.na .fill{background:#4a3a52;box-shadow:none}.fader.na{opacity:.4;pointer-events:none}
+.strip .val{font-size:20px;white-space:nowrap;color:#ffe3f6;text-shadow:0 0 6px #ff3fb877;min-height:20px}
+.strip .sm,.strip .slot{min-height:28px;font-size:18px;padding:0 6px;white-space:nowrap}
 
 /* tape */
 .tape{display:flex;flex-direction:column;gap:10px}
@@ -190,13 +192,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
 
    <div class="plate fx">
     <div class="fxhd"><h2>fx</h2><span id="presets" class="row"></span></div>
-    <div class="strips">
-     <div class="strip"><span class="eng">volume</span><div class="fader" id="f-vol" role="slider" tabindex="0" aria-label="mic volume"><i class="fill"></i><b class="cap"></b></div><span class="val px" id="v-vol"></span><span class="slot" aria-hidden="true"></span></div>
-     <div class="strip"><span class="eng">reverb<small>cathedral</small></span><div class="fader" id="f-reverb" role="slider" tabindex="0" aria-label="reverb"><i class="fill"></i><b class="cap"></b></div><span class="val px" id="v-reverb"></span><span class="slot" aria-hidden="true"></span></div>
-     <div class="strip"><span class="eng">echo</span><div class="fader" id="f-echo" role="slider" tabindex="0" aria-label="echo"><i class="fill"></i><b class="cap"></b></div><span class="val px" id="v-echo"></span><span class="slot" aria-hidden="true"></span></div>
-     <div class="strip"><span class="eng">echo time</span><div class="fader" id="f-time" role="slider" tabindex="0" aria-label="echo time"><i class="fill"></i><b class="cap"></b></div><span class="val px" id="v-time"></span><button class="sm" id="tap" title="tap along to the beat to set the echo time">tap</button></div>
-     <div class="strip"><span class="eng">old timey<small>1930s radio</small></span><div class="fader" id="f-oldTimey" role="slider" tabindex="0" aria-label="old timey radio"><i class="fill"></i><b class="cap"></b></div><span class="val px" id="v-oldTimey"></span><span class="slot" aria-hidden="true"></span></div>
-    </div>
+    <div class="strips" id="strips"></div>
    </div>
   </section>
 
@@ -215,7 +211,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
 (()=>{
 const $=id=>document.getElementById(id);
 const KEY='mic-channel';
-const DEF={input:'',inputLabel:'',output:'',vol:100,reverb:30,echo:10,time:280,oldTimey:0,lowcut:false};
+const DEF={input:'',inputLabel:'',output:'',vol:100,tone:50,drive:0,double:0,harmony:0,iv:-12,robot:0,oldTimey:0,reverb:30,echo:10,time:280,lowcut:false};
 const prefs={...DEF};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
@@ -258,6 +254,76 @@ function applyOldTimey(){
   nodes.clean.gain.setTargetAtTime(1-a,t,.03);
   nodes.old.gain.setTargetAtTime(a*.7,t,.03);
 }
+// the newer effects. Each one is a blend or a side branch, so the dry voice never waits on them.
+function applyFx(){
+  if(!nodes)return;const t=ctx.currentTime,n=nodes;
+  const tilt=(prefs.tone-50)/50; // -1 warm ... +1 bright
+  n.lowShelf.gain.setTargetAtTime(-tilt*9,t,.03);n.highShelf.gain.setTargetAtTime(tilt*9,t,.03);
+  const d=prefs.drive/100;
+  n.driveDry.gain.setTargetAtTime(1-d,t,.03);n.driveWet.gain.setTargetAtTime(d*.55,t,.03);n.drivePre.gain.setTargetAtTime(1+d*7,t,.03);
+  const r=prefs.robot/100;
+  n.robotDry.gain.setTargetAtTime(1-r,t,.03);n.robotWet.gain.setTargetAtTime(r*1.3,t,.03);
+  const db=prefs.double/100*.6;
+  n.dblL.gain.setTargetAtTime(db,t,.05);n.dblR.gain.setTargetAtTime(db,t,.05);
+  if(n.shifters.length){
+    const h=prefs.harmony/100,chord=prefs.iv===CHORD;
+    // one voice at the chosen interval, or (chord) a stack around you: octave down, and a 3rd and 5th up
+    const ivs=chord?[-12,4,7]:[prefs.iv],lv=chord?[.5,.42,.42]:[.8];
+    n.shifters.forEach((sh,i)=>{
+      sh.node.parameters.get('ratio').setValueAtTime(Math.pow(2,(ivs[i]??0)/12),t);
+      sh.gain.gain.setTargetAtTime(i<ivs.length?h*lv[i]:0,t,.05);
+    });
+    // in chord mode the plain voice fades back as the chord comes in, like a vocal harmonizer
+    n.duck.gain.setTargetAtTime(chord?1-h*.8:1,t,.05);
+  }
+}
+const applyAll=()=>{applyLevels();applyOldTimey();applyFx()};
+
+// Harmony: a pitch shifter for a second voice at a fixed interval. A read head plays the recent voice back
+// at the new speed; when it drifts too far behind (or ahead), it jumps by whole cycles of your voice, found
+// by matching the waveform, and crossfades, so the new note stays steady instead of wobbling. The shifted
+// voice trails by about 10 to 35 ms, on a branch of its own: the main voice doesn't wait for it.
+const SHIFTER=`class Shift extends AudioWorkletProcessor{
+  static get parameterDescriptors(){return[{name:'ratio',defaultValue:.5,minValue:.25,maxValue:4}]}
+  constructor(){
+    super();const sr=sampleRate;this.N=32768;this.M=this.N-1;this.b=new Float32Array(this.N);this.w=0;
+    this.C=Math.round(sr*.006);this.F=Math.round(sr*.006);this.J=Math.round(sr*.025);this.Lmin=Math.round(sr*.0025);
+    this.minD=this.C+64;this.rp=-(this.minD+this.J/2);this.rp2=0;this.fade=-1;
+  }
+  at(x){const i=Math.floor(x),f=x-i,b=this.b,M=this.M;return b[i&M]*(1-f)+b[(i+1)&M]*f}
+  best(from,dir){ // the jump (in samples) whose waveform best matches where the head is now
+    const b=this.b,M=this.M,C=this.C,s0=Math.floor(from);let bestL=this.J,bestS=-2;
+    for(let L=this.Lmin;L<=this.J;L+=2){
+      const s1=s0+dir*L;let xy=0,xx=0,yy=0;
+      for(let k=0;k<C;k+=2){const x=b[(s0+k)&M],y=b[(s1+k)&M];xy+=x*y;xx+=x*x;yy+=y*y}
+      const sc=xy/Math.sqrt(xx*yy+1e-12);if(sc>bestS){bestS=sc;bestL=L}
+    }
+    return bestL;
+  }
+  process(ins,outs,ps){
+    const inp=ins[0]&&ins[0][0],out=outs[0][0];if(!out)return true;
+    const r=ps.ratio[0];
+    for(let i=0;i<out.length;i++){
+      this.b[this.w&this.M]=inp?inp[i]:0;this.w++;
+      let y;
+      if(this.fade>=0){
+        const g=this.fade/this.F;y=this.at(this.rp)*(1-g)+this.at(this.rp2)*g;this.rp+=r;this.rp2+=r;
+        if(++this.fade>=this.F){this.rp=this.rp2;this.fade=-1}
+      }else{
+        y=this.at(this.rp);this.rp+=r;const d=this.w-this.rp;
+        if(r<1&&d>this.minD+this.J){this.rp2=this.rp+this.best(this.rp,1);this.fade=0}
+        else if(r>1&&d<this.minD+(r-1)*this.F){this.rp2=this.rp-this.best(this.rp,-1);this.fade=0}
+        else if(d<1||d>this.N/2)this.rp=this.w-this.minD-this.J/2;
+      }
+      out[i]=y;
+    }
+    if(this.w>=1<<30){const k=1<<29;this.w-=k;this.rp-=k;this.rp2-=k}
+    for(let c=1;c<outs[0].length;c++)outs[0][c].set(out);
+    return true;
+  }
+}
+registerProcessor('shift',Shift);`;
+const driveCurve=(n=2048)=>{const c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(3*x)/Math.tanh(3)}return c};
 
 // No mic picked: use a plugged-in USB mic over the built-in one. A mic picked from the menu always wins.
 // USB mics show their USB id in the label, like "Shure MV7 (14ed:1012)", or say USB.
@@ -298,11 +364,38 @@ async function start(){
   const grit=ctx.createWaveShaper();grit.curve=gritCurve();grit.oversample='2x';
   const drive=ctx.createGain();drive.gain.value=1.6;
 
+  // tone (a tilt: warm <-> bright) and drive, before old timey, like pedals before the amp
+  const lowShelf=bq('lowshelf',300,.7),highShelf=bq('highshelf',3000,.7);
+  const driveDry=ctx.createGain(),driveWet=ctx.createGain(),drivePre=ctx.createGain(),colored=ctx.createGain();
+  const shaper=ctx.createWaveShaper();shaper.curve=driveCurve();shaper.oversample='none';
+  // robot: a ring modulator, the voice multiplied by a 60 Hz tone
+  const robotDry=ctx.createGain(),robotWet=ctx.createGain(),ring=ctx.createGain(),pre=ctx.createGain();
+  ring.gain.value=0;const carrier=ctx.createOscillator();carrier.frequency.value=60;carrier.connect(ring.gain);carrier.start();
+  // double: two short wobbling copies, one each side, like a second take sung along
+  const dbl=(base,rate,pan)=>{
+    const d=ctx.createDelay(.1);d.delayTime.value=base;
+    const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=rate;depth.gain.value=.003;lfo.connect(depth).connect(d.delayTime);lfo.start();
+    const g=ctx.createGain();g.gain.value=0;const p=ctx.createStereoPanner();p.pan.value=pan;
+    pre.connect(d).connect(g).connect(p).connect(voice);return g;
+  };
+
   src.connect(hp).connect(input);
   input.connect(anIn);
   input.connect(mute);
-  mute.connect(clean).connect(voice);
-  mute.connect(bq('highpass',450,.7)).connect(bq('lowpass',3200,.7)).connect(bq('peaking',1700,1,5)).connect(drive).connect(grit).connect(old).connect(voice);
+  mute.connect(lowShelf).connect(highShelf);
+  highShelf.connect(driveDry).connect(colored);
+  highShelf.connect(drivePre).connect(shaper).connect(bq('lowpass',6500,.7)).connect(driveWet).connect(colored);
+  colored.connect(clean).connect(pre);
+  colored.connect(bq('highpass',450,.7)).connect(bq('lowpass',3200,.7)).connect(bq('peaking',1700,1,5)).connect(drive).connect(grit).connect(old).connect(pre);
+  const duck=ctx.createGain();pre.connect(duck);
+  duck.connect(robotDry).connect(voice);
+  duck.connect(ring).connect(robotWet).connect(voice);
+  const dblL=dbl(.019,.53,-.75),dblR=dbl(.027,.71,.75);
+  const shifters=[];
+  try{
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([SHIFTER],{type:'application/javascript'})));
+    for(let i=0;i<3;i++){const node=new AudioWorkletNode(ctx,'shift'),gain=ctx.createGain();gain.gain.value=0;pre.connect(node).connect(gain).connect(voice);shifters.push({node,gain})}
+  }catch(e){console.warn('harmony unavailable',e)}
   voice.connect(master);
   voice.connect(convolver).connect(wet).connect(master);
   voice.connect(delay);delay.connect(feedback).connect(delay);delay.connect(echo).connect(master);
@@ -310,8 +403,9 @@ async function start(){
   limiter.connect(anOut);
   const recDest=ctx.createMediaStreamDestination();limiter.connect(recDest);
 
-  nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,recDest,clean,old};
-  applyLevels();applyOldTimey();
+  nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,recDest,clean,old,lowShelf,highShelf,driveDry,driveWet,drivePre,robotDry,robotWet,dblL,dblR,shifters,duck};
+  applyAll();
+  faderEls.harmony?.classList.toggle('na',!shifters.length);
   await setOutput(prefs.output);
   await ctx.resume();
   meter();
@@ -452,13 +546,32 @@ $('lowcut').addEventListener('click',()=>{prefs.lowcut=!prefs.lowcut;save();lowc
 lowcutUi();
 
 // ---------- faders ----------
+// in signal order, like a row of pedals: [key, label, small print, aria label]
 const FADERS={
-  vol:{min:0,max:200,step:2,fmt:v=>v+'%'},
-  reverb:{min:0,max:100,step:1,fmt:v=>v},
-  echo:{min:0,max:100,step:1,fmt:v=>v},
-  time:{min:40,max:1000,step:10,fmt:v=>v+'ms'},
-  oldTimey:{min:0,max:100,step:1,fmt:v=>v},
+  vol:{min:0,max:200,step:2,fmt:v=>v+'%',label:['volume','','mic volume']},
+  tone:{min:0,max:100,step:1,fmt:v=>v===50?'flat':(v>50?'+':'-')+Math.abs(v-50),label:['tone','warm · bright','tone: warm to bright']},
+  drive:{min:0,max:100,step:1,fmt:v=>v,label:['drive','grit','drive']},
+  oldTimey:{min:0,max:100,step:1,fmt:v=>v,label:['old timey','1930s','old timey radio']},
+  robot:{min:0,max:100,step:1,fmt:v=>v,label:['robot','ring mod','robot voice']},
+  double:{min:0,max:100,step:1,fmt:v=>v,label:['double','2nd take','double: a second take sung along']},
+  harmony:{min:0,max:100,step:1,fmt:v=>v,label:['harmony','','harmony voice']},
+  reverb:{min:0,max:100,step:1,fmt:v=>v,label:['reverb','cathedral','reverb']},
+  echo:{min:0,max:100,step:1,fmt:v=>v,label:['echo','','echo']},
+  time:{min:40,max:1000,step:10,fmt:v=>v+'ms',label:['echo time','','echo time']},
 };
+const CHORD=99;
+const IVS=[[-12,'oct ↓'],[-7,'5th ↓'],[-5,'4th ↓'],[4,'3rd ↑'],[7,'5th ↑'],[12,'oct ↑'],[CHORD,'chord']];
+const GROUPS={reverb:1,echo:1,time:1};
+$('strips').innerHTML=Object.entries(FADERS).map(([k,f])=>{
+  const [nm,small,aria]=f.label;
+  const slot=k==='time'?'<button class="sm" id="tap" title="tap along to the beat to set the echo time">tap</button>'
+    :k==='harmony'?'<button class="sm" id="iv" title="the harmony\'s interval: click to change"></button>'
+    :'<span class="slot" aria-hidden="true"></span>';
+  return `<div class="strip${GROUPS[k]?' grp':''}"><span class="eng">${nm}${small?`<small>${small}</small>`:''}</span><div class="fader" id="f-${k}" role="slider" tabindex="0" aria-label="${aria}"><i class="fill"></i><b class="cap"></b></div><span class="val px" id="v-${k}"></span>${slot}</div>`;
+}).join('');
+const ivUi=()=>{const x=IVS.find(i=>i[0]===prefs.iv)||IVS[0];prefs.iv=x[0];$('iv').textContent=x[1]};
+$('iv').addEventListener('click',()=>{const i=IVS.findIndex(x=>x[0]===prefs.iv);prefs.iv=IVS[(i+1)%IVS.length][0];ivUi();save();applyFx();if(prefs.harmony===0)setFader('harmony',40,true);markPreset()});
+ivUi();
 const faderEls={};
 function setFader(k,v,user){
   const f=FADERS[k];v=Math.round(Math.min(f.max,Math.max(f.min,v))/f.step)*f.step;
@@ -469,7 +582,7 @@ function setFader(k,v,user){
   $('v-'+k).textContent=f.fmt(v);
   if(k==='time')el.classList.toggle('off',prefs.echo===0);
   if(k==='echo')faderEls.time&&faderEls.time.classList.toggle('off',v===0);
-  if(user){save();k==='oldTimey'?applyOldTimey():applyLevels();markPreset()}
+  if(user){save();applyAll();markPreset()}
 }
 for(const k in FADERS){
   const f=FADERS[k],el=$('f-'+k);faderEls[k]=el;
@@ -506,25 +619,32 @@ $('tap').addEventListener('click',()=>{
 });
 
 // presets: only the effects, never the volume
+const FLAT={tone:50,drive:0,oldTimey:0,robot:0,double:0,harmony:0,iv:-12,reverb:0,echo:0,time:280};
 const PRESETS=[
-  ['dry',{reverb:0,echo:0,time:280,oldTimey:0}],
-  ['karaoke',{reverb:30,echo:10,time:280,oldTimey:0}],
-  ['cathedral',{reverb:75,echo:5,time:280,oldTimey:0}],
-  ['slapback',{reverb:8,echo:35,time:110,oldTimey:0}],
-  ['canyon',{reverb:40,echo:55,time:480,oldTimey:0}],
-  ['radio',{reverb:12,echo:0,time:280,oldTimey:100}],
-];
+  ['dry',{}],
+  ['karaoke',{reverb:30,echo:10}],
+  ['cathedral',{reverb:75,echo:5}],
+  ['slapback',{reverb:8,echo:35,time:110}],
+  ['canyon',{reverb:40,echo:55,time:480}],
+  ['radio',{reverb:12,oldTimey:100}],
+  ['stadium',{tone:58,double:45,reverb:45,echo:18,time:340}],
+  ['choir',{double:40,harmony:55,iv:-12,reverb:60}],
+  ['grunge',{tone:44,drive:55,double:30,reverb:15,echo:12,time:120}],
+  ['megaphone',{tone:62,drive:70,oldTimey:60,reverb:10}],
+  ['robot',{robot:80,reverb:20,echo:15,time:180}],
+  ['imogen heap',{tone:56,harmony:92,iv:CHORD,reverb:42}],
+].map(([n,p])=>[n,{...FLAT,...p}]);
 $('presets').innerHTML=PRESETS.map(([n])=>`<button class="sm" data-preset="${n}">${n}</button>`).join('');
 $('presets').addEventListener('click',e=>{
   const b=e.target.closest('[data-preset]');if(!b)return;
   const p=PRESETS.find(x=>x[0]===b.dataset.preset)[1];
-  for(const k in p)setFader(k,p[k]);
-  save();applyLevels();applyOldTimey();markPreset();
+  for(const k in p){if(k==='iv'){prefs.iv=p.iv;ivUi()}else setFader(k,p[k])}
+  save();applyAll();markPreset();
 });
 function markPreset(){
   document.querySelectorAll('[data-preset]').forEach(b=>{
     const p=PRESETS.find(x=>x[0]===b.dataset.preset)[1];
-    b.classList.toggle('on',Object.keys(p).every(k=>k==='time'&&p.echo===0?true:prefs[k]===p[k]));
+    b.classList.toggle('on',Object.keys(p).every(k=>(k==='time'&&p.echo===0)||(k==='iv'&&!p.harmony)?true:prefs[k]===p[k]));
   });
 }
 markPreset();
