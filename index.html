@@ -51,6 +51,12 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 
 .stage{position:relative;border:1px solid #2e2632;background:var(--bg);box-shadow:inset 0 2px 12px #000}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
+.stage iframe[hidden]{display:none}
+/* a unit still running in the background (the mic channel while you look at something else) */
+.unit.live:not(.on)::before{background:var(--sun);box-shadow:0 0 6px var(--hot);animation:live 1.6s ease-in-out infinite}
+.unit.rec::before{background:#ff3fb8!important;box-shadow:0 0 8px #ff3fb8!important;animation:live .8s steps(2) infinite!important}
+@keyframes live{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.unit.live::before,.unit.rec::before{animation:none!important}}
 
 .tx{grid-column:1/-1;padding:2px 0 0;text-align:center}
 .tx span{font:13px/1.4 "Courier New",Courier,monospace;letter-spacing:.16em;color:#5a4f5e}
@@ -85,44 +91,70 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
   <div id="list" role="tablist" aria-orientation="vertical" style="display:contents"></div>
   <span class="more">more units soon</span>
  </nav>
- <main class="stage"><iframe id="stage" title="tool" allow="microphone; autoplay"></iframe></main>
+ <main class="stage" id="stage"></main>
  <footer class="tx"><span>* a transmission from <a href="https://angelscrydata.com/">angels cry data</a> *</span></footer>
 </div>
 <script>
 {
-// each tool is its own page under tools/, loaded into the stage.
-// switching swaps the page out, which stops its mic and sound, so nothing keeps listening in the background.
+// each tool is its own page under tools/, loaded into the stage in its own frame.
+// switching closes the tool you were on, which stops its mic and sound, so nothing keeps listening in the background.
+// the exception is a tool marked keep (the mic channel): it stays running, hidden, so your mic doesn't cut out
+// mid-song when you peek at another unit. it tells the rack when it's live, and its LED in the list blinks.
 // a new tool is a folder under tools/ plus one line here (the blurb shows as a hover hint).
 const TOOLS=[
   {id:'key-finder',name:'key finder',what:'song → key + chords',blurb:'play a song, get its key and the chords that fit'},
   {id:'pitch-map', name:'pitch map', what:'sing in tune',       blurb:'sing and watch your pitch live: tuner, drone, exercises'},
+  {id:'mic-channel',name:'mic channel',what:'live vocals + fx',  blurb:'sing through your speakers with reverb, echo and old timey radio, and record takes',keep:true},
 ];
-const $=id=>document.getElementById(id),stage=$('stage');
+const $=id=>document.getElementById(id),stage=$('stage'),frames={};
 $('list').innerHTML=TOOLS.map(t=>`<button class="unit" role="tab" data-id="${t.id}" aria-label="${t.name}" title="${t.name}: ${t.blurb}"><span class="nm">${t.name}</span><span class="tag">${t.what}</span></button>`).join('');
 
 let cur=null;
+function frameFor(t){
+  if(frames[t.id])return frames[t.id];
+  const f=document.createElement('iframe');
+  f.title=t.name;f.allow='microphone; autoplay; speaker-selection; screen-wake-lock';f.src=`tools/${t.id}/`;
+  // keyboard shortcuts belong to the tool, so hand it focus once it loads
+  f.addEventListener('load',()=>{if(cur===t.id){try{f.contentWindow.focus()}catch(e){}fit()}});
+  stage.appendChild(f);
+  return frames[t.id]=f;
+}
 function show(id){
   const t=TOOLS.find(x=>x.id===id)||TOOLS[0];
-  if(cur===t.id)return;cur=t.id;
-  stage.src=`tools/${t.id}/`;stage.title=t.name;
+  if(cur===t.id)return;
+  const prev=TOOLS.find(x=>x.id===cur);
+  if(prev){
+    if(prev.keep)frames[prev.id].hidden=true;
+    else{frames[prev.id].remove();delete frames[prev.id]}
+  }
+  cur=t.id;
+  const f=frameFor(t),fresh=!f.hidden&&!f.contentDocument?.body?.childElementCount;
+  f.hidden=false;
+  if(!fresh){try{f.contentWindow.focus()}catch(e){}fit()}
   document.title=`${t.name} · music rack`;
   document.querySelectorAll('.unit').forEach(b=>{const on=b.dataset.id===t.id;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   if(location.hash.slice(1)!==t.id)history.replaceState(null,'','#'+t.id);
   try{localStorage.setItem('music-rack',t.id)}catch(e){}
 }
 document.querySelectorAll('.unit').forEach(b=>b.onclick=()=>show(b.dataset.id));
-// keyboard shortcuts belong to the tool, so hand it focus once it loads
-stage.addEventListener('load',()=>{try{stage.contentWindow.focus()}catch(e){}fit()});
+// a kept tool reports {unit, live, rec} so its LED can show it's still going
+addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||!e.data.unit)return;
+  const b=document.querySelector(`.unit[data-id="${e.data.unit}"]`);if(!b)return;
+  b.classList.toggle('live',!!e.data.live);b.classList.toggle('rec',!!e.data.rec);
+  const t=TOOLS.find(x=>x.id===e.data.unit);
+  b.title=`${t.name}: ${e.data.rec?'recording':e.data.live?'live':t.blurb}`;
+});
 // on phones the tool is taller than the screen: grow the frame to fit it, so the page scrolls once instead of a box inside a box
 const phone=matchMedia('(max-width:760px)');let ro=null;
 function fit(){
   if(ro){ro.disconnect();ro=null}
   const box=document.querySelector('.stage');
   if(!phone.matches){box.style.height='';return}
-  let doc;try{doc=stage.contentDocument.documentElement}catch(e){return}
+  const f=frames[cur];let doc;try{doc=f.contentDocument.documentElement}catch(e){return}
   // the page's own height, not the frame's (scrollHeight never shrinks below the frame), plus the border
   const set=()=>{box.style.height=Math.max(640,Math.ceil(doc.getBoundingClientRect().height)+2)+'px'};
-  ro=new ResizeObserver(set);ro.observe(stage.contentDocument.body);set();
+  ro=new ResizeObserver(set);ro.observe(f.contentDocument.body);set();
 }
 phone.addEventListener('change',fit);
 addEventListener('hashchange',()=>show(location.hash.slice(1)));

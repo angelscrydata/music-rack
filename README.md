@@ -8,8 +8,9 @@ Browser music tools in one rack. Pick a unit on the left and goof off with it. E
 
 - **key finder** `kf-01`: play a song out loud (or load a file) and it tells you the key, plus the guitar chords that fit. [More](tools/key-finder/README.md)
 - **pitch map** `pm-01`: sing into your mic and watch your pitch draw itself on a scrolling piano roll. Tuner, drone, exercises, ear training, range test. [More](tools/pitch-map/README.md)
+- **mic channel** `mc-01`: your mic through your speakers, live, with reverb, echo and an old timey radio voice. Pick your mic and speakers, and record takes. Made for singing while friends jam. [More](tools/mic-channel/README.md)
 
-Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
+Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. The exception is the mic channel: it keeps running, so your mic doesn't cut out mid-song, and its light blinks in the list while it's live. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
 
 On a laptop or desktop the units sit down the left side, and on small windows they shrink to just their names. On a phone they become a row across the top.
 

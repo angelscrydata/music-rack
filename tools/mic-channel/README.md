@@ -1,0 +1,43 @@
+# mic channel 🎙️
+
+Your mic through your computer's speakers, live, with reverb, echo and an old timey radio voice. Made for singing while friends jam: plug the mic and the speakers into the computer, hit **mic on**, and sing. You can record takes and play them back.
+
+The effects are the same ones as in [angel hours karaoke](https://github.com/angelscrydata/angel-hours-karaoke), and so is the low-delay setup.
+
+It runs entirely in your browser. Nothing is uploaded. Takes are kept in your browser until you delete them.
+
+## How to use it
+
+1. Open it in Chrome (or Edge or Arc) and pick your **mic** and **speakers** from the menus. They fill in once the browser is allowed to use the mic.
+2. Press **mic on** and allow the microphone.
+3. Sing. The **in** meter is your mic, the **out** meter is what goes to the speakers. **clip** lights when the out level is hitting the ceiling, so turn the volume down a little.
+
+**delay** shows how long your voice takes to come out of the speakers. A wired mic and wired speakers keep it low.
+
+## The effects
+
+Five faders. Drag them, scroll on them, or use the arrow keys. Double-click one to put it back.
+
+- **volume**: how loud the mic is, up to 200%.
+- **reverb**: a big room (cathedral).
+- **echo**: how much echo, and how long it rings on.
+- **echo time**: the gap between echoes. Hit **tap** along to the beat and the echo lands on it.
+- **old timey**: turns your voice into a crackly 1930s radio crooner, a little or all the way.
+
+The buttons above them are presets: **dry**, **karaoke** (the karaoke machine's sound), **cathedral**, **slapback**, **canyon** and **radio**. They set the effects but never touch the volume.
+
+**low cut** removes rumble, bumps and breath pops below 100 Hz. **mute** (or <kbd>M</kbd>) silences the mic in a hurry.
+
+## Recording
+
+Press **rec** (or <kbd>R</kbd>) to record your mic with its effects, and again to stop. Each take shows its waveform: click it to play from that spot. Click a take's name to rename it, **save** downloads it (an .m4a in Chrome), and **×** deletes it (click twice, so a stray tap can't lose one).
+
+Takes record the mic only, not other sound on the computer.
+
+## Inside music rack
+
+The mic channel keeps running when you switch to another unit, so your mic doesn't cut out mid-song. Its light in the list blinks while it's live, and blinks faster while it's recording. Come back to it to turn it off.
+
+## Feedback
+
+If the speakers howl, turn the volume down, point the speakers away from the mic, stand behind them, or turn on low cut.
