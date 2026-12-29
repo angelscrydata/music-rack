@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>music rack</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Browser music tools in one rack: find a song's key and chords, or sing and see your pitch live. Runs in your browser, nothing uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070508;--ink:#efe6f3;--sun:#ff8fd8;--hot:#ff3fb8;--vio:#b98cff;
+  --screw:radial-gradient(circle,#9a8fa0 0 1.4px,#4a4050 2px,#120e14 3.2px,transparent 3.6px)}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(#ffffff0d 1px,transparent 1.2px);background-size:24px 24px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 3px)}
+h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:600}
+.px{font-family:VT323,ui-monospace,monospace;font-size:20px;line-height:1}
+.eng{font-size:14px;font-weight:500;color:#76697e;text-shadow:0 -1px 0 #000,0 1px 0 #ffffff0d}
+
+/* faceplates, same as the tools */
+.plate{position:relative;padding:14px 16px;background:linear-gradient(180deg,#1a151c,#0f0b11);border:1px solid #2e2632;
+  box-shadow:inset 0 1px 0 #ffffff14,inset 0 -1px 0 #000,0 12px 30px #000a}
+.plate::before{content:"";position:absolute;inset:5px;pointer-events:none;
+  background:var(--screw) left top/8px 8px no-repeat,var(--screw) right top/8px 8px no-repeat,var(--screw) left bottom/8px 8px no-repeat,var(--screw) right bottom/8px 8px no-repeat}
+
+/* the rack: header, units down the left, the chosen tool on the right */
+.rack{height:100%;min-height:560px;max-width:1480px;margin:0 auto;padding:clamp(8px,1.2vw,14px) max(1.6vw,10px);
+  display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 22px}
+.head h1{font-size:20px;display:flex;align-items:baseline;gap:10px}
+.head h1 .px{color:var(--sun);text-shadow:0 0 6px #ff3fb888}
+
+.units{display:flex;flex-direction:column;gap:8px;padding:22px 12px 14px}
+.units>.eng{padding:0 4px 2px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.unit{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:10px 10px 10px 12px;
+  background:#120d14;border:2px solid;border-color:#2e2632 #050306 #050306 #2e2632;transition:background .12s}
+.unit:hover{background:#1a131d}
+.unit:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.unit .ic{grid-row:1/3;font-size:24px;line-height:1;filter:saturate(.8)}
+.unit .nm{font:600 15px "Chakra Petch",sans-serif;display:flex;align-items:center;gap:8px}
+.unit .nm::after{content:"";margin-left:auto;width:8px;height:8px;background:#2a2230;box-shadow:inset 0 1px 1px #000}
+.unit .tag{font:18px/1 VT323,monospace;color:#8d7f96}
+.unit .bl{grid-column:1/-1;font-size:13px;line-height:1.3;color:#7d6f86;margin-top:4px}
+.unit.on{background:#22122a;border-color:#050306 #4a2d52 #4a2d52 #050306;box-shadow:inset 0 0 18px #ff3fb82a}
+.unit.on .nm::after{background:var(--sun);box-shadow:0 0 6px var(--hot),0 0 1px #fff inset}
+.unit.on .tag{color:var(--sun);text-shadow:0 0 6px #ff3fb888}
+.units .more{margin-top:auto;padding:8px 4px 0;font:17px/1.2 VT323,monospace;color:#5a4f5e;border-top:1px dashed #2e2632}
+
+.stage{position:relative;border:1px solid #2e2632;background:var(--bg);box-shadow:inset 0 2px 12px #000}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
+
+.tx{grid-column:1/-1;padding:2px 0 0;text-align:center}
+.tx span{font:13px/1.4 "Courier New",Courier,monospace;letter-spacing:.16em;color:#5a4f5e}
+.tx a{color:#8d7f96;text-decoration:underline;text-decoration-color:#8d7f9655;text-underline-offset:3px;text-decoration-thickness:1px;transition:color .15s}
+.tx a:hover{color:var(--sun);text-decoration-color:var(--sun)}
+.tx a:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+
+/* narrower screens: units shrink to icon + tag */
+@media(max-width:1300px){
+  .rack{grid-template-columns:84px minmax(0,1fr)}
+  .units{padding:22px 8px 14px}.units>.eng,.unit .bl,.unit .nm,.units .more{display:none}
+  .unit{grid-template-columns:1fr;justify-items:center;gap:6px;padding:10px 4px}
+  .unit .ic{grid-row:auto}
+}
+/* phones: units become a row across the top, and the tool scrolls with the page */
+@media(max-width:760px){
+  html,body{height:auto}
+  .rack{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto}
+  .units{flex-direction:row;padding:14px 18px}
+  .unit{flex:1;grid-template-columns:auto auto;justify-content:center}
+  .stage{height:max(640px,85vh)}
+  .stage iframe{position:static;height:100%}
+}
+</style>
+</head>
+<body>
+<div class="rack">
+ <header class="plate head"><h1>music rack <span class="px">acd-r1</span></h1><span class="eng">runs in your browser · nothing uploaded</span></header>
+ <nav class="plate units" aria-label="tools">
+  <span class="eng">units</span>
+  <div id="list" role="tablist" aria-orientation="vertical" style="display:contents"></div>
+  <span class="more">more units soon</span>
+ </nav>
+ <main class="stage"><iframe id="stage" title="tool" allow="microphone; autoplay"></iframe></main>
+ <footer class="tx"><span>* a transmission from <a href="https://angelscrydata.com/">angels cry data</a> *</span></footer>
+</div>
+<script>
+{
+// each tool is its own page under tools/, loaded into the stage.
+// switching swaps the page out, which stops its mic and sound, so nothing keeps listening in the background.
+// a new tool is a folder under tools/ plus one line here.
+const TOOLS=[
+  {id:'key-finder',name:'key finder',tag:'kf-01',icon:'🎵',blurb:'play a song, get its key and the chords that fit'},
+  {id:'pitch-map', name:'pitch map', tag:'pm-01',icon:'🎤',blurb:'sing and watch your pitch live. tuner, drone, exercises'},
+];
+const $=id=>document.getElementById(id),stage=$('stage');
+$('list').innerHTML=TOOLS.map(t=>`<button class="unit" role="tab" data-id="${t.id}" aria-label="${t.name}" title="${t.name}">
+  <span class="ic" aria-hidden="true">${t.icon}</span><span class="nm">${t.name}</span><span class="tag">${t.tag}</span><span class="bl">${t.blurb}</span></button>`).join('');
+
+let cur=null;
+function show(id){
+  const t=TOOLS.find(x=>x.id===id)||TOOLS[0];
+  if(cur===t.id)return;cur=t.id;
+  stage.src=`tools/${t.id}/`;stage.title=t.name;
+  document.title=`${t.name} · music rack`;
+  document.querySelectorAll('.unit').forEach(b=>{const on=b.dataset.id===t.id;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  if(location.hash.slice(1)!==t.id)history.replaceState(null,'','#'+t.id);
+  try{localStorage.setItem('music-rack',t.id)}catch(e){}
+}
+document.querySelectorAll('.unit').forEach(b=>b.onclick=()=>show(b.dataset.id));
+// keyboard shortcuts belong to the tool, so hand it focus once it loads
+stage.addEventListener('load',()=>{try{stage.contentWindow.focus()}catch(e){}fit()});
+// on phones the tool is taller than the screen: grow the frame to fit it, so the page scrolls once instead of a box inside a box
+const phone=matchMedia('(max-width:760px)');let ro=null;
+function fit(){
+  if(ro){ro.disconnect();ro=null}
+  const box=document.querySelector('.stage');
+  if(!phone.matches){box.style.height='';return}
+  let doc;try{doc=stage.contentDocument.documentElement}catch(e){return}
+  // the page's own height, not the frame's (scrollHeight never shrinks below the frame), plus the border
+  const set=()=>{box.style.height=Math.max(640,Math.ceil(doc.getBoundingClientRect().height)+2)+'px'};
+  ro=new ResizeObserver(set);ro.observe(stage.contentDocument.body);set();
+}
+phone.addEventListener('change',fit);
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+let first=location.hash.slice(1);
+if(!TOOLS.some(t=>t.id===first)){try{first=localStorage.getItem('music-rack')}catch(e){}}
+show(first);
+}
+</script>
+</body>
+</html>

@@ -51,9 +51,9 @@ You need [Node.js](https://nodejs.org) 18 or newer. There's nothing to install.
 npm start
 ```
 
-Then open http://localhost:5180. If that port is busy it moves to the next free one and prints the address. To pick a port yourself, run `PORT=3000 npm start`.
+Then open http://localhost:5190 (that's the whole rack, from the repo's top folder). If that port is busy it moves to the next free one and prints the address. To pick a port yourself, run `PORT=3000 npm start`.
 
-The whole app is `index.html`, and `server.js` just serves it. You can also put `index.html` on any static host. The microphone needs an `https://` address or `localhost`.
+This tool is `index.html` in this folder. The rack's `server.js`, at the top of the repo, serves it. You can also put `index.html` on any static host. The microphone needs an `https://` address or `localhost`.
 
 ## How it works
 

@@ -1,17 +1,17 @@
-// Tiny static server for the key finder. No dependencies.
-// Serves index.html on http://localhost:5173 (localhost counts as secure, so the mic works).
+// Tiny static server for music rack. No dependencies.
+// Serves the rack and its tools on http://localhost:5190 (localhost counts as secure, so the mic works).
 // If that port is busy, it tries the next one up.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const START = Number(process.env.PORT) || 5173;
+const START = Number(process.env.PORT) || 5190;
 const ROOT = __dirname;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (p === '/') p = '/index.html';
+  if (p.endsWith('/')) p += 'index.html';
   const file = path.join(ROOT, path.normalize(p));
   if (!file.startsWith(ROOT + path.sep) || path.basename(file).startsWith('.')) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
@@ -33,5 +33,5 @@ function listen(port) {
   });
   server.listen(port, '127.0.0.1');
 }
-server.on('listening', () => console.log(`key finder → http://localhost:${server.address().port}`));
+server.on('listening', () => console.log(`music rack → http://localhost:${server.address().port}`));
 listen(START);

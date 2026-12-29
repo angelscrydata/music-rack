@@ -1,8 +1,8 @@
 {
-  "name": "key-finder",
+  "name": "music-rack",
   "version": "1.0.0",
   "private": true,
-  "description": "Listens to a song and shows its key and the guitar chords that fit.",
+  "description": "Browser music tools in one rack: key finder and pitch map.",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js"

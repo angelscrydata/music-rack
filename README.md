@@ -1,0 +1,34 @@
+# music rack 🎛️
+
+Browser music tools in one rack. Pick a unit on the left and goof off with it. Everything runs in your browser and nothing is uploaded.
+
+## The units
+
+- **key finder** `kf-01`: play a song out loud (or load a file) and it tells you the key, plus the guitar chords that fit. [More](tools/key-finder/README.md)
+- **pitch map** `pm-01`: sing into your mic and watch your pitch draw itself on a scrolling piano roll. Tuner, drone, exercises, ear training, range test. [More](tools/pitch-map/README.md)
+
+Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
+
+On a laptop or desktop the units sit down the left side, and on smaller windows they shrink to icons. On a phone they become a row across the top.
+
+## Run it on your own computer
+
+You need [Node.js](https://nodejs.org) 18 or newer. There's nothing to install.
+
+```bash
+npm start
+```
+
+Then open http://localhost:5190. If that port is busy it moves to the next free one and prints the address. To pick a port yourself, run `PORT=3000 npm start`.
+
+It's all static files: `index.html` is the rack, each unit lives in `tools/<name>/index.html`, and `server.js` just serves them. You can put the folder on any static host. The microphone needs an `https://` address or `localhost`.
+
+## Adding a unit
+
+1. Make a folder under `tools/` with an `index.html`.
+2. Add one line to the `TOOLS` list in `index.html` (id, name, model tag, icon, one-line description).
+3. When the unit is loaded inside the rack it gets an `embedded` class on its `<html>`. Use it to hide its own header and footer, since the rack has them.
+
+---
+
+\* a transmission from [angels cry data](https://angelscrydata.com/) \*
