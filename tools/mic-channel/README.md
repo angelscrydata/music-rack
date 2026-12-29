@@ -49,6 +49,8 @@ The mic channel keeps running when you switch to another unit, so your mic doesn
 
 ## Feedback
 
+A laptop's built-in mic sits inches from its speakers and howls almost straight away, so if you turn the mic on with the built-in mic and no headphones, it starts muted and tells you why. Plug in headphones or an external mic, then press **M** to unmute.
+
 **fb guard** is on by default. Feedback is one note ringing louder and louder; the guard listens for a single frequency far louder than everything else that holds steady, and dips just that note with a narrow filter (deeper if it comes back). Your voice has lots of harmonics close in level, so singing doesn't set it off. The screen says when it catches one. Its filters reset when you turn the mic off.
 
 It can't fix a room on its own. If the speakers still howl, turn the volume down, point the speakers away from the mic, or stand behind them. Drive, a bright tone, lots of reverb and harmony all make feedback likelier.

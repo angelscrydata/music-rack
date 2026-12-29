@@ -185,7 +185,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
      <span class="sp"></span>
      <details class="how"><summary>tips</summary>
       <div class="tips">
-       <p><b>feedback</b><i>fb guard</i> (on by default) catches a howl and dips just that note. If it still howls, turn the volume down, point the speakers away from the mic, or step back from them. Drive, bright tone, reverb and harmony all make feedback likelier. <kbd>M</kbd> mutes in a hurry.</p>
+       <p><b>feedback</b>a laptop's own mic howls through its own speakers, so with it (and no headphones) the channel starts muted. <i>fb guard</i> (on by default) catches a howl and dips just that note. If it still howls, turn the volume down, point the speakers away from the mic, or step back from them. Drive, bright tone, reverb and harmony all make feedback likelier. <kbd>M</kbd> mutes in a hurry.</p>
        <p><b>delay</b>wired speakers and a wired mic keep the delay low. Bluetooth speakers add a lot, which makes singing feel off.</p>
        <p><b>faders</b>drag them, scroll on them, or use the arrow keys. Double-click one to put it back.</p>
        <p><b>keys</b><kbd>M</kbd> mute, <kbd>R</kbd> record.</p>
@@ -417,6 +417,10 @@ async function start(){
   limiter.connect(anOut);
   const recDest=ctx.createMediaStreamDestination();limiter.connect(recDest);
 
+  // a laptop's own mic sits inches from whatever is playing out loud, so it howls the moment it's turned up.
+  // with the built-in mic and no headphones, start muted and say why. unmute (M) when it's set up.
+  const risky=await howlRisk();
+  if(risky)muted=true;
   nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,recDest,clean,old,lowShelf,highShelf,driveDry,driveWet,drivePre,robotDry,robotWet,dblL,dblR,shifters,duck,notches,anFb};
   guard.reset();
   applyAll();
@@ -434,6 +438,7 @@ async function start(){
   $('mute').disabled=false;
   $('rec').disabled=typeof MediaRecorder==='undefined';
   $('tapeNote').textContent=typeof MediaRecorder==='undefined'?"this browser can't record":'records your mic with its effects';
+  if(risky){setMute(true);say('built-in mic: started muted so it can\'t howl. use headphones or an external mic, then press M to unmute.')}
   keepAwake(true);report();
 }
 
@@ -447,7 +452,7 @@ function stop(){
   muted=false;
   $('power').classList.remove('on');$('power').textContent='mic on';
   ['ledPwr','ledSig','ledClip','ledMute'].forEach(id=>$(id).classList.remove('on'));
-  $('mute').disabled=true;$('mute').classList.remove('on');
+  $('mute').disabled=true;$('mute').classList.remove('on');$('mute').textContent='mute';
   $('rec').disabled=true;$('tapeNote').textContent='turn the mic on to record';
   setVu('vuIn',0,0);setVu('vuOut',0,0);
   $('dbIn').textContent=$('dbOut').textContent=$('lat').textContent='--';
@@ -457,7 +462,7 @@ const say=t=>{$('status').textContent=t};
 
 // ---------- feedback guard ----------
 // Feedback is one frequency ringing on and on, far louder than anything else. Twenty times a second this
-// looks for a single peak at least 20 dB above every other one that holds still for 0.4 s, and dips that
+// looks for a single peak at least 20 dB above every other one that holds still for a quarter second, and dips that
 // exact frequency with a narrow notch (more if it comes back). A voice has many harmonics close in level,
 // so singing doesn't trip it. Notches clear when the mic turns off. Uses a timer, not animation frames,
 // so it keeps working while the mic channel is hidden in the rack.
@@ -478,7 +483,7 @@ const guard=(()=>{
     if(vm-v2<20){cand=-1;count=0;return}
     if(cand>=0&&Math.abs(m-cand)<=2&&vm>=lastV-6)count++;else count=1;
     cand=m;lastV=vm;
-    if(count<8)return;
+    if(count<5)return;
     count=0;
     const a=f[m-1],b=f[m],c=f[m+1],off=.5*(a-c)/(a-2*b+c||1),freq=(m+off)*hz;
     let k=used.findIndex(u=>Math.abs(u.f-freq)/freq<.03);
@@ -587,6 +592,14 @@ navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{
 // if the mic was allowed before, fill the menus straight away
 navigator.permissions?.query({name:'microphone'}).then(p=>{if(p.state==='granted')listDevices().catch(()=>{})}).catch(()=>{});
 
+async function howlRisk(){
+  const mic=stream?.getAudioTracks()[0]?.label||'';
+  if(!/built-?in|macbook|internal|laptop|array/i.test(mic)||/\busb\b|\([0-9a-f]{4}:[0-9a-f]{4}\)/i.test(mic))return false;
+  let out='';
+  try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput');
+    out=(ds.find(d=>d.deviceId===(prefs.output||'default'))||ds[0]||{}).label||''}catch(e){}
+  return !/head ?phones?|headset|earbuds?|airpods|buds|earphones?/i.test(out);
+}
 function setMute(on){
   muted=on;applyLevels();
   $('mute').classList.toggle('on',on);$('mute').textContent=on?'muted':'mute';
