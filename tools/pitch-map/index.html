@@ -113,9 +113,13 @@ select:hover{background-color:#241029}
 .tools .sp{flex:1}
 .screen{flex:1;position:relative;background:#0b080c;border:2px solid #000;box-shadow:inset 0 0 0 1px #ff8fd814,inset 0 2px 10px #000,0 1px 0 #ffffff0d}
 .screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
-.screen canvas.drag{cursor:grabbing}
+.screen canvas.drag{cursor:grabbing}.screen canvas.key{cursor:pointer}
 .screen .now{position:absolute;top:8px;right:8px;z-index:2}
 .screen .now[hidden]{display:none}
+.dbadge{position:absolute;top:8px;left:60px;z-index:2;display:flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;background:#0b080ccc;border:1px solid #d6b3ff66;font:18px VT323,monospace;color:#d6b3ff}
+.dbadge[hidden]{display:none}.dbadge b{font-weight:400;color:#f3e6ff}.dbadge .eng{font:600 11px 'Chakra Petch',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a898b0}
+.tabs .sp{flex:1}
+.sm.act:not(.on){border-color:#ff8fd8aa;color:#ffe3f6}
 .how{position:relative}
 .how summary{list-style:none;cursor:pointer;font:600 14px "Chakra Petch",sans-serif;color:var(--ink);padding:6px 12px;background:#1c171f;border:2px solid;border-color:#40364a #050306 #050306 #40364a}
 .how summary::-webkit-details-marker{display:none}
@@ -199,53 +203,49 @@ select:hover{background-color:#241029}
       <p><b>colours</b> white = dead on (within 10¢) · pink = close (within 25¢) · violet = off. 100¢ = one semitone.</p>
       <p><b>lanes</b> pink-tinted lanes are in your key, the violet lane is its home note.</p>
       <p><b>headphones</b> for drone and guide tones, so the mic only hears you.</p>
+      <p><b>note names</b>click one to hear it, double-click to drone it.</p>
       <p><b>keys</b> <span class="k">space</span> listen · <span class="k">D</span> drone · <span class="k">R</span> record · <span class="k">M</span> match · <span class="k">F</span> exercises</p>
      </div></details>
     </div>
-    <div class="screen"><canvas id="roll" aria-label="scrolling pitch roll. drag to look around, double-click to jump back to now"></canvas><button class="sm now" id="now" hidden>back to now ▸</button></div>
+    <div class="screen"><canvas id="roll" aria-label="scrolling pitch roll. drag to look around, double-click to jump back to now"></canvas><button class="sm now" id="now" hidden>back to now ▸</button><div class="dbadge" id="dbadge" hidden><span class="eng">drone</span> <b id="dname"></b><button class="sm" id="dfifth" title="add the fifth above">+5th</button><button class="sm" id="dx" aria-label="stop the drone">✕</button></div></div>
    </section>
   </div>
   <section class="plate prac">
    <div>
     <div class="tabs" role="tablist">
      <h2>practice</h2>
-     <button class="sm on" data-tab="free" role="tab">free sing</button>
-     <button class="sm" data-tab="drone" role="tab">drone</button>
+     <button class="sm on" data-tab="free" role="tab">sing</button>
      <button class="sm" data-tab="follow" role="tab">exercises</button>
      <button class="sm" data-tab="match" role="tab">match</button>
      <button class="sm" data-tab="range" role="tab">range</button>
+     <span class="sp"></span>
+     <label class="fld" title="exercises and match are built around this note. the range test can set it for you."><span class="eng">your voice</span><select id="voice" aria-label="your voice: the note exercises and match centre on"></select></label>
     </div>
     <div class="panel" data-panel="free">
-     <span class="note">sing anything. try holding one note as steady as you can: "steady" counts how long you stay within 15¢.</span>
-     <div class="pline"><span class="res">longest steady note: <b id="best">0.0s</b></span><button class="sm" id="clear">reset stats</button></div>
-    </div>
-    <div class="panel" data-panel="drone" hidden>
-     <span class="note">a steady reference note on the key's home note. sing it, then find other notes against it. headphones help.</span>
-     <div class="pline"><button class="sm" id="dgo">drone on</button><label class="fld"><span class="eng">octave</span><select id="doct"><option>2</option><option>3</option><option>4</option></select></label><button class="sm" id="dfifth">+ fifth</button><span class="res" id="dnote"></span></div>
-     <span class="res" id="dint"></span>
+     <span class="note">sing anything and watch your line. click a note name on the left of the roll to hear it, double-click to drone it. drag the roll to look back.</span>
+     <div class="pline"><button class="sm" id="clear">reset stats</button><span class="res">longest steady note <b id="best">0.0s</b></span></div>
     </div>
     <div class="panel" data-panel="follow" hidden>
-     <span class="note">notes scroll in from the right. sing each one as it crosses the line. with guide on "call &amp; response" it plays a note, then goes quiet while you sing it back.</span>
+     <span class="note">notes scroll in from the right: sing each one as it crosses the line. with call &amp; response it plays each note first, then goes quiet for you.</span>
      <div class="chips" id="echips"></div>
      <div class="pline">
+      <button class="sm act" id="ego">start</button>
       <select id="ex" aria-label="exercise"></select>
-      <label class="fld"><span class="eng">start</span><select id="eoct" aria-label="start octave"></select></label>
       <label class="fld"><span class="eng">speed</span><select id="tempo"><option value="0">slow</option><option value="1">medium</option><option value="2">fast</option></select></label>
       <label class="fld"><span class="eng">guide</span><select id="guide"><option value="call">call &amp; response</option><option value="first">first note only</option><option value="off">off</option></select></label>
       <label class="fld"><span class="eng">then</span><select id="eloop"><option value="once">stop</option><option value="repeat">repeat</option><option value="up">step up</option><option value="down">step down</option></select></label>
-      <button class="sm" id="ego">start</button>
      </div>
      <span class="res" id="eres"></span>
     </div>
     <div class="panel" data-panel="match" hidden>
-     <span class="note">ear training. it plays a note, then you find it and hold it for a moment. ten rounds. notes sit around the exercise start note, so set that to fit your voice first.</span>
+     <span class="note">ear training: it plays a note, you find it by ear and hold it. ten rounds. the box shows where it was once each round ends.</span>
      <div class="chips" id="mchips"></div>
-     <div class="pline"><button class="sm" id="mgo">start</button><button class="sm" id="mre" disabled>hear it again</button><label class="fld"><span class="eng">plays for</span><select id="mlen"><option value="0.5">0.5s</option><option value="1">1s</option><option value="2">2s</option><option value="3">3s</option><option value="5">5s</option></select></label><button class="sm" id="mkey">in key only</button><button class="sm" id="mshow">show the note</button></div>
+     <div class="pline"><button class="sm act" id="mgo">start</button><button class="sm" id="mre" disabled>hear it again</button><label class="fld"><span class="eng">plays for</span><select id="mlen"><option value="0.5">0.5s</option><option value="1">1s</option><option value="2">2s</option><option value="3">3s</option><option value="5">5s</option></select></label><button class="sm" id="mkey">in key only</button><button class="sm" id="mshow">show the note</button></div>
      <span class="res" id="mres"></span>
     </div>
     <div class="panel" data-panel="range" hidden>
-     <span class="note">slide down to the lowest note you can hold comfortably for a second, then up to the highest. it only counts notes you hold.</span>
-     <div class="pline"><span class="res">low <b id="rlo">--</b> · high <b id="rhi">--</b> · span <b id="rspan">--</b></span><button class="sm" id="rclear">start over</button><button class="sm" id="rfit" disabled>fit exercises to it</button></div>
+     <span class="note">slide down to the lowest note you can hold comfortably, then up to the highest. only held notes count. then set your voice from it.</span>
+     <div class="pline"><button class="sm" id="rclear">start over</button><button class="sm act" id="rfit" disabled>set my voice from this</button><span class="res">low <b id="rlo">--</b> · high <b id="rhi">--</b> · span <b id="rspan">--</b></span></div>
      <span class="res" id="rtype"></span>
     </div>
    </div>
@@ -264,8 +264,9 @@ const $=id=>document.getElementById(id);
 const status=t=>{const box=$('status'),x=$('stx');x.textContent=t;const over=x.scrollWidth-box.clientWidth+20;box.style.setProperty('--d',-over+'px');box.classList.toggle('run',over>20)};
 
 /* ---------- settings ---------- */
-const DEF={root:0,mode:'major',a4:440,flat:false,span:18,ex:0,eoct:3,tempo:1,guide:'call',loop:'once',doct:3,fifth:false,mkey:true,mshow:false,mlen:1,best:{}};
+const DEF={root:0,mode:'major',a4:440,flat:false,span:18,ex:0,voice:3,tempo:1,guide:'call',loop:'once',fifth:false,mkey:true,mshow:false,mlen:1,best:{}};
 let set={...DEF};try{set={...DEF,...JSON.parse(localStorage.getItem('pitch-map')||'{}')}}catch(e){}
+if(set.eoct!=null){set.voice=set.eoct;delete set.eoct;delete set.doct}
 if(set.guide===true)set.guide='call';else if(set.guide===false)set.guide='off';
 const save=()=>{try{localStorage.setItem('pitch-map',JSON.stringify(set))}catch(e){}};
 
@@ -333,30 +334,28 @@ const meter=$('meter');for(let i=0;i<21;i++)meter.appendChild(document.createEle
 
 /* ---------- tones: drone, guide ---------- */
 let drone=null;
-function droneOn(){
-  const c=ac(),m=12*(set.doct+1)+set.root,out=c.createGain(),lp=c.createBiquadFilter();
+const home=()=>12*(set.voice+1)+set.root;   // the key's home note in your voice
+function droneOn(m=home()){
+  droneOff(true);const c=ac(),out=c.createGain(),lp=c.createBiquadFilter();
   lp.type='lowpass';lp.frequency.value=1400;out.gain.value=0;out.gain.linearRampToValueAtTime(.07,c.currentTime+.4);
   lp.connect(out);out.connect(c.destination);
   const oscs=[[m,'triangle',1],[m+12,'sine',.35]].concat(set.fifth?[[m+7,'triangle',.55]]:[]).map(([mm,type,v])=>{
     const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=hz(mm);g.gain.value=v;o.connect(g);g.connect(lp);o.start();return o});
-  drone={m,out,oscs};$('dgo').textContent='drone off';$('dgo').classList.add('on');
-  $('dnote').innerHTML=`sounding <b>${nm(m)}</b>${set.fifth?' + <b>'+nm(m+7)+'</b>':''}`;
+  drone={m,out,oscs};$('dbadge').hidden=false;$('dname').textContent=nm(m)+(set.fifth?' + '+nm(m+7):'');
+  status(`droning ${nm(m)}. sing against it: the tuner names the interval.`);if(!live)showTuner(NaN);
 }
-function droneOff(){
+function droneOff(quiet){
   if(!drone)return;const c=ctx,d=drone;drone=null;
   d.out.gain.cancelScheduledValues(c.currentTime);d.out.gain.setValueAtTime(d.out.gain.value,c.currentTime);d.out.gain.linearRampToValueAtTime(0,c.currentTime+.25);
-  d.oscs.forEach(o=>o.stop(c.currentTime+.3));$('dgo').textContent='drone on';$('dgo').classList.remove('on');$('dnote').textContent='';
+  d.oscs.forEach(o=>o.stop(c.currentTime+.3));$('dbadge').hidden=true;if(!quiet)showTuner(NaN);
 }
 const INT=['unison','minor 2nd','major 2nd','minor 3rd','major 3rd','4th','tritone','5th','minor 6th','major 6th','minor 7th','major 7th'];
-function showInterval(m){
-  if(!drone){$('dint').textContent='';return}
-  if(isNaN(m)){$('dint').innerHTML='sing against it. this shows the interval you land on.';return}
-  // name the gap from the drone, counting down when you're below it
-  const s=m-drone.m,r=Math.round(s),c=Math.round((s-r)*100),a=Math.abs(r),oc=Math.floor(a/12),k=a%12;
-  const name=k===0&&oc>0?(oc>1?oc+' octaves':'octave'):INT[k]+(oc?' + '+(oc>1?oc+' octaves':'octave'):'');
-  $('dint').innerHTML=`you: <b>${name}${r<0?' below':''}</b> · <b>${c>0?'+':''}${c}¢</b>${Math.abs(c)<=10?' · in tune':''}`;
+function intervalName(m){
+  // the gap from the drone, counting down when you're below it
+  const s=m-drone.m,r=Math.round(s),a=Math.abs(r),oc=Math.floor(a/12),k=a%12;
+  return (k===0&&oc>0?(oc>1?oc+' octaves':'octave'):INT[k]+(oc?' + '+(oc>1?oc+' octaves':'octave'):''))+(r<0?' below':'');
 }
-const droneRestart=()=>{if(drone){droneOff();setTimeout(droneOn,320)}};
+const droneRestart=()=>{if(drone){const m=drone.m;droneOff(true);setTimeout(()=>droneOn(m),320)}};
 // guide notes are scheduled ahead, so keep hold of them to cancel the rest if the exercise stops early
 let plucks=[];
 function hush(){const c=ctx;if(c)for(const p of plucks){try{p.g.gain.cancelScheduledValues(c.currentTime);p.g.gain.setTargetAtTime(0,c.currentTime,.01);p.o.stop(c.currentTime+.05);p.o2.stop(c.currentTime+.05)}catch(e){}}plucks=[]}
@@ -380,7 +379,7 @@ function resetStats(){st={n:0,dead:0,close:0,pc:[...Array(12)].map(()=>({s:0,n:0
 function showTuner(m,target){
   const t=$('tuner');
   if(isNaN(m)){t.classList.add('idle');$('note').textContent='--';$('cents').textContent='--';$('hz').textContent='--- Hz';
-    [...meter.children].forEach(c=>c.className='');$('tword').textContent=target!=null?'target '+nm(target):'flat · sharp';return}
+    [...meter.children].forEach(c=>c.className='');$('tword').textContent=target!=null?'target '+nm(target):drone?'drone '+nm(drone.m)+' · sing':'flat · sharp';return}
   t.classList.remove('idle');
   // near the target: cents against the target. far from it: cents against your own note, plus which way to go
   const near=target!=null&&Math.abs(m-target)<=.5,ref=near?target:Math.round(m),dev=(m-ref)*100;
@@ -388,7 +387,7 @@ function showTuner(m,target){
   const d=Math.round(dev);$('cents').textContent=(d>0?'+':'')+d+'¢';
   const k=Math.max(0,Math.min(20,Math.round(dev/5)+10)),a=Math.abs(dev),cls=a<=10?'l d':a<=25?'l c':'l';
   [...meter.children].forEach((c,i)=>c.className=i===k?cls:'');
-  $('tword').textContent=target!=null?(near?(a<=30?'on target '+nm(target):'target '+nm(target)):(m<target?'go up to ':'go down to ')+nm(target)):a<=10?'dead on':dev<0?'flat':'sharp';
+  $('tword').textContent=target==null&&drone?intervalName(m)+(a<=10?' · in tune':''):target!=null?(near?(a<=30?'on target '+nm(target):'target '+nm(target)):(m<target?'go up to ':'go down to ')+nm(target)):a<=10?'dead on':dev<0?'flat':'sharp';
 }
 
 function onPitch(now,dt,m){
@@ -443,7 +442,7 @@ const EX=[['5-note scale',[0,1,2,3,4,3,2,1,0]],['scale up & down',[0,1,2,3,4,5,6
 const TEMPO=[1.5,1.05,.72];
 let ex=null;
 let exShift=0,exRep=0,exNext=null;
-const degM=d=>exShift+12*(set.eoct+1)+set.root+STEPS[set.mode][((d%7)+7)%7]+12*Math.floor(d/7);
+const degM=d=>exShift+home()+STEPS[set.mode][((d%7)+7)%7]+12*Math.floor(d/7);
 async function startEx(chain){
   unpan();if(mt)endMatch(true);
   if(!chain){exShift=0;exRep=0}
@@ -517,8 +516,8 @@ $('ego').onclick=()=>ex&&(!ex.over||exNext)?endEx(true):startEx();
 /* ---------- match: hear a note, find it ---------- */
 const ROUNDS=10;let mt=null;
 function matchPool(){
-  // around the follow-along start note (set it from your range with "fit exercises to it")
-  const a=12*(set.eoct+1)+set.root-2,b=a+14;
+  // around your voice's home note (set from the range test, or the "your voice" menu)
+  const a=home()-2,b=a+14;
   const all=[];for(let m=a;m<=b;m++)if(!set.mkey||inKey(pcOf(m)))all.push(m);return all.length?all:[a];
 }
 async function startMatch(){
@@ -595,12 +594,16 @@ new ResizeObserver(()=>{dpr=window.devicePixelRatio||1;const r=cv.getBoundingCli
 const LBL=52,PPS=105;
 // panning: drag the roll to look back in time or up and down the keyboard.
 // viewT is the moment shown at the playhead line (null = follow now); while panned the view stops following your voice.
-let viewT=null,panned=false,lastTn=0,lastLh=20;
+let viewT=null,panned=false,lastTn=0,lastLh=20,lastTop=70,hoverK=null,flashK=null,flashT=0;
+// the note names down the left are keys: click one to hear it, double-click to drone it
+const keyAt=e=>e.offsetX<LBL?Math.round(lastTop-e.offsetY/lastLh):null;
 function unpan(){viewT=null;panned=false;$('now').hidden=true}
 {let d=null;
- cv.addEventListener('pointerdown',e=>{if(e.button)return;cv.setPointerCapture(e.pointerId);cv.classList.add('drag');
+ cv.addEventListener('pointerdown',e=>{if(e.button)return;
+   const k=keyAt(e);if(k!=null){pluck(k,ac().currentTime+.01,1,.18);flashK=k;flashT=performance.now()/1000;return}
+   cv.setPointerCapture(e.pointerId);cv.classList.add('drag');
    d={x:e.clientX,y:e.clientY,t:viewT??lastTn,vc}});
- cv.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+ cv.addEventListener('pointermove',e=>{if(!d){hoverK=keyAt(e);cv.classList.toggle('key',hoverK!=null);return}const dx=e.clientX-d.x,dy=e.clientY-d.y;
    if(!panned&&Math.hypot(dx,dy)<4)return;
    panned=true;$('now').hidden=false;
    const t0=(player?take.frames:hist)[0]?.t??lastTn;
@@ -608,7 +611,9 @@ function unpan(){viewT=null;panned=false;$('now').hidden=true}
    vc=Math.min(100,Math.max(28,d.vc+dy/lastLh))});
  const up=()=>{d=null;cv.classList.remove('drag')};
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
- cv.addEventListener('dblclick',unpan);
+ cv.addEventListener('pointerleave',()=>{hoverK=null;cv.classList.remove('key')});
+ cv.addEventListener('dblclick',e=>{const k=keyAt(e);if(k==null)return unpan();
+   hush();if(drone&&drone.m===k){droneOff();status('drone off.')}else droneOn(k)});
  $('now').onclick=unpan;}
 const devCol=a=>a<=10?'#fff1fa':a<=25?'#ff8fd8':'#9a7ab8';
 function draw(now){
@@ -623,7 +628,7 @@ function draw(now){
     if(rec.length>5){rec.sort((a,b)=>a-b);tc=rec[rec.length>>1]}}
   if(tc!=null&&!panned)vc+=(tc-vc)*.05;
   lastTn=tn;const tv=viewT??tn;
-  const span=set.span,lh=H/span,top=vc+span/2,y=m=>(top-m)*lh,px=LBL+(W-LBL)*.78,x=t=>px-(tv-t)*PPS,tmin=tv-(px-LBL)/PPS,xn=x(tn);lastLh=lh;
+  const span=set.span,lh=H/span,top=vc+span/2;lastTop=top;const y=m=>(top-m)*lh,px=LBL+(W-LBL)*.78,x=t=>px-(tv-t)*PPS,tmin=tv-(px-LBL)/PPS,xn=x(tn);lastLh=lh;
   // lanes
   const kLo=Math.floor(top-span)-1,kHi=Math.ceil(top)+1;
   for(let k=kLo;k<=kHi;k++){
@@ -681,7 +686,11 @@ function draw(now){
   g.font=(lh>=20?20:lh>=15?18:15)+'px VT323, monospace';g.textBaseline='middle';
   for(let k=kLo;k<=kHi;k++){
     const pc=((k%12)+12)%12,yc=y(k),blk=[1,3,6,8,10].includes(pc),here=!isNaN(curM)&&Math.round(curM)===k;
-    if(lh<13&&blk&&!here)continue;
+    if(lh<13&&blk&&!here&&hoverK!==k)continue;
+    const fl=flashK===k&&now-flashT<.35,dr=drone&&drone.m===k;
+    if(hoverK===k&&!here){g.fillStyle='#2a1f2e';g.fillRect(2,y(k+.5)+1,LBL-6,lh-2)}
+    if(fl){g.fillStyle=`rgba(255,143,216,${.55*(1-(now-flashT)/.35)})`;g.fillRect(2,y(k+.5)+1,LBL-6,lh-2)}
+    if(dr){g.strokeStyle='#d6b3ff';g.lineWidth=1;g.strokeRect(2.5,y(k+.5)+1.5,LBL-7,lh-3)}
     if(here){g.fillStyle='#ff8fd8';g.fillRect(4,y(k+.5)+1,LBL-10,lh-2)}
     g.fillStyle=here?'#1a0414':pc===set.root?'#d6b3ff':inKey(pc)?'#efe6f3':'#5f5267';
     g.fillText(nm(k),9,yc+1);
@@ -707,7 +716,7 @@ function listenTick(){
     hist.push({t:now,m:sm});if(hist.length>4000)hist.splice(0,1000);
     if(rec)rec.frames.push({t:now-rec.t0,m:sm});
     onPitch(now,dt,sm);
-    matchTick(now,dt,sm);showInterval(disp);
+    matchTick(now,dt,sm);
     const tgt=ex&&!ex.over?ex.notes.find(n=>now>=n.t0-.15&&now<=n.t1):mt&&mt.cur&&(set.mshow||mt.cur.found!=null)?mt.cur:null;
     // the readout eases a little so vibrato doesn't make it flicker; the line on the roll stays raw
     disp=isNaN(sm)?NaN:isNaN(disp)||Math.abs(sm-disp)>.5?sm:disp+(sm-disp)*.3;
@@ -726,19 +735,19 @@ const fillRoot=()=>fill($('root'),SH.map((_,i)=>[i,(set.flat?FL:SH)[i]]),set.roo
 fillRoot();$('mode').value=set.mode;
 fill($('a4'),[430,432,435,438,440,442,444,446].map(v=>[v,v]),set.a4);
 fill($('ex'),EX.map((e,i)=>[i,e[0]]),set.ex);
-fill($('eoct'),[2,3,4,5].map(o=>[o,'octave '+o]),set.eoct);
-$('tempo').value=set.tempo;$('doct').value=set.doct;$('guide').value=set.guide;$('eloop').value=set.loop;
+fill($('voice'),[2,3,4,5].map(o=>[o,o]),set.voice);
+$('tempo').value=set.tempo;$('guide').value=set.guide;$('eloop').value=set.loop;
 const syncBtns=()=>{$('acc').textContent=set.flat?'b':'#';$('mkey').classList.toggle('on',set.mkey);$('mshow').classList.toggle('on',set.mshow);$('dfifth').classList.toggle('on',set.fifth);
-  $('eoct').querySelectorAll('option').forEach(o=>o.textContent='from '+(set.flat?FL:SH)[set.root]+o.value)};
+  $('voice').querySelectorAll('option').forEach(o=>o.textContent=['low','mid-low','mid-high','high'][o.value-2]+' · '+(set.flat?FL:SH)[set.root]+o.value);$('dfifth').classList.toggle('on',set.fifth)};
 syncBtns();
-$('root').onchange=e=>{set.root=+e.target.value;save();syncBtns();droneRestart();drawDrift()};
+$('root').onchange=e=>{set.root=+e.target.value;save();syncBtns();drawDrift()};
 $('mode').onchange=e=>{set.mode=e.target.value;save()};
 $('a4').onchange=e=>{set.a4=+e.target.value;save();droneRestart()};
 $('acc').onclick=()=>{set.flat=!set.flat;save();fillRoot();syncBtns();drawDrift();showRange()};
 $('zin').onclick=()=>{set.span=Math.max(8,set.span-4);save()};
 $('zout').onclick=()=>{set.span=Math.min(36,set.span+4);save()};
 $('ex').onchange=e=>{set.ex=+e.target.value;save()};
-$('eoct').onchange=e=>{set.eoct=+e.target.value;save()};
+$('voice').onchange=e=>{set.voice=+e.target.value;save();if(!ex||ex.over)unrun('echips');if(!mt)unrun('mchips');status(`exercises and match now centre on ${nm(home())}.`)};
 $('tempo').onchange=e=>{set.tempo=+e.target.value;save()};
 $('guide').onchange=e=>{set.guide=e.target.value;save()};
 $('eloop').onchange=e=>{set.loop=e.target.value;save()};
@@ -752,11 +761,10 @@ $('mshow').onclick=()=>{set.mshow=!set.mshow;save();syncBtns();renderMatch()};
 $('rfit').onclick=()=>{
   // lowest start octave whose home note sits at or just above your low note, so a full scale fits
   let o=2;while(o<5&&12*(o+1)+set.root<lo)o++;
-  set.eoct=o;$('eoct').value=o;save();status(`exercises and match now start from ${nm(12*(o+1)+set.root)}.`);
+  set.voice=o;$('voice').value=o;save();status(`your voice is set: exercises and match now centre on ${nm(home())}.`);
 };
-$('doct').onchange=e=>{set.doct=+e.target.value;save();droneRestart()};
 $('dfifth').onclick=()=>{set.fifth=!set.fifth;save();syncBtns();droneRestart()};
-$('dgo').onclick=()=>drone?droneOff():droneOn();
+$('dx').onclick=()=>{droneOff();status('drone off.')};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});
   document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab);
@@ -766,7 +774,7 @@ document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   const k=e.key.toLowerCase();
   if(k===' '){if(e.target.tagName==='BUTTON')return;e.preventDefault();$('mic').click()}
-  else if(k==='d'){tab('drone');$('dgo').click()}
+  else if(k==='d'){if(drone){droneOff();status('drone off.')}else droneOn()}
   else if(k==='r')$('rec').click();
   else if(k==='f'){tab('follow');$('ego').click()}
   else if(k==='m'){tab('match');$('mgo').click()}
