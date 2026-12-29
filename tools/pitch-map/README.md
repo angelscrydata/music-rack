@@ -19,7 +19,7 @@ Colours: **white** = dead on (within 10¢), **pink** = close (within 25¢), **vi
 
 ## Practice
 
-Pick **your voice** first (low, mid-low, mid-high, high). Exercises and match are built around the key's home note in that range, and the range test can set it for you.
+Pick **your voice** first (low, mid-low, mid-high, high). Exercises and match are built around the key's home note in that range, and the range test can set it for you. Any octave counts in both, so if a note is too low or high for you, sing it an octave up or down.
 
 - **sing**: sing anything. "steady" times how long you hold one note within 15¢, and it remembers your longest.
 - **exercises**: notes scroll in from the right, and you sing each one as it crosses the line. Pick from 5-note scale, scale up and down, arpeggio, thirds, octave jumps, long tones or one note, at three speeds.

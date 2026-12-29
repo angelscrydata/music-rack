@@ -285,6 +285,9 @@ const save=()=>{try{localStorage.setItem('pitch-map',JSON.stringify(set))}catch(
 const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const STEPS={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10]};
 const pcOf=m=>((Math.round(m)%12)+12)%12;
+// the same note in any octave counts: a high voice singing back a low note an octave up is still right.
+// returns the target moved to the octave nearest what you sang
+const nearOct=(m,t)=>t+12*Math.round((m-t)/12);
 const nm=(m,oct=true)=>(set.flat?FL:SH)[pcOf(m)]+(oct?Math.floor(Math.round(m)/12)-1:'');
 const inKey=pc=>STEPS[set.mode].some(s=>(set.root+s)%12===pc);
 const hz=m=>set.a4*2**((m-69)/12);
@@ -432,6 +435,7 @@ function showTuner(m,target){
     [...meter.children].forEach(c=>c.className='');$('tword').textContent=target!=null?'target '+nm(target):drone?'drone '+nm(drone.m)+' · sing':'flat · sharp';return}
   t.classList.remove('idle');
   // near the target: cents against the target. far from it: cents against your own note, plus which way to go
+  if(target!=null)target=nearOct(m,target);
   const near=target!=null&&Math.abs(m-target)<=.5,ref=near?target:Math.round(m),dev=(m-ref)*100;
   $('note').textContent=nm(m);$('hz').textContent=hz(m).toFixed(1)+' Hz';
   const d=Math.round(dev);$('cents').textContent=(d>0?'+':'')+d+'¢';
@@ -502,7 +506,7 @@ async function startEx(chain){
   // so the speaker never sounds while you're being scored (the mic can't tell two pitches apart)
   const [name,degs,mul=1]=EX[set.ex],dur=TEMPO[set.tempo]*mul,call=set.guide==='call',cl=call?dur+.3:0;   // the listen slot is as long as the sing slot, plus a breath
   const now=performance.now()/1000,t0=now+2.4+cl;
-  ex={name,call,notes:degs.map((d,i)=>{const s0=t0+i*(dur+cl);return {m:degM(d),c0:s0-cl,t0:s0,t1:s0+dur-.12,n:0,good:0,gdev:0,hit:null}}),over:false};
+  ex={name,call,notes:degs.map((d,i)=>{const s0=t0+i*(dur+cl);const t1=s0+dur-.12;return {m:degM(d),c0:s0-cl,t0:s0,t1,grace:call?.3:.1,need:Math.min(.3,(t1-s0)*.3),n:0,good:0,gdev:0,hit:null}}),over:false};
   if(set.guide==='first')pluck(ex.notes[0].m,ctxAt(now+.6),.9);
   if(call)ex.notes.forEach(n=>pluck(n.m,ctxAt(n.c0),n.t1-n.t0));   // played for exactly as long as you hold it
   $('ego').textContent='stop';$('ego').classList.add('on');$('ego').closest('.panel').classList.add('run');
@@ -510,9 +514,8 @@ async function startEx(chain){
 }
 function scoreEx(now,m){
   for(const n of ex.notes){
-    if(now<n.t0+.3||now>n.t1)continue;
-    n.n++;let dev=(m-n.m)*100;
-    if(Math.abs(dev)>600)continue;            // way off: probably noise or a different octave
+    if(now<n.t0+.1||now>n.t1+n.grace)continue;
+    n.n++;const dev=(m-nearOct(m,n.m))*100;   // any octave counts
     if(Math.abs(dev)<=30){n.good++;n.gdev+=dev}
   }
 }
@@ -526,14 +529,14 @@ function exChips(now){
 function tickEx(now){
   if(!ex||ex.over)return;
   let done=0,hits=0;
-  for(const n of ex.notes)if(now>n.t1&&n.hit==null){n.hit=n.n>0&&n.good/n.n>=.5}
+  for(const n of ex.notes)if(now>n.t1+n.grace&&n.hit==null){n.hit=n.good*.02>=n.need}   // readings come 50 times a second
   ex.notes.forEach(n=>{if(n.hit!=null){done++;if(n.hit)hits++}});
   exChips(now);
   const first=ex.notes[0],cur=ex.notes.find(n=>now>=n.t0&&now<=n.t1),ask=ex.call&&ex.notes.find(n=>now>=n.c0&&now<n.t0);
   const rep=exRep?` · round ${exRep+1}`:'';
   if(now<(ex.call?first.c0:first.t0))$('eres').innerHTML=`<b>${ex.name}</b> from ${nm(first.m)}${rep} · get ready <b>${Math.ceil((ex.call?first.c0:first.t0)-now)}</b>`;
   else if(done<ex.notes.length)$('eres').innerHTML=`<b>${ex.name}</b>${rep} · `+(cur?`sing <b>${nm(cur.m)}</b>`:ask?`listen…`:'…')+` · hits <b>${hits}</b>/${ex.notes.length}`;
-  if(now>ex.notes.at(-1).t1+.2)endEx();
+  if(now>ex.notes.at(-1).t1+ex.notes.at(-1).grace+.1)endEx();
 }
 function endEx(cut){
   if(!ex)return;const was=!ex.over;ex.over=true;hush();
@@ -545,7 +548,7 @@ function endEx(cut){
   const N=ex.notes.length,hits=ex.notes.filter(n=>n.hit).length,gn=ex.notes.reduce((a,n)=>a+n.good,0),dv=ex.notes.reduce((a,n)=>a+n.gdev,0)/Math.max(1,gn);
   const key=set.ex+'|'+set.tempo+'|'+set.guide,prev=set.best[key],nb=prev==null||hits/N>prev;
   if(nb){set.best[key]=hits/N;save()}
-  const msg=`${hits}/${N} notes hit`+(gn?` · when on the note, ${Math.abs(dv)<3?'right in the middle':'about '+Math.abs(dv).toFixed(0)+'¢ '+(dv<0?'flat':'sharp')}`:'');
+  const msg=`${hits}/${N} notes hit`+(gn&&hits?` · when on the note, ${Math.abs(dv)<3?'right in the middle':'about '+Math.abs(dv).toFixed(0)+'¢ '+(dv<0?'flat':'sharp')}`:'');
   const bestTxt=nb&&prev!=null?' · <b>new best</b>':prev!=null?` · best ${Math.round(prev*N)}/${N}`:'';
   $('eres').innerHTML=`<b>${ex.name}</b> · ${msg}${bestTxt}`;
   // keep going? repeat, or move the whole exercise a half step up or down (a classic warm-up)
@@ -587,7 +590,7 @@ function nextRound(){
 }
 function matchTick(now,dt,m){
   const c=mt&&mt.cur;if(!c||c.found!=null||now<c.listenAt)return;
-  if(!isNaN(m)&&Math.abs(m-c.m)*100<=25){c.lock+=dt;c.dev+=(m-c.m)*100;c.devN++}else{c.lock=0;c.dev=0;c.devN=0}
+  if(!isNaN(m)&&Math.abs(m-nearOct(m,c.m))*100<=25){c.lock+=dt;c.dev+=(m-nearOct(m,c.m))*100;c.devN++}else{c.lock=0;c.dev=0;c.devN=0}
   if(c.lock>=.6){c.found=true;c.secs=Math.max(0,now-.6-c.listenAt);c.cents=c.dev/c.devN}
   if(c.found!=null){c.t1=now;renderMatch();mt.timer=setTimeout(nextRound,1200)}
 }
