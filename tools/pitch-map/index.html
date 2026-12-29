@@ -259,7 +259,7 @@ const hz=m=>set.a4*2**((m-69)/12);
 let ctx=null;
 const ac=()=>{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx};
 const N=2048,GATE=.006;
-let live=null;
+let live=null,frozenAt=performance.now()/1000;   // the roll only scrolls while listening (or playing a take)
 
 // McLeod pitch method: normalised autocorrelation, first strong peak = the period
 function mpm(x,sr){
@@ -291,14 +291,14 @@ async function startMic(){
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e){status(location.protocol==='file:'?'the mic needs https or localhost. run npm start.':'no mic access. allow the microphone in your browser and try again.');return false}
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=N;src.connect(an);
-  live={stream,src,an,buf:new Float32Array(N)};raw=[];
+  live={stream,src,an,buf:new Float32Array(N)};raw=[];frozenAt=null;
   $('mic').textContent='stop';$('mic').classList.add('on');$('ledmic').classList.add('on');$('tsrc').textContent='live';
   status(drone||set.guide&&ex?'listening. headphones keep the drone out of the mic.':'listening. sing a note.');
   return true;
 }
 function stopMic(){
   if(!live)return;if(rec)recStop();
-  live.stream.getTracks().forEach(t=>t.stop());live.src.disconnect();live=null;
+  live.stream.getTracks().forEach(t=>t.stop());live.src.disconnect();live=null;frozenAt=performance.now()/1000;
   if(ex&&!ex.over)endEx(true);
   $('mic').textContent='listen';$('mic').classList.remove('on');$('ledmic').classList.remove('on');$('ledsig').classList.remove('on');
   $('tsrc').textContent='no signal';setLevel(0);showTuner(NaN);status('stopped. hit listen to go again.');
@@ -477,7 +477,7 @@ const devCol=a=>a<=10?'#fff1fa':a<=25?'#ff8fd8':'#9a7ab8';
 function draw(now){
   if(!W)return;
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-  const replay=!!player,frames=replay?take.frames:hist,tn=replay?player.currentTime:now;
+  const replay=!!player,frames=replay?take.frames:hist,tn=replay?player.currentTime:frozenAt??now;
   // where to look: follow the exercise, or the recent voice
   let tc=null;
   if(ex&&!ex.over){const ms=ex.notes.map(n=>n.m);tc=(Math.min(...ms)+Math.max(...ms))/2}
