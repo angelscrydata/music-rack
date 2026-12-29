@@ -76,9 +76,10 @@ select:hover{background-color:#241029}
 .meters .eng{color:#8a6f85;text-shadow:none;font-family:VT323,monospace;font-size:18px;line-height:1}
 .vu{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:12px;padding:2px;background:#050306}
 .vu i{background:#221b26}
-.vu i.l{background:var(--sun);box-shadow:0 0 4px #ff3fb8}
-.vu i.l:nth-child(n+19){background:#fff}
-.vu i.pk{background:#d6b3ff}
+.vu i.l{background:#e07cc0}
+.vu i.l:nth-child(n+19){background:#ff9fdc}
+.vu i.l:nth-child(n+23){background:#ffc6ea}
+.vu i.pk{background:#8f6aa8}
 .ro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .ro div{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:8px 10px 10px;background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000,0 1px 0 #ffffff0d}
 .ro .eng{color:#8a6f85;text-shadow:none}
@@ -159,7 +160,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
     <button class="go" id="power">mic on</button>
     <div class="lcdline" id="status" role="status">hit mic on and sing.</div>
     <div class="io">
-     <span class="eng">mic</span><select id="input" aria-label="microphone"><option value="">default mic</option></select>
+     <span class="eng">mic</span><select id="input" aria-label="microphone"><option value="">auto: USB mic if plugged in</option></select>
      <span class="eng" id="outLbl">speakers</span><select id="output" aria-label="speakers"><option value="">default speakers</option></select>
     </div>
     <div class="meters" aria-hidden="true">
@@ -265,11 +266,31 @@ function applyOldTimey(){
   nodes.crackle.gain.setTargetAtTime(a*.05,t,.03);
 }
 
+// No mic picked: use a plugged-in USB mic over the built-in one. A mic picked from the menu always wins.
+// USB mics show their USB id in the label, like "Shure MV7 (14ed:1012)", or say USB.
+const isUsb=d=>/\(([0-9a-f]{4}):([0-9a-f]{4})\)|\busb\b/i.test(d.label||'');
+async function usbMic(){
+  const devs=await navigator.mediaDevices.enumerateDevices();
+  return devs.find(d=>d.kind==='audioinput'&&d.deviceId!=='default'&&d.deviceId!=='communications'&&isUsb(d));
+}
+const micAsk=id=>navigator.mediaDevices.getUserMedia({audio:{
+  deviceId:id?{exact:id}:undefined,
+  // the "phone call" filters add delay and make singing sound bad
+  echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0,channelCount:1}});
+async function openMic(){
+  if(prefs.input)return micAsk(prefs.input);
+  let usb=await usbMic().catch(()=>null);
+  if(usb)return micAsk(usb.deviceId);
+  // device names are hidden until the mic is allowed, so open the default first, then look again
+  const s=await micAsk('');
+  usb=await usbMic().catch(()=>null);
+  if(usb&&s.getAudioTracks()[0]?.getSettings().deviceId!==usb.deviceId){s.getTracks().forEach(t=>t.stop());return micAsk(usb.deviceId)}
+  return s;
+}
+const liveId=()=>stream?.getAudioTracks()[0]?.getSettings().deviceId||'';
+
 async function start(){
-  stream=await navigator.mediaDevices.getUserMedia({audio:{
-    deviceId:prefs.input?{exact:prefs.input}:undefined,
-    // the "phone call" filters add delay and make singing sound bad
-    echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0,channelCount:1}});
+  stream=await openMic();
   ctx=new AudioContext({latencyHint:0});
   const src=ctx.createMediaStreamSource(stream);
   const bq=(type,frequency,Q,gain=0)=>{const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=frequency;f.Q.value=Q;f.gain.value=gain;return f};
@@ -342,26 +363,38 @@ async function setOutput(id){
 // ---------- meters ----------
 const N=24;
 for(const id of ['vuIn','vuOut'])$(id).innerHTML='<i></i>'.repeat(N);
-function setVu(id,peak,hold){
-  const k=Math.round(Math.min(1,peak)*N),h=Math.min(N,Math.round(Math.min(1,hold)*N));
+// Meters move like a hardware meter, not a strobe: they rise fast, glide down slowly, the peak marker
+// holds for a moment before it falls, and the screen only changes when a bar actually moves.
+const shown={};
+function setVu(id,level,hold){
+  const k=Math.round(Math.min(1,level)*N),h=Math.min(N,Math.round(Math.min(1,hold)*N));
+  const key=k+'/'+h;if(shown[id]===key)return;shown[id]=key;
   $(id).querySelectorAll('i').forEach((c,i)=>{c.className=i<k?'l':(i===h-1&&h>k?'pk':'')});
 }
-// dB-ish scale for the bars: -48 dB at the left, 0 at the right
-const scale=p=>p<=0?0:Math.max(0,1+20*Math.log10(p)/48);
-const db=p=>p<.001?'-∞':(20*Math.log10(p)).toFixed(0);
+// bars run from -48 dB at the left to 0 dB at the right
+const FLOOR=-48,toDb=p=>p>0?Math.max(-90,20*Math.log10(p)):-90,frac=d=>Math.max(0,Math.min(1,(d-FLOOR)/-FLOOR));
+const dbTxt=d=>d<=-60?'-∞':d.toFixed(0);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function meter(){
   const a=new Float32Array(nodes.anIn.fftSize),b=new Float32Array(nodes.anOut.fftSize);
-  let hIn=0,hOut=0,clipT=0,last=performance.now();
+  const m={in:{bar:-90,pk:-90,pkT:0},out:{bar:-90,pk:-90,pkT:0}};
+  let clipT=-1e9,sigT=-1e9,txtT=0,last=performance.now();
+  const ballistics=(s,inst,now,dt)=>{
+    const fall=reduce.matches?10:20; // dB per second
+    s.bar=inst>s.bar?s.bar+(inst-s.bar)*Math.min(1,dt/.05):Math.max(inst,s.bar-fall*dt);
+    if(inst>=s.pk){s.pk=inst;s.pkT=now}
+    else if(now-s.pkT>1500)s.pk=Math.max(s.bar,s.pk-12*dt);
+  };
   const tick=now=>{
     if(!nodes)return;
-    const dt=(now-last)/1000;last=now;
+    const dt=Math.min(.1,(now-last)/1000);last=now;
     nodes.anIn.getFloatTimeDomainData(a);nodes.anOut.getFloatTimeDomainData(b);
     let pi=0,po=0;for(const v of a)pi=Math.max(pi,Math.abs(v));for(const v of b)po=Math.max(po,Math.abs(v));
-    hIn=Math.max(pi,hIn*Math.pow(.25,dt));hOut=Math.max(po,hOut*Math.pow(.25,dt));
-    setVu('vuIn',scale(pi),scale(hIn));setVu('vuOut',scale(po),scale(hOut));
-    $('dbIn').textContent=db(hIn);$('dbOut').textContent=db(hOut);
-    $('ledSig').classList.toggle('on',pi>.02&&!muted);
-    if(po>.9)clipT=now;$('ledClip').classList.toggle('on',now-clipT<400);
+    ballistics(m.in,toDb(pi),now,dt);ballistics(m.out,toDb(po),now,dt);
+    setVu('vuIn',frac(m.in.bar),frac(m.in.pk));setVu('vuOut',frac(m.out.bar),frac(m.out.pk));
+    if(now-txtT>250){txtT=now;$('dbIn').textContent=dbTxt(m.in.pk);$('dbOut').textContent=dbTxt(m.out.pk)}
+    if(pi>.02&&!muted)sigT=now;$('ledSig').classList.toggle('on',now-sigT<400);
+    if(po>.9)clipT=now;$('ledClip').classList.toggle('on',now-clipT<1000);
     raf=requestAnimationFrame(tick);
   };
   raf=requestAnimationFrame(tick);
@@ -375,7 +408,7 @@ async function listDevices(){
     sel.innerHTML=`<option value="">${def}</option>`+list.map(d=>`<option value="${d.deviceId}">${(d.label||kind).replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'').replace(/[<>&]/g,'')}</option>`).join('');
     sel.value=list.some(d=>d.deviceId===chosen)?chosen:'';
   };
-  fill($('input'),'audioinput',prefs.input,'default mic');
+  fill($('input'),'audioinput',prefs.input,'auto: USB mic if plugged in');
   if(prefs.input&&$('input').value!==prefs.input){ // saved mic not plugged in: keep it shown so the menu matches what mic on will try
     const o=document.createElement('option');o.value=prefs.input;o.textContent=`${prefs.inputLabel||'saved mic'} (not connected)`;
     $('input').appendChild(o);$('input').value=prefs.input;
@@ -407,7 +440,14 @@ $('input').addEventListener('change',async e=>{
   if(ctx){stop();try{await start()}catch(err){stop();say(micError(err))}}
 });
 $('output').addEventListener('change',e=>{prefs.output=e.target.value;save();setOutput(prefs.output)});
-navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(ctx||$('input').options.length>1)listDevices().catch(()=>{})});
+navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{
+  if(ctx||$('input').options.length>1)listDevices().catch(()=>{});
+  // on auto and live: a USB mic plugged in takes over, and if the live mic is unplugged, fall back
+  if(!ctx||prefs.input)return;
+  const usb=await usbMic().catch(()=>null);
+  const gone=stream?.getAudioTracks()[0]?.readyState==='ended';
+  if((usb&&usb.deviceId!==liveId())||gone){stop();try{await start()}catch(e){stop();say(micError(e))}}
+});
 // if the mic was allowed before, fill the menus straight away
 navigator.permissions?.query({name:'microphone'}).then(p=>{if(p.state==='granted')listDevices().catch(()=>{})}).catch(()=>{});
 

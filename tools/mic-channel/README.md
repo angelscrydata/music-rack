@@ -8,7 +8,7 @@ It runs entirely in your browser. Nothing is uploaded. Takes are kept in your br
 
 ## How to use it
 
-1. Open it in Chrome (or Edge or Arc) and pick your **mic** and **speakers** from the menus. They fill in once the browser is allowed to use the mic.
+1. Open it in Chrome (or Edge or Arc). The **mic** menu starts on *auto*, which uses a plugged-in USB mic if there is one (and switches to it if you plug one in mid-song), or the computer's own mic if not. Pick a mic from the menu to always use that one. Pick your **speakers** too. The menus fill in once the browser is allowed to use the mic.
 2. Press **mic on** and allow the microphone.
 3. Sing. The **in** meter is your mic, the **out** meter is what goes to the speakers. **clip** lights when the out level is hitting the ceiling, so turn the volume down a little.
 
