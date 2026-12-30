@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/keep.js"></script>
+<script src="/rack-mic.js"></script>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>instruments</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A5%81%3C/text%3E%3C/svg%3E">
+<meta name="description" content="A mic for the band: drums, guitar, bass, whatever's in the room, through your speakers on one setting that suits any instrument. Runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070508;--ink:#efe6f3;--dim:#8d7f96;--line:#ffffff14;
+  --sun:#ff8fd8;--hot:#ff3fb8;--vio:#b98cff;--lcd:#120716;
+  --screw:radial-gradient(circle,#9a8fa0 0 1.4px,#4a4050 2px,#120e14 3.2px,transparent 3.6px)}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(#ffffff0d 1px,transparent 1.2px);background-size:24px 24px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 3px)}
+h1,h2{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:600}
+.band{padding:clamp(8px,1.2vw,14px) max(3vw,12px)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:8px}
+.px{font-family:VT323,ui-monospace,monospace;font-size:20px;line-height:1}
+.eng{font-size:14px;font-weight:500;color:#76697e;text-shadow:0 -1px 0 #000,0 1px 0 #ffffff0d}
+
+.plate{position:relative;padding:14px 16px;background:linear-gradient(180deg,#1a151c,#0f0b11);border:1px solid #2e2632;
+  box-shadow:inset 0 1px 0 #ffffff14,inset 0 -1px 0 #000,0 12px 30px #000a}
+.plate::before{content:"";position:absolute;inset:5px;pointer-events:none;
+  background:var(--screw) left top/8px 8px no-repeat,var(--screw) right top/8px 8px no-repeat,var(--screw) left bottom/8px 8px no-repeat,var(--screw) right bottom/8px 8px no-repeat}
+
+button,a.btn{font:600 15px "Chakra Petch",sans-serif;color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+  background:#1c171f;border:2px solid;border-color:#40364a #050306 #050306 #40364a}
+button:hover,a.btn:hover{color:#fff;background:#241d28}
+button:active,a.btn:active,button.on{border-color:#050306 #40364a #40364a #050306;transform:translateY(1px)}
+button.on{background:#2a1530;color:#ffe3f6;box-shadow:inset 0 0 14px #ff3fb844}
+button:focus-visible,a.btn:focus-visible,select:focus-visible,.fader:focus-visible,canvas:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default;transform:none}
+select{font:20px/1 VT323,monospace;color:#ff9ee0;min-height:34px;padding:0 26px 0 10px;cursor:pointer;appearance:none;width:100%;
+  background:#1a0b1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23ff8fd8'/%3E%3C/svg%3E") right 9px center no-repeat;
+  border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f;text-overflow:ellipsis}
+select:hover{background-color:#241029}
+.sm,a.sm{min-height:34px;padding:0 10px;font:20px/1 VT323,monospace;color:#ff9ee0;background:#1a0b1f;border-color:#3a1d3f #000 #000 #3a1d3f}
+.sm:hover{background:#241029;color:#ffe3f6}
+.sm.on{background:var(--sun);color:#1a0414;border-color:#ffe0f5 #99135f #99135f #ffe0f5;box-shadow:none}
+
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 22px}
+.head h1{font-size:20px;display:flex;align-items:baseline;gap:10px}
+.head h1 .px{color:var(--sun);text-shadow:0 0 6px #ff3fb888}
+
+.hero{display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);gap:10px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+/* deck */
+.deck{display:flex;flex-direction:column;gap:8px}
+.leds{display:flex;gap:16px;flex-wrap:wrap}
+.led{display:inline-flex;align-items:center;gap:6px}
+.led::before{content:"";width:8px;height:8px;background:#2a2230;box-shadow:inset 0 1px 1px #000}
+.led.on::before{background:var(--sun);box-shadow:0 0 6px var(--hot),0 0 1px #fff inset}
+.led.v.on::before{background:var(--vio);box-shadow:0 0 6px #8a4dff}
+.led.w.on::before{background:#fff;box-shadow:0 0 8px #fff}
+.go{justify-content:space-between;width:100%;min-height:50px;padding:0 18px;font:700 21px "Chakra Petch",sans-serif;color:#14031c;
+  background:#ad7cff;border:3px solid;border-color:#ecdcff #4b1f8f #4b1f8f #ecdcff}
+.go:hover{background:#b98cff;color:#14031c}
+.go::after{content:"";width:10px;height:10px;background:#14031c}
+.go:active{border-color:#4b1f8f #ecdcff #ecdcff #4b1f8f}
+.go.on{background:#ff74d2;color:#14031c;border-color:#ffe0f5 #99135f #99135f #ffe0f5;box-shadow:none}
+.go.on:active{border-color:#99135f #ffe0f5 #ffe0f5 #99135f}
+.go.on::after{background:#fff}
+.lcdline{background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000,0 1px 0 #ffffff0d;padding:7px 10px;min-height:36px;
+  font:20px/1.1 VT323,ui-monospace,monospace;color:#ff9ee0;text-shadow:0 0 6px #ff3fb877}
+.io{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center}
+.io .eng{color:#8a6f85;text-shadow:none}
+.meters{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;align-items:center}
+.meters .eng{color:#8a6f85;text-shadow:none;font-family:VT323,monospace;font-size:18px;line-height:1}
+.vu{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:12px;padding:2px;background:#050306}
+.vu i{background:#221b26}
+.vu i.l{background:#e07cc0}
+.vu i.l:nth-child(n+19){background:#ff9fdc}
+.vu i.l:nth-child(n+23){background:#ffc6ea}
+.vu i.pk{background:#8f6aa8}
+.ro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ro div{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:8px 10px 10px;background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000,0 1px 0 #ffffff0d}
+.ro .eng{color:#8a6f85;text-shadow:none}
+.ro .px{font-size:30px;color:#ffe3f6;text-shadow:0 0 8px #ff3fb888}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row .sp{flex:1}
+
+/* fx */
+.fx{display:flex;flex-direction:column;gap:12px}
+.fxhd{display:flex;align-items:center;gap:6px;min-width:0}
+#presets{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#4a2d52 transparent;padding-bottom:4px;scroll-snap-type:x proximity}
+#presets::-webkit-scrollbar{height:6px}#presets::-webkit-scrollbar-thumb{background:#4a2d52}
+#presets .sm{flex:none;scroll-snap-align:start}
+.fxhd h2{font-size:22px;margin-right:8px}
+.strips{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+@media(max-width:640px){.strips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.strip.grp{box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d,inset 0 2px 0 #3a2442}
+.strip{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 2px 10px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d}
+.strip>.eng{color:#a898b0;text-shadow:none;text-align:center;line-height:1.1;height:3.4em;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.strip>.eng small{display:block;font-size:12px;color:#6f6177}
+.fader{--f:.5;position:relative;flex:1;width:38px;min-height:140px;cursor:ns-resize;touch-action:none;outline-offset:4px}
+.fader::before{content:"";position:absolute;left:50%;top:11px;bottom:11px;width:6px;margin-left:-3px;background:#050306;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff12}
+.fader::after{content:"";position:absolute;inset:11px 4px;pointer-events:none;
+  background:repeating-linear-gradient(180deg,#ffffff22 0 1px,transparent 1px 10%) left/7px 100% no-repeat,repeating-linear-gradient(180deg,#ffffff22 0 1px,transparent 1px 10%) right/7px 100% no-repeat}
+.fader .fill{position:absolute;left:50%;bottom:11px;width:6px;margin-left:-3px;height:calc(var(--f)*(100% - 22px));background:var(--sun);box-shadow:0 0 6px #ff3fb8}
+.fader .cap{position:absolute;left:2px;right:2px;height:22px;bottom:calc(var(--f)*(100% - 22px));z-index:1;
+  background:linear-gradient(180deg,#5a4e60,#2a222e 45%,#16111a 55%,#3a3040);border:1px solid;border-color:#7a6e80 #000 #000 #7a6e80;box-shadow:0 3px 6px #000c}
+.fader .cap::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;background:var(--sun);box-shadow:0 0 4px var(--hot)}
+.fader.off .fill,.fader.na .fill{background:#4a3a52;box-shadow:none}.fader.na{opacity:.4;pointer-events:none}
+.strip .val{font-size:20px;white-space:nowrap;color:#ffe3f6;text-shadow:0 0 6px #ff3fb877;min-height:20px}
+.strip .sm,.strip .slot{min-height:28px;font-size:18px;padding:0 6px;white-space:nowrap}
+
+
+.how{position:static}   /* the tips open across the whole panel, so they never run off its edge */
+.how summary{list-style:none;cursor:pointer;font:20px/1 VT323,monospace;color:#ff9ee0;padding:6px 10px;background:#1a0b1f;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f}
+.how summary::-webkit-details-marker{display:none}
+.how summary:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.how[open] summary{border-color:#000 #3a1d3f #3a1d3f #000}
+.tips{position:absolute;left:12px;right:12px;margin-top:6px;z-index:5;display:grid;gap:8px;padding:14px 16px;background:#161118;border:1px solid #3a303f;box-shadow:0 16px 40px #000c}
+.tips p{margin:0}.tips b{color:#a898b0;font-weight:600;margin-right:6px}
+kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a3a52;background:#1a0b1f}
+.tx{padding:2px 0 0;text-align:center}
+.tx span{font:13px/1.4 "Courier New",Courier,monospace;letter-spacing:.16em;color:#5a4f5e}
+.tx a{color:#8d7f96;text-decoration:underline;text-decoration-color:#8d7f9655;text-underline-offset:3px;text-decoration-thickness:1px;transition:color .15s}
+.tx a:hover{color:var(--sun);text-decoration-color:var(--sun)}
+
+/* inside music rack: the rack supplies the header and footer, and its mixer picks the mic and speakers */
+.embedded header.head,.embedded footer.tx,.embedded .io{display:none}
+</style>
+</head>
+<body>
+<div class="band">
+ <div class="wrap">
+  <header class="plate head"><h1>instruments <span class="px">in-01</span></h1><span class="eng">runs in your browser · nothing uploaded</span></header>
+
+  <section class="hero">
+   <div class="plate deck">
+    <div class="leds eng"><span class="led" id="ledPwr">pwr</span><span class="led" id="ledSig">sig</span><span class="led w" id="ledClip">clip</span><span class="led v" id="ledMute">mute</span></div>
+    <button class="go" id="power">mic on</button>
+    <div class="lcdline" id="status" role="status">hit mic on and play.</div>
+    <div class="io">
+     <span class="eng">mic</span><select id="input" aria-label="microphone"><option value="">auto: USB mic if plugged in</option></select>
+     <span class="eng" id="outLbl">speakers</span><select id="output" aria-label="speakers"><option value="">default speakers</option></select>
+    </div>
+    <div class="meters" aria-hidden="true">
+     <span class="eng">in</span><div class="vu" id="vuIn"></div>
+     <span class="eng">out</span><div class="vu" id="vuOut"></div>
+    </div>
+    <div class="ro">
+     <div><span class="eng">in peak</span><b id="dbIn" class="px">--</b></div>
+     <div><span class="eng">out peak</span><b id="dbOut" class="px">--</b></div>
+     <div><span class="eng">delay</span><b id="lat" class="px">--</b></div>
+    </div>
+    <div class="row">
+     <button class="sm" id="mute" title="mute the mic (M)" disabled>mute</button>
+     <button class="sm" id="lowcut" title="cuts everything below 80 Hz: good for guitar, voice and room noise; leave it off for bass and kick drum">low cut</button>
+     <button class="sm" id="guard" title="feedback guard: finds a howling frequency and dips just that note">fb guard</button>
+     <span class="sp"></span>
+     <details class="how"><summary>tips</summary>
+      <div class="tips">
+       <p><b>what it's for</b>one mic for everything that isn't your voice: drums, guitar, bass, keys, the whole room. Put it near the band, or in front of an amp. It mostly stays on <i>all-round</i>, which suits any instrument; the other settings are a nudge for one kind.</p>
+       <p><b>your voice</b>if your vocals come out of the speakers, this mic hears them too. Headphones, or pointing this mic away from the speakers, keeps that down.</p>
+       <p><b>sound</b><i>bass</i> and <i>treble</i> tilt the low and high end. <i>clarity</i> takes out the boxy, muddy middle that rooms add. <i>punch</i> evens out loud hits and quiet notes, so drums and bass don't jump around. <i>room</i> is a small room around it all.</p>
+       <p><b>low cut</b>removes everything under 80 Hz. Good for guitar and room rumble; leave it off for bass and kick drum.</p>
+       <p><b>feedback</b><i>fb guard</i> (on by default) catches a howl and dips just that note. If it still howls, turn the volume down or move the mic away from the speakers. <kbd>M</kbd> mutes in a hurry.</p>
+       <p><b>faders</b>drag them, scroll on them, or use the arrow keys. Double-click one to put it back.</p>
+       <p><b>recording</b>in music rack, the mixer (the right-hand drawer) records this along with the mic channel and vocoder.</p>
+      </div>
+     </details>
+    </div>
+   </div>
+
+   <div class="plate fx">
+    <div class="fxhd"><h2>sound</h2><span id="presets" class="row"></span></div>
+    <div class="strips" id="strips"></div>
+   </div>
+  </section>
+
+
+  <footer class="tx"><span>* a transmission from <a href="https://angelscrydata.com/">angels cry data</a> *</span></footer>
+ </div>
+</div>
+<script>
+// The instrument chain, kept short so nothing adds delay you'd notice:
+// mic -> rumble cut (30 Hz, or 80 with low cut) -> volume -> [mute] -> bass / clarity / treble -> punch (compressor)
+//   -> (dry + small room) -> feedback guard -> soft clipper -> speakers.
+(()=>{
+const $=id=>document.getElementById(id);
+const KEY='instruments';
+const DEF={input:'',inputLabel:'',output:'',guard:true,vol:100,bass:50,clarity:30,treble:55,punch:40,room:20,lowcut:false};
+const prefs={...DEF};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
+// the rack's mixer picks this unit's mic: whichever one it calls instr (or the voice mic if none is)
+{const sh=window.rackMic?window.rackMic.get():{};if('input' in sh){prefs.input=sh.input||'';prefs.inputLabel=sh.inputLabel||''}if('output' in sh)prefs.output=sh.output||'';
+ if(window.rackMic&&!('input' in sh))window.rackMic.set({input:prefs.input,inputLabel:prefs.inputLabel,output:prefs.output})}
+
+let ctx=null,stream=null,nodes=null,raf=0,muted=false,wake=null;
+// inside music rack: tell it when the mic is live, so its LED keeps blinking while you look at another unit
+const report=()=>{if(parent!==window)try{parent.postMessage({unit:'instruments',live:!!ctx},location.origin)}catch(e){}window.rackMic?.announce()};
+// keep the screen awake while the mic is live, so the meters and buttons stay in reach mid-song
+async function keepAwake(on){
+  try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}
+    else if(!on&&wake){await wake.release();wake=null}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(ctx&&document.visibilityState==='visible')keepAwake(true)});
+
+// ---------- the chain ----------
+// a small room: short and soft, so it adds space without washing the notes out
+function impulse(ctx,seconds=.9,decay=4){
+  const len=Math.floor(ctx.sampleRate*seconds),buf=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}
+  return buf;
+}
+// soft clipper as the limiter: untouched below 0.7, rounds off peaks above it, never past 1.0, no added delay
+function softClipCurve(n=2048,knee=.7){
+  const c=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);c[i]=a<=knee?x:Math.sign(x)*(knee+(1-knee)*Math.tanh((a-knee)/(1-knee)))}
+  return c;
+}
+function applyLevels(){
+  if(!nodes)return;const t=ctx.currentTime,n=nodes;
+  n.input.gain.setTargetAtTime(prefs.vol/100,t,.02);
+  n.hp.frequency.setTargetAtTime(prefs.lowcut?80:30,t,.03);
+  n.mute.gain.setTargetAtTime(muted?0:1,t,.01);
+  n.low.gain.setTargetAtTime((prefs.bass-50)/50*10,t,.03);
+  n.high.gain.setTargetAtTime((prefs.treble-50)/50*10,t,.03);
+  n.mud.gain.setTargetAtTime(-prefs.clarity/100*9,t,.03);
+  // punch: a compressor that leans in harder as the fader goes up, with the level made back up after
+  const p=prefs.punch/100,thr=-p*30,ratio=1+p*5;
+  n.comp.threshold.setTargetAtTime(thr,t,.03);n.comp.ratio.setTargetAtTime(ratio,t,.03);
+  n.makeup.gain.setTargetAtTime(Math.pow(10,(-thr*(1-1/ratio)*.5)/20),t,.05);
+  n.wet.gain.setTargetAtTime(prefs.room/100*.7,t,.05);
+}
+const applyAll=applyLevels;
+
+// No mic picked: use a plugged-in USB mic over the built-in one. A mic picked from the menu always wins.
+// USB mics show their USB id in the label, like "Shure MV7 (14ed:1012)", or say USB.
+const isUsb=d=>/\(([0-9a-f]{4}):([0-9a-f]{4})\)|\busb\b/i.test(d.label||'');
+async function usbMic(){
+  const devs=await navigator.mediaDevices.enumerateDevices();
+  return devs.find(d=>d.kind==='audioinput'&&d.deviceId!=='default'&&d.deviceId!=='communications'&&isUsb(d));
+}
+const micAsk=id=>navigator.mediaDevices.getUserMedia({audio:{
+  deviceId:id?{exact:id}:undefined,
+  // the "phone call" filters add delay and make singing sound bad
+  echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0,channelCount:1}});
+async function openMic(){
+  if(prefs.input)return micAsk(prefs.input);
+  let usb=await usbMic().catch(()=>null);
+  if(usb)return micAsk(usb.deviceId);
+  // device names are hidden until the mic is allowed, so open the default first, then look again
+  const s=await micAsk('');
+  usb=await usbMic().catch(()=>null);
+  if(usb&&s.getAudioTracks()[0]?.getSettings().deviceId!==usb.deviceId){s.getTracks().forEach(t=>t.stop());return micAsk(usb.deviceId)}
+  return s;
+}
+const liveId=()=>stream?.getAudioTracks()[0]?.getSettings().deviceId||'';
+
+async function start(){
+  stream=await openMic();
+  ctx=new AudioContext({latencyHint:0});
+  const src=window.rackMic?rackMic.micIn(ctx,stream):ctx.createMediaStreamSource(stream);
+  const bq=(type,frequency,Q,gain=0)=>{const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=frequency;f.Q.value=Q;f.gain.value=gain;return f};
+  const hp=bq('highpass',prefs.lowcut?80:30,.7);
+  const input=ctx.createGain(),mute=ctx.createGain(),master=ctx.createGain();
+  const low=bq('lowshelf',120,.7),mud=bq('peaking',380,1.1),high=bq('highshelf',4500,.7);
+  const comp=ctx.createDynamicsCompressor();comp.knee.value=10;comp.attack.value=.008;comp.release.value=.18;
+  const makeup=ctx.createGain();
+  const convolver=ctx.createConvolver();convolver.buffer=impulse(ctx);const wet=ctx.createGain();
+  const limiter=ctx.createWaveShaper();limiter.curve=softClipCurve();limiter.oversample='none';
+  const anIn=ctx.createAnalyser(),anOut=ctx.createAnalyser();anIn.fftSize=anOut.fftSize=1024;
+
+  src.connect(hp).connect(input);
+  input.connect(anIn);
+  input.connect(mute).connect(low).connect(mud).connect(high).connect(comp).connect(makeup);
+  makeup.connect(master);
+  makeup.connect(convolver).connect(wet).connect(master);
+  // feedback guard: six notch filters, transparent until the detector aims one at a ringing frequency
+  const notches=[...Array(6)].map(()=>bq('peaking',1000,24,0));
+  master.connect(notches[0]);
+  for(let i=1;i<notches.length;i++)notches[i-1].connect(notches[i]);
+  notches[5].connect(limiter).connect(window.rackMic?rackMic.out(ctx):ctx.destination);
+  const anFb=ctx.createAnalyser();anFb.fftSize=4096;anFb.smoothingTimeConstant=0;limiter.connect(anFb);
+  limiter.connect(anOut);
+
+  // a laptop's own mic sits inches from whatever is playing out loud, so it howls the moment it's turned up.
+  // with the built-in mic and no headphones, start muted and say why. unmute (M) when it's set up.
+  const risky=await howlRisk();
+  if(risky)muted=true;
+  nodes={hp,input,mute,low,mud,high,comp,makeup,wet,anIn,anOut,notches,anFb};
+  guard.reset();
+  applyAll();
+  await setOutput(prefs.output);
+  await ctx.resume();
+  meter();
+  await listDevices();
+  const ms=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
+  const label=(stream.getAudioTracks()[0]?.label||'microphone').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'');
+  // with no mic given the instr job in the mixer, this falls back to the voice mic: say so, since your voice would then come out twice
+  const shared=window.rackMic&&!Object.values(rackMic.config().roles).some(r=>r.role==='instrument')&&rackMic.micFor('voice');
+  say(ms>60?`${label} · ~${ms} ms is a lot of delay. wired speakers help.`:shared?`live: ${label}. that's your voice mic: give another mic the instr job in the mixer.`:`live: ${label}. play.`);
+  $('lat').textContent=ms?ms+'ms':'--';
+  $('power').classList.add('on');$('power').textContent='mic off';
+  $('ledPwr').classList.add('on');
+  $('mute').disabled=false;
+  if(risky){setMute(true);say('built-in mic: started muted so it can\'t howl. use headphones, then press M to unmute.')}
+  keepAwake(true);report();
+}
+
+function stop(){
+  guard.reset();
+  cancelAnimationFrame(raf);
+  stream?.getTracks().forEach(t=>t.stop());
+  ctx?.close();
+  ctx=stream=nodes=null;
+  muted=false;
+  $('power').classList.remove('on');$('power').textContent='mic on';
+  ['ledPwr','ledSig','ledClip','ledMute'].forEach(id=>$(id).classList.remove('on'));
+  $('mute').disabled=true;$('mute').classList.remove('on');$('mute').textContent='mute';
+  setVu('vuIn',0,0);setVu('vuOut',0,0);
+  $('dbIn').textContent=$('dbOut').textContent=$('lat').textContent='--';
+  keepAwake(false);report();
+}
+const say=t=>{$('status').textContent=t};
+
+// ---------- feedback guard ----------
+// Feedback is one frequency ringing on and on, far louder than anything else. Twenty times a second this
+// looks for a single peak at least 20 dB above every other one that holds still for a quarter second, and dips that
+// exact frequency with a narrow notch (more if it comes back). A voice has many harmonics close in level,
+// so playing doesn't trip it. Notches clear when the mic turns off. Uses a timer, not animation frames,
+// so it keeps working while this unit is hidden in the rack.
+const guard=(()=>{
+  let timer=0,cand=-1,count=0,lastV=-200,next=0;const used=[];
+  function reset(){clearInterval(timer);timer=0;cand=-1;count=0;used.length=0;next=0;
+    if(nodes)nodes.notches.forEach(f=>f.gain.setTargetAtTime(0,ctx.currentTime,.05));
+    if(nodes&&prefs.guard)timer=setInterval(tick,50);
+    $('guard').classList.toggle('on',prefs.guard);}
+  function tick(){
+    if(!nodes)return;
+    const an=nodes.anFb,f=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(f);
+    const hz=ctx.sampleRate/an.fftSize,lo=Math.ceil(120/hz),hi=Math.floor(9000/hz);
+    let m=lo;for(let i=lo;i<hi;i++)if(f[i]>f[m])m=i;
+    const vm=f[m];
+    if(vm<-40){cand=-1;count=0;return}
+    let v2=-200;for(let i=lo;i<hi;i++)if(Math.abs(i-m)>4&&f[i]>f[i-1]&&f[i]>=f[i+1]&&f[i]>v2)v2=f[i];
+    if(vm-v2<20){cand=-1;count=0;return}
+    if(cand>=0&&Math.abs(m-cand)<=2&&vm>=lastV-6)count++;else count=1;
+    cand=m;lastV=vm;
+    if(count<5)return;
+    count=0;
+    const a=f[m-1],b=f[m],c=f[m+1],off=.5*(a-c)/(a-2*b+c||1),freq=(m+off)*hz;
+    let k=used.findIndex(u=>Math.abs(u.f-freq)/freq<.03);
+    if(k<0){k=next;next=(next+1)%6;used[k]={f:freq,g:0}}
+    used[k].g=Math.max(-30,used[k].g-12);
+    const nf=nodes.notches[k],t=ctx.currentTime;
+    nf.frequency.setValueAtTime(used[k].f,t);nf.gain.setTargetAtTime(used[k].g,t,.02);
+    say(`feedback at ${used[k].f>=1000?(used[k].f/1000).toFixed(1)+' kHz':Math.round(used[k].f)+' Hz'}: guard dipped it`);
+  }
+  return {reset};
+})();
+
+async function setOutput(id){
+  if(ctx&&typeof ctx.setSinkId==='function'){try{await ctx.setSinkId(id||'')}catch(e){console.warn('setSinkId failed',e)}}
+}
+
+// ---------- meters ----------
+const N=24;
+for(const id of ['vuIn','vuOut'])$(id).innerHTML='<i></i>'.repeat(N);
+// Meters move like a hardware meter, not a strobe: they rise fast, glide down slowly, the peak marker
+// holds for a moment before it falls, and the screen only changes when a bar actually moves.
+const shown={};
+function setVu(id,level,hold){
+  const k=Math.round(Math.min(1,level)*N),h=Math.min(N,Math.round(Math.min(1,hold)*N));
+  const key=k+'/'+h;if(shown[id]===key)return;shown[id]=key;
+  $(id).querySelectorAll('i').forEach((c,i)=>{c.className=i<k?'l':(i===h-1&&h>k?'pk':'')});
+}
+// bars run from -48 dB at the left to 0 dB at the right
+const FLOOR=-48,toDb=p=>p>0?Math.max(-90,20*Math.log10(p)):-90,frac=d=>Math.max(0,Math.min(1,(d-FLOOR)/-FLOOR));
+const dbTxt=d=>d<=-60?'-∞':d.toFixed(0);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+function meter(){
+  const a=new Float32Array(nodes.anIn.fftSize),b=new Float32Array(nodes.anOut.fftSize);
+  const m={in:{bar:-90,pk:-90,pkT:0},out:{bar:-90,pk:-90,pkT:0}};
+  let clipT=-1e9,sigT=-1e9,txtT=0,last=performance.now();
+  const ballistics=(s,inst,now,dt)=>{
+    const fall=reduce.matches?10:20; // dB per second
+    s.bar=inst>s.bar?s.bar+(inst-s.bar)*Math.min(1,dt/.05):Math.max(inst,s.bar-fall*dt);
+    if(inst>=s.pk){s.pk=inst;s.pkT=now}
+    else if(now-s.pkT>1500)s.pk=Math.max(s.bar,s.pk-12*dt);
+  };
+  const tick=now=>{
+    if(!nodes)return;
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    nodes.anIn.getFloatTimeDomainData(a);nodes.anOut.getFloatTimeDomainData(b);
+    let pi=0,po=0;for(const v of a)pi=Math.max(pi,Math.abs(v));for(const v of b)po=Math.max(po,Math.abs(v));
+    ballistics(m.in,toDb(pi),now,dt);ballistics(m.out,toDb(po),now,dt);
+    setVu('vuIn',frac(m.in.bar),frac(m.in.pk));setVu('vuOut',frac(m.out.bar),frac(m.out.pk));
+    if(now-txtT>250){txtT=now;$('dbIn').textContent=dbTxt(m.in.pk);$('dbOut').textContent=dbTxt(m.out.pk)}
+    if(pi>.02&&!muted)sigT=now;$('ledSig').classList.toggle('on',now-sigT<400);
+    if(po>.9)clipT=now;$('ledClip').classList.toggle('on',now-clipT<1000);
+    raf=requestAnimationFrame(tick);
+  };
+  raf=requestAnimationFrame(tick);
+}
+
+// ---------- devices ----------
+async function listDevices(){
+  const devs=await navigator.mediaDevices.enumerateDevices();
+  const fill=(sel,kind,chosen,def)=>{
+    const list=devs.filter(d=>d.kind===kind&&d.deviceId!=='default'&&d.deviceId!=='communications');
+    sel.innerHTML=`<option value="">${def}</option>`+list.map(d=>`<option value="${d.deviceId}">${(d.label||kind).replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'').replace(/[<>&]/g,'')}</option>`).join('');
+    sel.value=list.some(d=>d.deviceId===chosen)?chosen:'';
+  };
+  fill($('input'),'audioinput',prefs.input,'auto: USB mic if plugged in');
+  if(prefs.input&&$('input').value!==prefs.input){ // saved mic not plugged in: keep it shown so the menu matches what mic on will try
+    const o=document.createElement('option');o.value=prefs.input;o.textContent=`${prefs.inputLabel||'saved mic'} (not connected)`;
+    $('input').appendChild(o);$('input').value=prefs.input;
+  }
+  fill($('output'),'audiooutput',prefs.output,'default speakers');
+  if(prefs.output&&!$('output').value){prefs.output='';save()}
+}
+if(typeof AudioContext==='undefined'||!('setSinkId' in AudioContext.prototype)){$('output').hidden=$('outLbl').hidden=true}
+
+function micError(e){
+  const saved=prefs.inputLabel?`“${prefs.inputLabel}”`:'the mic you picked last time';
+  switch(e.name){
+    case 'OverconstrainedError':return `can't find ${saved}. is it plugged in? or pick another mic and hit mic on again.`;
+    case 'NotFoundError':return 'no microphone found. plug one in, then hit mic on again.';
+    case 'NotAllowedError':case 'SecurityError':return "the browser isn't allowed to use the mic. allow it in the address bar, and in System Settings → Privacy & Security → Microphone.";
+    case 'NotReadableError':case 'AbortError':return 'the mic is busy or stopped responding. close other apps using it (Zoom, FaceTime…) or replug it.';
+    default:return `couldn't open the mic (${[e.name,e.message].filter(Boolean).join(': ')||'unknown error'}).`;
+  }
+}
+
+$('power').addEventListener('click',async()=>{
+  if(ctx)return stop();
+  say('opening the mic…');
+  try{await start()}
+  catch(e){stop();say(micError(e));try{await listDevices()}catch(_){}}
+});
+$('input').addEventListener('change',async e=>{
+  prefs.input=e.target.value;prefs.inputLabel=e.target.value?e.target.selectedOptions[0]?.textContent||'':'';save();
+  window.rackMic?.set({input:prefs.input,inputLabel:prefs.inputLabel});
+  if(ctx){stop();try{await start()}catch(err){stop();say(micError(err))}}
+});
+$('output').addEventListener('change',e=>{prefs.output=e.target.value;save();setOutput(prefs.output);window.rackMic?.set({output:prefs.output})});
+// a mic or speakers picked in another unit: switch to them here too
+window.rackMic?.onChange(async v=>{
+  const inp=v.input||'',out=v.output||'';
+  if(out!==prefs.output){prefs.output=out;save();setOutput(out);if(ctx)listDevices().catch(()=>{})}
+  if(inp!==prefs.input){prefs.input=inp;prefs.inputLabel=v.inputLabel||'';save();
+    if(ctx){stop();try{await start()}catch(e){stop();say(micError(e))}}else if($('input').options.length>1)listDevices().catch(()=>{})}
+});
+navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{
+  if(ctx||$('input').options.length>1)listDevices().catch(()=>{});
+  // on auto and live: a USB mic plugged in takes over, and if the live mic is unplugged, fall back
+  if(!ctx||prefs.input)return;
+  const usb=await usbMic().catch(()=>null);
+  const gone=stream?.getAudioTracks()[0]?.readyState==='ended';
+  if((usb&&usb.deviceId!==liveId())||gone){stop();try{await start()}catch(e){stop();say(micError(e))}}
+});
+// if the mic was allowed before, fill the menus straight away
+navigator.permissions?.query({name:'microphone'}).then(p=>{if(p.state==='granted')listDevices().catch(()=>{})}).catch(()=>{});
+
+async function howlRisk(){
+  const mic=stream?.getAudioTracks()[0]?.label||'';
+  if(!/built-?in|macbook|internal|laptop|array/i.test(mic)||/\busb\b|\([0-9a-f]{4}:[0-9a-f]{4}\)/i.test(mic))return false;
+  let out='';
+  try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput');
+    out=(ds.find(d=>d.deviceId===(prefs.output||'default'))||ds[0]||{}).label||''}catch(e){}
+  return !/head ?phones?|headset|earbuds?|airpods|buds|earphones?/i.test(out);
+}
+function setMute(on){
+  muted=on;applyLevels();window.rackMic?.announce();
+  $('mute').classList.toggle('on',on);$('mute').textContent=on?'muted':'mute';
+  $('ledMute').classList.toggle('on',on);
+}
+$('mute').addEventListener('click',()=>nodes&&setMute(!muted));
+// the rack hears when this goes live, stops or mutes; its mute mics button mutes this too
+window.rackMic?.announcer({state:()=>({live:!!ctx,muted:!!ctx&&muted}),setMute:on=>{if(nodes&&on!==muted){setMute(on);say(on?'muted from the rack':'unmuted from the rack')}}});
+$('guard').addEventListener('click',()=>{prefs.guard=!prefs.guard;save();guard.reset();say(prefs.guard?'feedback guard on':'feedback guard off')});
+$('guard').classList.toggle('on',prefs.guard);
+const lowcutUi=()=>$('lowcut').classList.toggle('on',prefs.lowcut);
+$('lowcut').addEventListener('click',()=>{prefs.lowcut=!prefs.lowcut;save();lowcutUi();applyLevels()});
+lowcutUi();
+
+// ---------- faders ----------
+// in signal order: [key, label, small print, aria label]
+const tilt=v=>v===50?'flat':(v>50?'+':'-')+Math.abs(v-50);
+const FADERS={
+  vol:{min:0,max:200,step:2,fmt:v=>v+'%',label:['volume','','mic volume']},
+  bass:{min:0,max:100,step:1,fmt:tilt,label:['bass','low end','bass']},
+  clarity:{min:0,max:100,step:1,fmt:v=>v,label:['clarity','less mud','clarity: takes out the muddy middle']},
+  treble:{min:0,max:100,step:1,fmt:tilt,label:['treble','sparkle','treble']},
+  punch:{min:0,max:100,step:1,fmt:v=>v,label:['punch','evens hits','punch: evens out loud and quiet']},
+  room:{min:0,max:100,step:1,fmt:v=>v,label:['room','small room','room']},
+};
+$('strips').innerHTML=Object.entries(FADERS).map(([k,f])=>{
+  const [nm,small,aria]=f.label;
+  return `<div class="strip"><span class="eng">${nm}${small?`<small>${small}</small>`:''}</span><div class="fader" id="f-${k}" role="slider" tabindex="0" aria-label="${aria}"><i class="fill"></i><b class="cap"></b></div><span class="val px" id="v-${k}"></span></div>`;
+}).join('');
+const faderEls={};
+function setFader(k,v,user){
+  const f=FADERS[k];v=Math.round(Math.min(f.max,Math.max(f.min,v))/f.step)*f.step;
+  prefs[k]=v;
+  const el=faderEls[k];
+  el.style.setProperty('--f',(v-f.min)/(f.max-f.min));
+  el.setAttribute('aria-valuenow',v);el.setAttribute('aria-valuetext',f.fmt(v));
+  $('v-'+k).textContent=f.fmt(v);
+  if(user){save();applyAll();markPreset()}
+}
+for(const k in FADERS){
+  const f=FADERS[k],el=$('f-'+k);faderEls[k]=el;
+  el.setAttribute('aria-valuemin',f.min);el.setAttribute('aria-valuemax',f.max);
+  const fromY=y=>{const r=el.getBoundingClientRect();const fr=1-(y-r.top-11)/(r.height-22);return f.min+Math.min(1,Math.max(0,fr))*(f.max-f.min)};
+  let drag=false;
+  el.addEventListener('pointerdown',e=>{drag=true;el.setPointerCapture(e.pointerId);el.focus();setFader(k,fromY(e.clientY),true);e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(drag)setFader(k,fromY(e.clientY),true)});
+  el.addEventListener('pointerup',()=>{drag=false});
+  el.addEventListener('pointercancel',()=>{drag=false});
+  el.addEventListener('dblclick',()=>setFader(k,DEF[k],true));
+  el.addEventListener('wheel',e=>{e.preventDefault();setFader(k,prefs[k]+(e.deltaY<0?1:-1)*f.step*(e.shiftKey?5:1),true)},{passive:false});
+  el.addEventListener('keydown',e=>{
+    const big=(f.max-f.min)/10,s=e.shiftKey?big:f.step;
+    const d={ArrowUp:s,ArrowRight:s,ArrowDown:-s,ArrowLeft:-s,PageUp:big,PageDown:-big}[e.key];
+    if(d!==undefined){setFader(k,prefs[k]+d,true);e.preventDefault()}
+    else if(e.key==='Home'){setFader(k,f.min,true);e.preventDefault()}
+    else if(e.key==='End'){setFader(k,f.max,true);e.preventDefault()}
+  });
+}
+for(const k in FADERS)setFader(k,prefs[k]);
+
+// settings: all-round suits anything and is where it starts; the rest lean toward one kind. never the volume
+const PRESETS=[
+  ['all-round',{bass:50,clarity:30,treble:55,punch:40,room:20}],
+  ['drums',{bass:56,clarity:45,treble:58,punch:60,room:25}],
+  ['guitar amp',{bass:48,clarity:25,treble:52,punch:30,room:18}],
+  ['bass',{bass:56,clarity:35,treble:44,punch:55,room:8}],
+  ['acoustic',{bass:44,clarity:40,treble:60,punch:30,room:25}],
+  ['dry',{bass:50,clarity:0,treble:50,punch:0,room:0}],
+];
+$('presets').addEventListener('wheel',e=>{const el=$('presets');if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&el.scrollWidth>el.clientWidth){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+$('presets').innerHTML=PRESETS.map(([n])=>`<button class="sm" data-preset="${n}">${n}</button>`).join('');
+$('presets').addEventListener('click',e=>{
+  const b=e.target.closest('[data-preset]');if(!b)return;
+  const p=PRESETS.find(x=>x[0]===b.dataset.preset)[1];
+  for(const k in p)setFader(k,p[k]);
+  save();applyAll();markPreset();
+});
+function markPreset(){
+  document.querySelectorAll('[data-preset]').forEach(b=>{
+    const p=PRESETS.find(x=>x[0]===b.dataset.preset)[1];
+    b.classList.toggle('on',Object.keys(p).every(k=>prefs[k]===p[k]));
+  });
+}
+markPreset();
+
+// ---------- keys ----------
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
+  if(e.target.closest?.('input,select,textarea')||e.target.isContentEditable)return;
+  const k=e.key.toLowerCase();
+  if(k==='m'&&nodes){setMute(!muted);e.preventDefault()}
+});
+})();
+</script>
+</body>
+</html>

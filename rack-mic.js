@@ -1,8 +1,8 @@
 // The rack's shared audio: which mic does what, how loud each mic and each unit is, and what the mixer records.
 //
 // Every unit loads this. The mixer (in the rack's right-hand drawer) sets it; the units follow it.
-// - Mics have a role: voice (the mic channel, pitch map, the vocoder) or instrument (key finder, and the
-//   practice units to come). Picking a mic in a unit opened on its own sets the role too.
+// - Mics have a role: voice (the mic channel, pitch map, the vocoder) or instrument (the instruments unit,
+//   key finder, and the practice units to come). Picking a mic in a unit opened on its own sets the role too.
 // - Each mic has a level, applied where the unit takes its mic in (micIn).
 // - Each unit sends its sound through out(): its level and mute, a meter for the mixer, and a copy for the
 //   mixer's recorder. The sound itself still goes straight to the speakers from the unit, so nothing is
@@ -15,7 +15,7 @@
   const bc=typeof BroadcastChannel==='function'?new BroadcastChannel('music-rack'):null;
   const post=m=>{try{bc&&bc.postMessage(m)}catch(e){}};
   // which role this page plays: key finder listens to instruments, the rest to your voice
-  const ROLE=/key-finder|guitar|bass/.test(location.pathname)?'instrument':'voice';
+  const ROLE=/key-finder|instruments|guitar|bass/.test(location.pathname)?'instrument':'voice';
   const UNIT=(location.pathname.match(/tools\/([a-z0-9-]+)/)||[])[1]||'rack';
 
   const read=()=>{
@@ -49,7 +49,7 @@
   }
 
   let mc={live:false,muted:false},announcer=null;
-  const mics={};   // unit -> {live, muted}: every unit sending your mic to the speakers (mic channel, vocoder)
+  const mics={};   // unit -> {live, muted}: every unit sending your mic to the speakers (mic channel, vocoder, instruments)
   bc&&bc.addEventListener('message',e=>{
     const m=e.data||{};
     if(m.type==='cfg'){cfg=m.cfg;changed()}

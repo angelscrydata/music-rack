@@ -77,7 +77,7 @@ async function renderInputs(){
       ${meterHtml}</div>`}).join('');
   // nothing picked for a job means auto: a USB mic if one's plugged in, otherwise the computer's own
   const v=R.micFor('voice'),i=Object.keys(cfg.roles).find(k=>cfg.roles[k].role==='instrument');
-  $('mxinNote').innerHTML=`each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: key finder and the instrument units.`+
+  $('mxinNote').innerHTML=`each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: instruments, key finder.`+
     (!v?' no voice mic picked: units use a USB mic if one is plugged in.':'')+(!i?' no instrument mic: it uses the voice mic.':'');
   startInputMeters();
 }
@@ -233,7 +233,7 @@ async function startRecording(){
   recorder.start(1000);
   hookTimer=setInterval(hook,1000);   // a unit started mid-take joins in
   $('mxrec').classList.add('on');$('mxrec').textContent='stop';btn.classList.add('rec');
-  $('mxrecNote').textContent=hooked.size?'recording the mixing units':'recording. turn on the mic channel or vocoder and it joins in';
+  $('mxrecNote').textContent=hooked.size?'recording the mixing units':'recording. turn on a mixing unit and it joins in';
   const tick=()=>{const t=fmt((Date.now()-started)/1000);$('mxtime').textContent=t;btn.textContent='mixer '+t};
   tick();recTimer=setInterval(tick,250);
 }
@@ -244,7 +244,7 @@ function stopRecording(){
   recorder.stop();recorder=null;
   setTimeout(()=>{rctx&&rctx.close();rctx=dest=null},300);
   $('mxrec').classList.remove('on');$('mxrec').textContent='rec';btn.classList.remove('rec');btn.textContent='mixer';$('mxtime').textContent='';
-  $('mxrecNote').textContent=none?'nothing to record: the mic channel and vocoder were off':'records the mixing units: mic channel, vocoder';
+  $('mxrecNote').textContent=none?'nothing to record: no mixing unit was on':'records the mixing units: mic channel, vocoder, instruments';
 }
 $('mxrec').onclick=()=>recorder?stopRecording():startRecording();
 if(typeof MediaRecorder==='undefined'){$('mxrec').disabled=true;$('mxrecNote').textContent="this browser can't record"}
