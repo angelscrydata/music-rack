@@ -146,6 +146,10 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
 .pad .cn{font:600 24px/1.1 "Chakra Petch",sans-serif;white-space:nowrap}
 .pad .ns{font:17px/1 VT323,monospace;color:#7f6f87;white-space:nowrap}
 .pad kbd{margin-top:4px}
+/* mic on and no chord: the pads glow to show they're the next thing to press */
+.pads.wait .pad{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{border-color:#ff8fd8 #5a1d4a #5a1d4a #ff8fd8;box-shadow:0 0 14px #ff3fb855}}
+@media(prefers-reduced-motion:reduce){.pads.wait .pad{animation:none;border-color:#ff8fd8 #5a1d4a #5a1d4a #ff8fd8}}
 .pad.on{background:#ff74d2;color:#14031c;border-color:#ffe0f5 #99135f #99135f #ffe0f5;box-shadow:0 0 18px #ff3fb866}
 .pad.on .rn,.pad.on .ns{color:#4a0d36}.pad.on kbd{color:#14031c;border-color:#99135f;background:#ffb3e6}
 .piano{position:relative;height:84px;display:flex;background:#050306;padding:3px;border:1px solid #000;user-select:none}
@@ -189,7 +193,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
      <span class="sp"></span>
      <details class="how"><summary>tips</summary>
       <div class="tips">
-       <p><b>how it works</b>hold a chord and sing any note. The <i>harmonizer</i> retunes your own voice to every note of the chord at once, so it still sounds like you, only many of you. The <i>vocoder</i> plays the chord on a synth and shapes it with your mouth, the classic robot sound. With either one, no chord means no harmony.</p>
+       <p><b>how it works</b>pick a chord first: nothing plays until one is held. Then sing any note. The <i>harmonizer</i> retunes your own voice to every note of the chord at once, so it still sounds like you, only many of you. The <i>vocoder</i> plays the chord on a synth and shapes it with your mouth, the classic robot sound. With either one, no chord means no harmony.</p>
        <p><b>imogen heap</b>Hide and Seek was made with a vocal harmonizer, not a vocoder: her voice and a keyboard, nothing else. The imogen heap setting is the harmonizer with close chords, a low note under them, a slow slide between chords and a big room. Sing long, smooth vowels and change chords slowly.</p>
        <p><b>keys</b><kbd>A</kbd> to <kbd>J</kbd> (or <kbd>1</kbd> to <kbd>7</kbd>) play the seven chords of the key. Hold <kbd>shift</kbd> for the 7th chord. <kbd>space</kbd> stops the chord, <kbd>M</kbd> mutes.</p>
        <p><b>hold</b>on: a chord keeps playing until you pick another or click it again. Off: it plays only while you hold the key or the mouse button, like a piano.</p>
@@ -506,7 +510,7 @@ async function start(){
 
   const risky=await howlRisk();if(risky)muted=true;
   nodes={input,mute,dry,harm,harmOut,vocOut,synths,bands,sib,lowShelf,highShelf,wet,notches,anIn,anOut,anFb};
-  guard.reset();applyAll();
+  guard.reset();applyAll();chordUi();
   await setOutput(prefs.output);
   await ctx.resume();
   meter();await listDevices();
@@ -515,7 +519,7 @@ async function start(){
   $('lat').textContent=ms?ms+'ms':'--';
   $('power').classList.add('on');$('power').textContent='mic off';$('ledPwr').classList.add('on');$('mute').disabled=false;
   if(!harm&&prefs.engine==='harm')say("this browser can't run the harmonizer. the vocoder still works.");
-  else say(ms>60?`${label} · ~${ms} ms is a lot of delay. wired speakers help.`:cur?`live: ${label}. sing.`:`live: ${label}. hold a chord and sing.`);
+  else say(ms>60?`${label} · ~${ms} ms is a lot of delay. wired speakers help.`:cur?`live: ${label}. sing.`:`live. nothing plays until you pick a chord: click one or press A to J, then sing.`);
   if(risky){setMute(true);say("built-in mic: started muted so it can't howl. put on headphones, then press M to unmute.")}
   keepAwake(true);
 }
@@ -527,7 +531,7 @@ function stop(){
   ['ledPwr','ledSig','ledClip','ledMute'].forEach(id=>$(id).classList.remove('on'));
   $('mute').disabled=true;$('mute').classList.remove('on');$('mute').textContent='mute';
   setVu('vuIn',0,0);setVu('vuOut',0,0);$('sung').textContent=$('lat').textContent='--';
-  keepAwake(false);
+  keepAwake(false);chordUi();
 }
 
 /* ---------- the chord you're holding ---------- */
@@ -576,10 +580,12 @@ function play(deg,sev,src){
   cur={deg,sev,p,up:v.up,bass:v.bass,src};
   chordUi();applyAll();
   if(!ctx)preview();
-  else if(!sungRecently())say(prefs.engine==='harm'?`${chordName(p)}: sing any note and it becomes the chord.`:`${chordName(p)}: sing, talk or whisper.`);
+  else if(sungRecently())say(`${chordName(p)} · ${ROMAN[prefs.mode][deg]}${sev?'7':''} of ${pcName(prefs.root)} ${prefs.mode}`);
+  else say(prefs.engine==='harm'?`${chordName(p)}: sing any note and it becomes the chord.`:`${chordName(p)}: sing, talk or whisper.`);
 }
-function release(){if(!cur)return;cur=null;chordUi();applyAll()}
+function release(){if(!cur)return;cur=null;chordUi();applyAll();if(nodes&&!prefs.voice)say('chord off: pick another to hear the harmony.')}
 function chordUi(){
+  $('pads').classList.toggle('wait',!!nodes&&!cur);
   document.querySelectorAll('.pad').forEach((b,i)=>b.classList.toggle('on',!!cur&&cur.deg===i));
   $('chordRo').textContent=cur?chordName(cur.p):'--';
   const lit=new Map();if(cur){if(prefs.bass)lit.set(cur.bass,'bass');cur.up.forEach(m=>lit.set(m,'up'))}
@@ -653,12 +659,18 @@ function preview(){
 }
 
 /* ---------- what you're singing ---------- */
-let sung=0,sungT=0;
+let sung=0,sungT=0,heard=0,hintT=0;
 const sungRecently=()=>performance.now()-sungT<1500;
 setInterval(()=>{
   if(!nodes)return;
   if(sung>0){sungT=performance.now();const m=Math.round(69+12*Math.log2(sung/440));$('sung').textContent=noteName(m)}
   else if(!sungRecently())$('sung').textContent='--';
+  // you're singing but nothing can come out: say why
+  const now=performance.now();
+  if(now-heard<300&&now-hintT>4000){
+    if(muted){say('muted: press M (or the mute button) to hear yourself.');hintT=now}
+    else if(!cur&&!prefs.voice){say("you're singing, but no chord is held. click a chord or press A to J.");hintT=now}
+  }
 },100);
 
 /* ---------- feedback guard (as in the mic channel) ---------- */
@@ -711,7 +723,7 @@ function meter(){
     let pi=0,po=0;for(const v of a)pi=Math.max(pi,Math.abs(v));for(const v of b)po=Math.max(po,Math.abs(v));
     ball(m.in,toDb(pi),now,dt);ball(m.out,toDb(po),now,dt);
     setVu('vuIn',frac(m.in.bar),frac(m.in.pk));setVu('vuOut',frac(m.out.bar),frac(m.out.pk));
-    if(pi>.02&&!muted)sigT=now;$('ledSig').classList.toggle('on',now-sigT<400);
+    if(pi>.02){heard=performance.now();if(!muted)sigT=now}$('ledSig').classList.toggle('on',now-sigT<400);
     if(po>.9)clipT=now;$('ledClip').classList.toggle('on',now-clipT<1000);
     raf=requestAnimationFrame(tick);
   };
