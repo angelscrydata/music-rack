@@ -8,12 +8,19 @@ Browser music tools in one rack. Pick a unit on the left and goof off with it. E
 
 - **key finder** `kf-01`: play a song out loud (or load a file) and it tells you the key, plus the guitar chords that fit. [More](tools/key-finder/README.md)
 - **pitch map** `pm-01`: sing into your mic and watch your pitch draw itself on a scrolling piano roll. Tuner, drone, exercises, ear training, range test. [More](tools/pitch-map/README.md)
-- **mic channel** `mc-01`: your mic through your speakers, live, with ten effects (reverb, echo, harmony, double, drive, robot, old timey radio and more) and presets. Pick your mic and speakers, and record takes. Made for singing while friends jam. [More](tools/mic-channel/README.md)
+- **mic channel** `mc-01`: your mic through your speakers, live, with ten effects (reverb, echo, harmony, double, drive, robot, old timey radio and more) and presets. Made for singing while friends jam. [More](tools/mic-channel/README.md)
 - **vocoder** `vc-01`: hold a chord with your mouse or keyboard and sing, and your voice becomes the chord. A harmonizer (your own voice, retuned to every note of the chord) and a classic vocoder, with an imogen heap setting. Pick a key and the seven chords that belong to it show up as pads on the A to J keys. [More](tools/vocoder/README.md)
 
 Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. The exception is the mic channel: it keeps running, so your mic doesn't cut out mid-song, and its light blinks in the list while it's live. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
 
-**One mic for the whole rack.** Pick your mic (and speakers) in any unit and every unit uses it. The mic channel can stay on while you use the others, so you can practise in pitch map or play the vocoder hearing yourself with your reverb and effects. While it's on, a **mute mic** button sits in the rail so you can silence it from any unit, and the vocoder sends only the chord, since your voice is already coming out of the mic channel. `rack-mic.js` handles this.
+**The mixer** (the button at the top right) is where mics, speakers, levels and recording live, for every unit at once:
+
+- **speakers**: one choice for everything.
+- **inputs**: one strip per mic plugged in. Give each one a job: **voice** (mic channel, pitch map, vocoder) or **instr** (key finder and the instrument units), or **off**. A handheld mic on voice and the laptop's mic by the amp on instrument is the idea. Each mic has a level and a meter, so you can tap a mic and see which one it is. With no mic picked for a job, units use a USB mic if one's plugged in.
+- **units**: one strip per unit making sound, with a level, a mute and a meter.
+- **record**: records everything you hear from the rack, and keeps the takes (rename, play, save, delete).
+
+The mic channel can stay on while you use the other units, so you can practise in pitch map or play the vocoder hearing yourself with your reverb and effects. While it's on, a **mute mic** button sits in the rail, and the vocoder sends only the chord, since your voice is already coming out of the mic channel. Each unit still plays straight to the speakers, so the mixer adds no delay to your live voice. `rack-mic.js` and `mixer.js` handle this; opened on their own, outside the rack, the units keep their own mic menus.
 
 On a laptop or desktop the units sit down the left side, and on small windows they shrink to just their names. On a phone they become a row across the top.
 

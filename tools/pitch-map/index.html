@@ -173,7 +173,7 @@ select:hover{background-color:#241029}
 .tx a:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
 
 /* inside music rack: the rack supplies the header and footer */
-.embedded header.head,.embedded footer.tx{display:none}
+.embedded header.head,.embedded footer.tx,.embedded .micpick{display:none}   /* the rack's mixer picks the mic */
 @media(min-width:861px){.embedded .hero{height:clamp(400px,calc(100vh - 262px),680px)}}
 </style>
 </head>
@@ -355,7 +355,7 @@ async function swapMic(){
   if(want===usingId(live.stream)&&live.stream.getAudioTracks()[0]?.readyState==='live')return;
   let stream;try{stream=await micAsk(want).catch(()=>micAsk(''))}catch(e){return}
   if(rec)recStop();   // a take is tied to one mic, so finish it (it's kept) before switching
-  const src=ac().createMediaStreamSource(stream);src.connect(live.an);
+  const src=window.rackMic?rackMic.micIn(ac(),stream):ac().createMediaStreamSource(stream);src.connect(live.an);
   live.src.disconnect();live.stream.getTracks().forEach(t=>t.stop());
   live.stream=stream;live.src=src;watchEnd(stream);
   status('listening on '+(stream.getAudioTracks()[0]?.label||'the mic')+'.');
@@ -374,7 +374,7 @@ async function startMic(){
   try{stream=await openMic()}
   catch(e){status(location.protocol==='file:'?'the mic needs https or localhost. run npm start.':'no mic access. allow the microphone in your browser and try again.');return false}
   watchEnd(stream);
-  const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=N;src.connect(an);
+  const src=window.rackMic?rackMic.micIn(c,stream):c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=N;src.connect(an);
   live={stream,src,an,buf:new Float32Array(N)};raw=[];frozenAt=null;unpan();
   $('mic').textContent='stop';$('mic').classList.add('on');$('ledmic').classList.add('on');$('tsrc').textContent='live';
   status(drone||set.guide&&ex?'listening. headphones keep the drone out of the mic.':mcLive?'listening, with the mic channel on: you hear yourself through it. sing a note.':'listening. sing a note.');
@@ -399,7 +399,7 @@ const home=()=>12*(set.voice+1)+set.root;   // the key's home note in your voice
 function droneOn(m=home()){
   droneOff(true);const c=ac(),out=c.createGain(),lp=c.createBiquadFilter();
   lp.type='lowpass';lp.frequency.value=1400;out.gain.value=0;out.gain.linearRampToValueAtTime(.07,c.currentTime+.4);
-  lp.connect(out);out.connect(c.destination);
+  lp.connect(out);out.connect(window.rackMic?rackMic.out(c):c.destination);
   const oscs=[[m,'triangle',1],[m+12,'sine',.35]].concat(set.fifth?[[m+7,'triangle',.55]]:[]).map(([mm,type,v])=>{
     const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=hz(mm);g.gain.value=v;o.connect(g);g.connect(lp);o.start();return o});
   drone={m,out,oscs};$('dbadge').hidden=false;$('dname').textContent=nm(m)+(set.fifth?' + '+nm(m+7):'');
@@ -423,7 +423,7 @@ function hush(){const c=ctx;if(c)for(const p of plucks){try{p.g.gain.cancelSched
 function pluck(m,when,len=.5,vol=.16){
   const c=ac(),o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain();
   o.type='triangle';o2.type='sine';o.frequency.value=hz(m);o2.frequency.value=hz(m+12);
-  const g2=c.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(c.destination);
+  const g2=c.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(window.rackMic?rackMic.out(c):c.destination);
   g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(vol,when+.02);
   if(len>=.6)g.gain.linearRampToValueAtTime(vol*.7,when+len-Math.min(.35,len*.3));   // held notes sustain, then fade
   g.gain.exponentialRampToValueAtTime(.001,when+len);

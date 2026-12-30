@@ -4,7 +4,7 @@ Your mic through your computer's speakers, live, with reverb, echo and an old ti
 
 The effects are the same ones as in [angel hours karaoke](https://github.com/angelscrydata/angel-hours-karaoke), and so is the low-delay setup.
 
-It runs entirely in your browser. Nothing is uploaded. Takes are kept until you delete them: in your browser on the website, or as audio files on your computer when you run it yourself (see below).
+It runs entirely in your browser. Nothing is uploaded.
 
 ## How to use it
 
@@ -37,15 +37,11 @@ The harmony follows a fixed interval, so the chord is always a major chord built
 
 ## Recording
 
-Press **rec** (or <kbd>R</kbd>) to record your mic with its effects, and again to stop. Each take shows its waveform: click it to play from that spot. Click a take's name to rename it, **save** downloads it (an .m4a in Chrome), and **×** deletes it (click twice, so a stray tap can't lose one).
-
-Takes record the mic only, not other sound on the computer.
-
-Where they're kept depends on how you open it. On the website, takes and settings stay in that browser (clearing its site data loses them, so **save** the ones you love). Run on your own computer with `npm start`, each take is a real audio file in `saved/mic-channel/`, named after the take, and settings go in `saved/settings.json`. Those survive clearing the browser and changing ports, and renaming or deleting a take renames or deletes its file. Takes recorded in the browser before that move into the folder the first time you open it this way.
+In music rack, record from the **mixer** (the drawer on the right). It records everything you hear from the rack, this channel included. The takes this channel recorded before move into the mixer the first time you open the rack.
 
 ## Inside music rack
 
-The mic channel keeps running when you switch to another unit, so your mic doesn't cut out mid-song. Its light in the list blinks while it's live, and blinks faster while it's recording. Come back to it to turn it off.
+The mic channel keeps running when you switch to another unit, so your mic doesn't cut out mid-song. Its light in the list blinks while it's live. Come back to it to turn it off.
 
 ## Feedback
 
@@ -57,4 +53,4 @@ It can't fix a room on its own. If the speakers still howl, turn the volume down
 
 ## Across the rack
 
-The mic and speakers you pick here are picked for every unit in the rack, and picking them in another unit switches them here too. The channel keeps running while you use other units: pitch map still follows your plain voice, and the vocoder adds only its chord on top of your voice from here. While it's on, **mute mic** in the rack's rail mutes it from anywhere.
+Inside music rack, the mixer picks the mic and speakers, so this channel's own menus are hidden: it uses whichever mic the mixer calls your **voice**. The channel keeps running while you use other units: pitch map still follows your plain voice, and the vocoder adds only its chord on top of your voice from here. While it's on, **mute mic** in the rack's rail mutes it from anywhere, and its fader in the mixer sets how loud it is.

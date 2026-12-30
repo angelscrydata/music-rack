@@ -88,11 +88,61 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
   .stage{height:max(640px,85vh)}
   .stage iframe{position:static;height:100%}
 }
+
+/* ---------- the mixer: a drawer on the right, open from any unit ---------- */
+.hr{display:flex;align-items:center;gap:14px}
+.mixbtn,.mx button,.mx a.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 10px;
+  font:20px/1 VT323,monospace;color:#ff9ee0;background:#1a0b1f;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f;white-space:nowrap}
+.mixbtn:hover,.mx button:hover,.mx a.btn:hover{background:#241029;color:#ffe3f6}
+.mixbtn:focus-visible,.mx button:focus-visible,.mx a.btn:focus-visible,.mx select:focus-visible,.mx input:focus-visible,.mx canvas:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.mixbtn.on,.mx button.on{background:var(--sun);color:#1a0414;border-color:#ffe0f5 #99135f #99135f #ffe0f5}
+.mixbtn.rec{color:#fff;background:#3a0d2a;border-color:#7a2a5f #12030c #12030c #7a2a5f}
+.mixbtn.rec::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff3fb8;box-shadow:0 0 6px #ff3fb8;animation:live .8s steps(2) infinite}
+.mx{position:fixed;top:8px;right:8px;bottom:8px;width:min(400px,calc(100vw - 16px));z-index:20;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
+  scrollbar-width:thin;scrollbar-color:#4a2d52 transparent;box-shadow:inset 0 1px 0 #ffffff14,-20px 0 60px #000c}
+.mx h2{font:600 22px/1 "Chakra Petch",sans-serif;margin:0}
+.mxhd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mx section{display:flex;flex-direction:column;gap:6px}
+.mx h3{margin:0;font:500 12px/1 "Chakra Petch",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#76697e}
+.mx .note{font-size:13px;color:#7f6f87;margin:0}
+.mx select{font:20px/1 VT323,monospace;color:#ff9ee0;min-height:32px;padding:0 26px 0 10px;cursor:pointer;appearance:none;width:100%;text-overflow:ellipsis;
+  background:#1a0b1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23ff8fd8'/%3E%3C/svg%3E") right 9px center no-repeat;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:8px 10px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000}
+.ch .cn{font:600 14px/1.2 "Chakra Petch",sans-serif;color:#cbbfd2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .seg{display:flex;gap:3px}.ch .seg button{min-height:26px;padding:0 7px;font-size:18px}
+.ch .lv{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center}
+.ch .val{font:18px/1 VT323,monospace;color:#ffe3f6;text-align:right}
+.ch .mtr{grid-column:1/-1;height:6px;background:#050306;position:relative;overflow:hidden}
+.ch .mtr i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#e07cc0 70%,#ffc6ea)}
+.ch.off .cn{color:#6a5a72}
+.mx input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;margin:0}
+.mx input[type=range]::-webkit-slider-runnable-track{height:6px;background:#050306;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff12}
+.mx input[type=range]::-moz-range-track{height:6px;background:#050306}
+.mx input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:20px;margin-top:-7px;background:linear-gradient(180deg,#5a4e60,#2a222e 45%,#16111a 55%,#3a3040);border:1px solid;border-color:#7a6e80 #000 #000 #7a6e80;box-shadow:inset 0 -9px 0 -8px var(--sun)}
+.mx input[type=range]::-moz-range-thumb{width:12px;height:18px;border-radius:0;background:#3a3040;border:1px solid #7a6e80}
+.recrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mx .recb{min-height:40px;padding:0 14px;font:700 16px "Chakra Petch",sans-serif;color:#ffd9ef;background:#3a0d2a;border-color:#7a2a5f #12030c #12030c #7a2a5f}
+.mx .recb::before{content:"";width:10px;height:10px;border-radius:50%;background:#ff3fb8;box-shadow:0 0 6px #ff3fb8}
+.mx .recb.on{background:#ff3fb8;color:#1a0414;border-color:#ffd0ee #8a0f55 #8a0f55 #ffd0ee}
+.mx .recb.on::before{background:#fff;border-radius:0;animation:live 1s steps(2) infinite}
+.rtime{font:22px/1 VT323,monospace;color:#ff9ee0}
+.takes{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.take{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:5px 6px;background:#0b080c;border:1px solid #000}
+.take.playing{box-shadow:inset 3px 0 0 var(--sun)}
+.take button,.take a.btn{min-height:28px;min-width:30px;padding:0 6px;font-size:18px}
+.take .nm{font:19px/1.1 VT323,monospace;color:#ffe3f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.take .tn{cursor:text;outline:0}.take .tn:hover{text-decoration:underline dotted #ff8fd8aa}
+.take .tn[contenteditable=plaintext-only]{background:#1a0b1f;box-shadow:0 0 0 1px var(--sun);text-overflow:clip}
+.take .nm small{display:block;font-size:15px;color:#7f6f87}
+.take canvas{grid-column:1/-1;width:100%;height:30px;display:block;cursor:pointer;background:#120716}
+.take .len{font:18px/1 VT323,monospace;color:#c3a0d2}
+.mx .empty{padding:12px 0;text-align:center;color:#6a5a72;border:1px dashed #ffffff14;margin:0;font-size:14px}
+@media(prefers-reduced-motion:reduce){.mixbtn.rec::before,.mx .recb.on::before{animation:none}}
 </style>
 </head>
 <body>
 <div class="rack">
- <header class="plate head"><h1>music rack <span class="px">acd-r1</span></h1><span class="eng">runs in your browser · nothing uploaded</span></header>
+ <header class="plate head"><h1>music rack <span class="px">acd-r1</span></h1><span class="hr"><span class="eng">runs in your browser · nothing uploaded</span><button class="mixbtn" id="mixbtn" aria-expanded="false" aria-controls="mixer" title="mics, speakers, levels and recording">mixer</button></span></header>
  <nav class="plate units" aria-label="tools">
   <span class="eng">units</span>
   <div id="list" role="tablist" aria-orientation="vertical" style="display:contents"></div>
@@ -100,6 +150,31 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
   <span class="more">more units soon</span>
  </nav>
  <main class="stage" id="stage"></main>
+ <aside class="plate mx" id="mixer" hidden aria-label="mixer">
+  <div class="mxhd"><h2>mixer</h2><button id="mxclose" aria-label="close the mixer">close ✕</button></div>
+  <section>
+   <h3>speakers</h3>
+   <select id="mxout" aria-label="speakers"><option value="">default speakers</option></select>
+  </section>
+  <section>
+   <h3>inputs</h3>
+   <p class="note" id="mxinNote">each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: key finder and the instrument units.</p>
+   <button id="mxallow" hidden>allow the mic to list your mics</button>
+   <div id="mxins" style="display:grid;gap:6px"></div>
+  </section>
+  <section>
+   <h3>units</h3>
+   <div id="mxunits" style="display:grid;gap:6px"></div>
+   <p class="empty" id="mxnoUnits">no unit is making sound</p>
+  </section>
+  <section>
+   <h3>record</h3>
+   <div class="recrow"><button class="recb" id="mxrec">rec</button><span class="rtime" id="mxtime"></span><span class="note" id="mxrecNote">records everything you hear from the rack</span></div>
+   <ul class="takes" id="takes"></ul>
+   <p class="empty" id="mxempty">no takes yet</p>
+   <p class="note" id="mxwhere" hidden>takes are audio files in the saved/mixer folder</p>
+  </section>
+ </aside>
  <footer class="tx"><span>* a transmission from <a href="https://angelscrydata.com/">angels cry data</a> *</span></footer>
 </div>
 <script>
@@ -176,5 +251,6 @@ if(!TOOLS.some(t=>t.id===first)){try{first=localStorage.getItem('music-rack')}ca
 show(first);
 }
 </script>
+<script src="/mixer.js"></script>
 </body>
 </html>

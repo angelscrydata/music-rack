@@ -295,7 +295,7 @@ function pluck(ctx,dest,midi,t,dur=1.8,vol=.18){
 }
 function strum(ctx,dest,frets,t,dur){frets.forEach((v,i)=>{if(v>=0)pluck(ctx,dest,OPEN_MIDI[i]+v,t+i*.025,dur)})}
 function playChord(frets){
-  try{actx=actx||new AudioContext();actx.resume();strum(actx,actx.destination,frets,actx.currentTime+.02,2)}catch(e){}
+  try{actx=actx||new AudioContext();actx.resume();strum(actx,window.rackMic?rackMic.out(actx):actx.destination,frets,actx.currentTime+.02,2)}catch(e){}
 }
 
 /* ---------- analysis ---------- */
@@ -556,10 +556,10 @@ function stopLive(msg){
 async function startMic(){
   try{
     // the rack's shared mic, if one's been picked (and it's still plugged in); otherwise the default
-    const want=window.rackMic?.get().input||'',ask=id=>navigator.mediaDevices.getUserMedia({audio:{...(id?{deviceId:{exact:id}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const want=window.rackMic?.micFor('instrument')||'',ask=id=>navigator.mediaDevices.getUserMedia({audio:{...(id?{deviceId:{exact:id}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const stream=await ask(want).catch(e=>{if(want)return ask('');throw e});
     const ctx=new AudioContext();await ctx.resume();
-    startLive(ctx,ctx.createMediaStreamSource(stream),stream);
+    startLive(ctx,window.rackMic?rackMic.micIn(ctx,stream):ctx.createMediaStreamSource(stream),stream);
   }catch(e){
     if(e&&e.name==='NotFoundError'){status('no mic found. use a file instead.');return}
     $('mic').hidden=true;
@@ -572,7 +572,7 @@ $('demo').onclick=async()=>{
   if(!demoBuf) return;
   stopLive(' ');
   const ctx=new AudioContext();await ctx.resume();
-  const src=ctx.createBufferSource();src.buffer=demoBuf;src.connect(ctx.destination);
+  const src=ctx.createBufferSource();src.buffer=demoBuf;src.connect(window.rackMic?rackMic.out(ctx):ctx.destination);
   startLive(ctx,src,null);
   src.onended=()=>stopLive(' ');
   src.start();

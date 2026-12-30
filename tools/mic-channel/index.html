@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mic channel</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
-<meta name="description" content="Sing through your computer's speakers with reverb, echo and an old timey radio voice, pick your mic and speakers, and record takes. Runs in your browser.">
+<meta name="description" content="Sing through your computer's speakers with reverb, echo and an old timey radio voice, pick your mic and speakers. Runs in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -114,30 +114,6 @@ select:hover{background-color:#241029}
 .strip .val{font-size:20px;white-space:nowrap;color:#ffe3f6;text-shadow:0 0 6px #ff3fb877;min-height:20px}
 .strip .sm,.strip .slot{min-height:28px;font-size:18px;padding:0 6px;white-space:nowrap}
 
-/* tape */
-.tape{display:flex;flex-direction:column;gap:10px}
-.tapehd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.tapehd h2{font-size:22px}
-.rec{min-height:40px;font:700 17px "Chakra Petch",sans-serif;color:#ffd9ef;background:#3a0d2a;border-color:#7a2a5f #12030c #12030c #7a2a5f}
-.rec::before{content:"";width:10px;height:10px;border-radius:50%;background:#ff3fb8;box-shadow:0 0 6px #ff3fb8}
-.rec:hover{background:#4a1236;color:#fff}
-.rec.on{background:#ff3fb8;color:#1a0414;border-color:#ffd0ee #8a0f55 #8a0f55 #ffd0ee}
-.rec.on::before{background:#fff;border-radius:0;animation:blink 1s steps(2) infinite}
-@keyframes blink{50%{opacity:.2}}
-@media(prefers-reduced-motion:reduce){.rec.on::before{animation:none}}
-.takes{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.take{display:grid;grid-template-columns:auto minmax(110px,190px) minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding:4px 6px;background:#0b080c;border:1px solid #000}
-.take.playing{box-shadow:inset 3px 0 0 var(--sun)}
-.take .sm{min-height:30px;min-width:34px;justify-content:center}
-.take .nm{font:20px/1.1 VT323,monospace;color:#ffe3f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.take .tn{cursor:text;outline:0}.take .tn:hover{text-decoration:underline dotted #ff8fd8aa}
-.take .tn[contenteditable=plaintext-only]{background:#1a0b1f;box-shadow:0 0 0 1px var(--sun);text-overflow:clip}
-.take .tn:focus-visible{box-shadow:0 0 0 2px var(--sun)}
-.take .nm small{display:block;font-size:16px;color:#7f6f87}
-.take canvas{width:100%;height:34px;display:block;cursor:pointer;background:#120716}
-.take .len{font:20px/1 VT323,monospace;color:#c3a0d2}
-.empty{padding:14px 0;text-align:center;color:#6a5a72;border:1px dashed #ffffff14}
-@media(max-width:640px){.take{grid-template-columns:auto minmax(0,1fr) auto auto auto}.take canvas{grid-column:1/-1;grid-row:2}}
 
 .how{position:relative}
 .how summary{list-style:none;cursor:pointer;font:20px/1 VT323,monospace;color:#ff9ee0;padding:6px 10px;background:#1a0b1f;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f}
@@ -152,8 +128,8 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
 .tx a{color:#8d7f96;text-decoration:underline;text-decoration-color:#8d7f9655;text-underline-offset:3px;text-decoration-thickness:1px;transition:color .15s}
 .tx a:hover{color:var(--sun);text-decoration-color:var(--sun)}
 
-/* inside music rack: the rack supplies the header and footer */
-.embedded header.head,.embedded footer.tx{display:none}
+/* inside music rack: the rack supplies the header and footer, and its mixer picks the mic and speakers */
+.embedded header.head,.embedded footer.tx,.embedded .io{display:none}
 </style>
 </head>
 <body>
@@ -163,7 +139,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
 
   <section class="hero">
    <div class="plate deck">
-    <div class="leds eng"><span class="led" id="ledPwr">pwr</span><span class="led" id="ledSig">sig</span><span class="led w" id="ledClip">clip</span><span class="led v" id="ledMute">mute</span><span class="led" id="ledRec">rec</span></div>
+    <div class="leds eng"><span class="led" id="ledPwr">pwr</span><span class="led" id="ledSig">sig</span><span class="led w" id="ledClip">clip</span><span class="led v" id="ledMute">mute</span></div>
     <button class="go" id="power">mic on</button>
     <div class="lcdline" id="status" role="status">hit mic on and sing.</div>
     <div class="io">
@@ -189,8 +165,8 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
        <p><b>feedback</b>a laptop's own mic howls through its own speakers, so with it (and no headphones) the channel starts muted. <i>fb guard</i> (on by default) catches a howl and dips just that note. If it still howls, turn the volume down, point the speakers away from the mic, or step back from them. Drive, bright tone, reverb and harmony all make feedback likelier. <kbd>M</kbd> mutes in a hurry.</p>
        <p><b>delay</b>wired speakers and a wired mic keep the delay low. Bluetooth speakers add a lot, which makes singing feel off.</p>
        <p><b>faders</b>drag them, scroll on them, or use the arrow keys. Double-click one to put it back.</p>
-       <p><b>keys</b><kbd>M</kbd> mute, <kbd>R</kbd> record.</p>
-       <p><b>takes</b>record your mic with its effects (not other sound on the computer). They're kept until you delete them: on the website, in this browser; run on your own computer, as audio files in the <i>saved</i> folder. Click a take's name to rename it, click its waveform to jump around, and <i>save</i> downloads it.</p>
+       <p><b>keys</b><kbd>M</kbd> mute.</p>
+       <p><b>recording</b>in music rack, record from the mixer (the right-hand drawer): it records everything you hear, this channel included.</p>
       </div>
      </details>
     </div>
@@ -202,11 +178,6 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
    </div>
   </section>
 
-  <section class="plate tape">
-   <div class="tapehd"><h2>tape</h2><button class="rec" id="rec" title="record your mic with its effects (R)" disabled>rec</button><span class="px" id="recTime" style="color:#ff9ee0"></span><span class="eng" id="tapeNote">turn the mic on to record</span><span class="sp" style="flex:1"></span><span class="eng" id="where" hidden title="running on your own computer: takes are audio files in the saved/mic-channel folder next to music rack">saved to the saved/mic-channel folder</span></div>
-   <ul class="takes" id="takes"></ul>
-   <p class="empty" id="empty">no takes yet</p>
-  </section>
 
   <footer class="tx"><span>* a transmission from <a href="https://angelscrydata.com/">angels cry data</a> *</span></footer>
  </div>
@@ -227,7 +198,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
 
 let ctx=null,stream=null,nodes=null,raf=0,muted=false,wake=null;
 // inside music rack: tell it when the mic is live, so its LED keeps blinking while you look at another unit
-const report=()=>{if(parent!==window)try{parent.postMessage({unit:'mic-channel',live:!!ctx,rec:!!recorder},location.origin)}catch(e){}window.rackMic?.announce()};
+const report=()=>{if(parent!==window)try{parent.postMessage({unit:'mic-channel',live:!!ctx},location.origin)}catch(e){}window.rackMic?.announce()};
 // keep the screen awake while the mic is live, so the meters and buttons stay in reach mid-song
 async function keepAwake(on){
   try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}
@@ -364,7 +335,7 @@ const liveId=()=>stream?.getAudioTracks()[0]?.getSettings().deviceId||'';
 async function start(){
   stream=await openMic();
   ctx=new AudioContext({latencyHint:0});
-  const src=ctx.createMediaStreamSource(stream);
+  const src=window.rackMic?rackMic.micIn(ctx,stream):ctx.createMediaStreamSource(stream);
   const bq=(type,frequency,Q,gain=0)=>{const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=frequency;f.Q.value=Q;f.gain.value=gain;return f};
   const hp=bq('highpass',prefs.lowcut?100:10,.7);
   const input=ctx.createGain(),mute=ctx.createGain(),master=ctx.createGain();
@@ -416,16 +387,15 @@ async function start(){
   const notches=[...Array(6)].map(()=>bq('peaking',1000,24,0));
   master.connect(notches[0]);
   for(let i=1;i<notches.length;i++)notches[i-1].connect(notches[i]);
-  notches[5].connect(limiter).connect(ctx.destination);
+  notches[5].connect(limiter).connect(window.rackMic?rackMic.out(ctx):ctx.destination);
   const anFb=ctx.createAnalyser();anFb.fftSize=4096;anFb.smoothingTimeConstant=0;limiter.connect(anFb);
   limiter.connect(anOut);
-  const recDest=ctx.createMediaStreamDestination();limiter.connect(recDest);
 
   // a laptop's own mic sits inches from whatever is playing out loud, so it howls the moment it's turned up.
   // with the built-in mic and no headphones, start muted and say why. unmute (M) when it's set up.
   const risky=await howlRisk();
   if(risky)muted=true;
-  nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,recDest,clean,old,lowShelf,highShelf,driveDry,driveWet,drivePre,robotDry,robotWet,dblL,dblR,shifters,duck,notches,anFb};
+  nodes={hp,input,mute,wet,echo,feedback,delay,anIn,anOut,clean,old,lowShelf,highShelf,driveDry,driveWet,drivePre,robotDry,robotWet,dblL,dblR,shifters,duck,notches,anFb};
   guard.reset();
   applyAll();
   faderEls.harmony?.classList.toggle('na',!shifters.length);
@@ -440,14 +410,11 @@ async function start(){
   $('power').classList.add('on');$('power').textContent='mic off';
   $('ledPwr').classList.add('on');
   $('mute').disabled=false;
-  $('rec').disabled=typeof MediaRecorder==='undefined';
-  $('tapeNote').textContent=typeof MediaRecorder==='undefined'?"this browser can't record":'records your mic with its effects';
   if(risky){setMute(true);say('built-in mic: started muted so it can\'t howl. use headphones or an external mic, then press M to unmute.')}
   keepAwake(true);report();
 }
 
 function stop(){
-  stopRecording();
   guard.reset();
   cancelAnimationFrame(raf);
   stream?.getTracks().forEach(t=>t.stop());
@@ -457,7 +424,6 @@ function stop(){
   $('power').classList.remove('on');$('power').textContent='mic on';
   ['ledPwr','ledSig','ledClip','ledMute'].forEach(id=>$(id).classList.remove('on'));
   $('mute').disabled=true;$('mute').classList.remove('on');$('mute').textContent='mute';
-  $('rec').disabled=true;$('tapeNote').textContent='turn the mic on to record';
   setVu('vuIn',0,0);setVu('vuOut',0,0);
   $('dbIn').textContent=$('dbOut').textContent=$('lat').textContent='--';
   keepAwake(false);report();
@@ -502,7 +468,6 @@ const guard=(()=>{
 
 async function setOutput(id){
   if(ctx&&typeof ctx.setSinkId==='function'){try{await ctx.setSinkId(id||'')}catch(e){console.warn('setSinkId failed',e)}}
-  takeAudios().forEach(a=>a.setSinkId&&a.setSinkId(id||'').catch(()=>{}));
 }
 
 // ---------- meters ----------
@@ -731,213 +696,12 @@ function markPreset(){
 }
 markPreset();
 
-// ---------- tape: record what comes out of the speakers ----------
-// Where takes live: run on your own computer (npm start), they're real audio files in the saved/mic-channel/
-// folder next to the code, so they survive clearing the browser or changing ports. On the hosted site there's
-// no server, so they're kept in this browser (IndexedDB) instead. Both survive a reload or switching units.
-const LOCAL=!!window.musicRackLocal,UNIT='mic-channel';
-const db$=new Promise(res=>{
-  try{const r=indexedDB.open('mic-channel',1);
-    r.onupgradeneeded=()=>r.result.createObjectStore('takes',{keyPath:'id'});
-    r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);
-  }catch(e){res(null)}
-});
-const store=async(mode,fn)=>{const d=await db$;if(!d)return null;return new Promise(res=>{const tx=d.transaction('takes',mode);const q=fn(tx.objectStore('takes'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null)})};
-const idb={list:()=>store('readonly',s=>s.getAll()),put:t=>store('readwrite',s=>s.put(t)),del:id=>store('readwrite',s=>s.delete(id))};
-const pad2=x=>String(x).padStart(2,'0');
-const stampOf=t=>{const d=new Date(t.started);return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}.${pad2(d.getMinutes())}`};
-const fileBaseOf=t=>`${(t.name||`take ${t.n}`).replace(/[\\/:*?"<>|]+/g,'').slice(0,60).trim()||`take ${t.n}`} - ${stampOf(t)}`;
-const withUrl=t=>({...t,url:`/saved/${UNIT}/${encodeURIComponent(t.file)}`});
-async function upload(t){
-  try{
-    const meta={id:t.id,n:t.n,name:t.name||'',started:t.started,seconds:t.seconds,peaks:t.peaks,fileBase:fileBaseOf(t)};
-    const r=await fetch(`/api/takes/${UNIT}?meta=${encodeURIComponent(JSON.stringify(meta))}`,{method:'POST',body:t.blob,headers:{'Content-Type':t.blob.type||'audio/webm'}});
-    return r.ok?withUrl(await r.json()):null;
-  }catch(e){return null}
-}
-const takesStore={
-  async list(){
-    if(!LOCAL)return (await idb.list())||[];
-    let list=[];try{list=(await (await fetch(`/api/takes/${UNIT}`)).json()).map(withUrl)}catch(e){}
-    // takes recorded in this browser before local saving existed move into the folder, once
-    for(const t of (await idb.list())||[]){
-      const done=list.some(x=>x.id===t.id)||await upload(t).then(x=>x&&list.push(x));
-      if(done)await idb.del(t.id);else list.push(t);
-    }
-    return list;
-  },
-  async add(t){if(LOCAL){const s=await upload(t);if(s)return s}await idb.put(t);return t}, // if the folder can't be written, keep it in the browser
-  async rename(t){
-    if(!(LOCAL&&t.file)){await idb.put(t);return t}
-    try{const r=await fetch(`/api/takes/${UNIT}/${encodeURIComponent(t.id)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:t.name||'',fileBase:fileBaseOf(t)})});if(r.ok)return withUrl({...t,...await r.json()})}catch(e){}
-    return t;
-  },
-  async remove(t){if(LOCAL&&t.file){try{await fetch(`/api/takes/${UNIT}/${encodeURIComponent(t.id)}`,{method:'DELETE'})}catch(e){}}else await idb.del(t.id)},
-};
-
-let recorder=null,recTimer=0,nextN=1;
-const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-// record AAC (.m4a) when the browser can, so saved takes open anywhere; otherwise convert to .wav
-const recMime=()=>['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';
-const isAac=t=>/mp4/.test(t)&&!/opus/.test(t);
-
-async function decode(blob){return new OfflineAudioContext(1,1,48000).decodeAudioData(await blob.arrayBuffer())}
-function toWav(buf){
-  const n=buf.length,rate=buf.sampleRate,mono=new Float32Array(n);
-  for(let c=0;c<buf.numberOfChannels;c++)buf.getChannelData(c).forEach((v,i)=>{mono[i]+=v/buf.numberOfChannels});
-  const out=new DataView(new ArrayBuffer(44+n*2));
-  const str=(o,t)=>[...t].forEach((ch,i)=>out.setUint8(o+i,ch.charCodeAt(0)));
-  str(0,'RIFF');out.setUint32(4,36+n*2,true);str(8,'WAVE');str(12,'fmt ');
-  out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
-  out.setUint32(24,rate,true);out.setUint32(28,rate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);
-  str(36,'data');out.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++)out.setInt16(44+i*2,Math.max(-1,Math.min(1,mono[i]))*0x7fff,true);
-  return new Blob([out],{type:'audio/wav'});
-}
-function peaksOf(buf,n=400){
-  const d=buf.getChannelData(0),step=Math.max(1,Math.floor(d.length/n)),out=[];
-  for(let i=0;i<n;i++){let m=0;for(let j=i*step;j<Math.min(d.length,(i+1)*step);j++)m=Math.max(m,Math.abs(d[j]));out.push(+m.toFixed(3))}
-  return out;
-}
-
-function startRecording(){
-  if(!nodes||recorder)return;
-  const mimeType=recMime(),chunks=[],started=Date.now();
-  recorder=new MediaRecorder(nodes.recDest.stream,mimeType?{mimeType}:undefined);
-  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  const type=recorder.mimeType||mimeType||'audio/webm';
-  recorder.onstop=()=>finishTake(new Blob(chunks,{type}),started);
-  recorder.start(1000);
-  $('rec').classList.add('on');$('rec').textContent='stop';$('ledRec').classList.add('on');
-  const tick=()=>{$('recTime').textContent=fmt((Date.now()-started)/1000)};
-  tick();recTimer=setInterval(tick,250);
-  report();
-}
-function stopRecording(){
-  if(!recorder)return;
-  clearInterval(recTimer);
-  recorder.stop();recorder=null;
-  $('rec').classList.remove('on');$('rec').textContent='rec';$('ledRec').classList.remove('on');$('recTime').textContent='';
-  report();
-}
-$('rec').addEventListener('click',()=>recorder?stopRecording():startRecording());
-
-async function finishTake(blob,started){
-  if(!blob.size)return;
-  let peaks=[],seconds=(Date.now()-started)/1000;
-  try{
-    const buf=await decode(blob);
-    seconds=buf.duration;peaks=peaksOf(buf);
-    if(!isAac(blob.type))blob=toWav(buf);
-  }catch(e){console.warn('could not read the take',e)}
-  const take={id:started+'-'+Math.random().toString(36).slice(2,7),n:nextN++,started,seconds,peaks,blob};
-  addTake(await takesStore.add(take),true);
-}
-
-const takeAudios=()=>[...document.querySelectorAll('.take')].map(li=>li._audio).filter(Boolean);
-function emptyUi(){$('empty').hidden=!!$('takes').children.length}
-
-function addTake(take,front){
-  let url=take.url||URL.createObjectURL(take.blob);
-  const d=new Date(take.started);
-  const when=`${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  const type=take.type||take.blob?.type||'';
-  const ext=isAac(type)?'m4a':type==='audio/wav'?'wav':'webm';
-  const li=document.createElement('li');li.className='take';
-  const audio=new Audio(url);li._audio=audio;
-  if(prefs.output&&audio.setSinkId)audio.setSinkId(prefs.output).catch(()=>{});
-  li.innerHTML=`<button class="sm" type="button" aria-label="play take ${take.n}">▶</button>
-    <span class="nm"><span class="tn" title="click to rename" tabindex="0" role="textbox" aria-label="take name"></span><small>${when}</small></span>
-    <canvas tabindex="0" aria-label="take ${take.n}: click to jump"></canvas>
-    <span class="len">${fmt(take.seconds)}</span>
-    <a class="btn sm" href="${url}">save</a>
-    <button class="sm" type="button" aria-label="delete take ${take.n}">×</button>`;
-  const [play,nmEl,cv,,dl,del]=li.children;
-  const tn=nmEl.querySelector('.tn');
-  const fileName=()=>`${take.name?'':'mic channel '}${fileBaseOf(take)}.${ext}`;
-  tn.textContent=take.name||`take ${take.n}`;dl.download=fileName();
-  tn.addEventListener('click',()=>{if(tn.isContentEditable)return;tn.contentEditable='plaintext-only';tn.focus();getSelection().selectAllChildren(tn)});
-  tn.addEventListener('keydown',e=>{
-    if(!tn.isContentEditable){if(e.key==='Enter'){e.preventDefault();tn.click()}return}
-    e.stopPropagation();
-    if(e.key==='Enter'){e.preventDefault();commit()}
-    if(e.key==='Escape'){tn.textContent=take.name||`take ${take.n}`;commit()}
-  });
-  tn.addEventListener('blur',()=>commit());
-  async function commit(){
-    if(!tn.isContentEditable)return;
-    tn.contentEditable='false';
-    const v=tn.textContent.replace(/\s+/g,' ').trim().slice(0,60);
-    const was=take.name||'';
-    take.name=v&&v!==`take ${take.n}`?v:'';tn.textContent=take.name||`take ${take.n}`;dl.download=fileName();
-    tn.blur();
-    if(take.name===was)return;
-    const s=await takesStore.rename(take);
-    if(s.url&&s.url!==url){ // the file on disk was renamed too
-      take.file=s.file;url=s.url;dl.href=url;
-      const swap=()=>{const t=audio.currentTime;audio.src=url;audio.currentTime=t};
-      audio.paused?swap():audio.addEventListener('pause',swap,{once:true});
-    }
-  }
-  const draw=()=>{
-    const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
-    if(!r.width)return;
-    cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
-    const g=cv.getContext('2d'),W=cv.width,H=cv.height,p=take.peaks.length?take.peaks:[0];
-    const prog=audio.duration&&isFinite(audio.duration)?audio.currentTime/audio.duration:(audio.currentTime/(take.seconds||1));
-    const bw=W/p.length,max=Math.max(.05,...p);
-    for(let i=0;i<p.length;i++){
-      const h=Math.max(dpr,(p[i]/max)*(H-4*dpr));
-      g.fillStyle=i/p.length<prog?'#ff8fd8':'#5a4662';
-      g.fillRect(i*bw,(H-h)/2,Math.max(dpr,bw-dpr*.5),h);
-    }
-    if(!audio.paused||prog>0){g.fillStyle='#fff';g.fillRect(Math.min(W-dpr,prog*W),0,dpr,H)}
-  };
-  li._draw=draw;
-  let anim=0;
-  const loop=()=>{draw();if(!audio.paused)anim=requestAnimationFrame(loop)};
-  const show=()=>{play.textContent=audio.paused?'▶':'■';li.classList.toggle('playing',!audio.paused);cancelAnimationFrame(anim);loop()};
-  const stopOthers=()=>document.querySelectorAll('.take').forEach(t=>t!==li&&t._audio&&!t._audio.paused&&t._audio.pause());
-  play.addEventListener('click',()=>{
-    if(audio.paused){stopOthers();if(audio.ended)audio.currentTime=0;audio.play()}
-    else{audio.pause();audio.currentTime=0;draw()}
-  });
-  cv.addEventListener('click',e=>{
-    const r=cv.getBoundingClientRect(),fr=(e.clientX-r.left)/r.width;
-    const dur=isFinite(audio.duration)&&audio.duration?audio.duration:take.seconds;
-    audio.currentTime=fr*dur;stopOthers();audio.play();
-  });
-  cv.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();play.click()}});
-  audio.addEventListener('play',show);audio.addEventListener('pause',show);audio.addEventListener('ended',()=>{show();audio.currentTime=0;draw()});
-  // delete takes two clicks, so a stray tap mid-song can't lose a take
-  let armed=0;
-  del.addEventListener('click',async()=>{
-    if(!armed){del.textContent='delete?';del.classList.add('on');armed=setTimeout(()=>{armed=0;del.textContent='×';del.classList.remove('on')},3000);return}
-    clearTimeout(armed);
-    audio.pause();if(url.startsWith('blob:'))URL.revokeObjectURL(url);li.remove();emptyUi();
-    await takesStore.remove(take);
-  });
-  front?$('takes').prepend(li):$('takes').append(li);
-  emptyUi();
-  requestAnimationFrame(draw);
-}
-new ResizeObserver(()=>document.querySelectorAll('.take').forEach(li=>li._draw&&li._draw())).observe($('takes'));
-
-(async()=>{
-  const all=await takesStore.list();
-  all.sort((a,b)=>b.started-a.started).forEach(t=>addTake(t,false));
-  nextN=1+Math.max(0,...all.map(t=>t.n||0));
-  if(LOCAL)$('where').hidden=false;
-  emptyUi();
-})();
-
 // ---------- keys ----------
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
   if(e.target.closest?.('input,select,textarea')||e.target.isContentEditable)return;
   const k=e.key.toLowerCase();
   if(k==='m'&&nodes){setMute(!muted);e.preventDefault()}
-  else if(k==='r'&&nodes&&!$('rec').disabled){$('rec').click();e.preventDefault()}
 });
 })();
 </script>
