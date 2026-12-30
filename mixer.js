@@ -74,7 +74,7 @@ async function renderInputs(){
       <span class="cn" title="${cleanLabel(d.label)}">${cleanLabel(d.label)}</span>
       <span class="seg" role="group" aria-label="what this mic is for">${[['voice','voice'],['instrument','instr'],['off','off']].map(([r,t])=>`<button data-role="${r}" class="${r===role?'on':''}" aria-pressed="${r===role}">${t}</button>`).join('')}</span>
       <div class="lv"><input type="range" min="0" max="200" step="1" value="${g}" aria-label="${cleanLabel(d.label)} level"><span class="val">${g}%</span></div>
-      ${meterHtml}</div>`}).join('');
+      ${role==='off'?'':meterHtml}</div>`}).join('');
   // nothing picked for a job means auto: a USB mic if one's plugged in, otherwise the computer's own
   const v=R.micFor('voice'),i=Object.keys(cfg.roles).find(k=>cfg.roles[k].role==='instrument');
   $('mxinNote').innerHTML=`each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: instruments, key finder.`+
@@ -95,11 +95,13 @@ $('mxvirt').onclick=()=>{showVirtual=!showVirtual;renderInputs()};
 $('mxallow').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){}renderInputs();renderOutputs()};
 navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(open){renderInputs();renderOutputs()}});
 
-// while the drawer is open, every mic gets a meter, so you can tell which is which: tap it, see it move
+// while the drawer is open, every mic in use gets a meter, so you can tell which is which: tap it, see it move.
+// a mic set to off isn't opened at all
 async function startInputMeters(){
   stopInputMeters();
   mctx=new AudioContext();
-  for(const d of mics){
+  const roles=R.config().roles;
+  for(const d of mics.filter(d=>roles[d.deviceId])){
     try{
       const s=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:d.deviceId},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       if(!mctx){s.getTracks().forEach(t=>t.stop());return}
