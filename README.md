@@ -1,4 +1,4 @@
-# music rack 🎛️
+# maren's music rack 🎛️
 
 Browser music tools in one rack. Pick a unit on the left and goof off with it. Everything runs in your browser and nothing is uploaded.
 
