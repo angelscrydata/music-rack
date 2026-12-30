@@ -114,12 +114,12 @@ select:hover{background-color:#241029}
 .strip .val{font-size:20px;white-space:nowrap;color:#ffe3f6;text-shadow:0 0 6px #ff3fb877;min-height:20px}
 .strip .sm,.strip .slot{min-height:28px;font-size:18px;padding:0 6px;white-space:nowrap}
 
-.how{position:relative}
+.how{position:static}   /* the tips open across the whole panel, so they never run off its edge */
 .how summary{list-style:none;cursor:pointer;font:20px/1 VT323,monospace;color:#ff9ee0;padding:6px 10px;background:#1a0b1f;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f}
 .how summary::-webkit-details-marker{display:none}
 .how summary:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .how[open] summary{border-color:#000 #3a1d3f #3a1d3f #000}
-.tips{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(460px,86vw);display:grid;gap:8px;padding:14px 16px;background:#161118;border:1px solid #3a303f;box-shadow:0 16px 40px #000c}
+.tips{position:absolute;left:12px;right:12px;margin-top:6px;z-index:5;display:grid;gap:8px;padding:14px 16px;background:#161118;border:1px solid #3a303f;box-shadow:0 16px 40px #000c}
 .tips p{margin:0}.tips b{color:#a898b0;font-weight:600;margin-right:6px}
 kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a3a52;background:#1a0b1f}
 .tx{padding:2px 0 0;text-align:center}
