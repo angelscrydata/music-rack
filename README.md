@@ -20,7 +20,7 @@ Each unit remembers its own settings. Switching units closes the one you were on
 - **units**: one strip per unit making sound, with a level, a mute and a meter.
 - **record**: records everything you hear from the rack, and keeps the takes (rename, play, save, delete).
 
-The mic channel can stay on while you use the other units, so you can practise in pitch map or play the vocoder hearing yourself with your reverb and effects. While it or the vocoder is on, a **mute mics** button sits in the header at the top and mutes both at once, from any unit. And the vocoder sends only the chord, since your voice is already coming out of the mic channel. Each unit still plays straight to the speakers, so the mixer adds no delay to your live voice. `rack-mic.js` and `mixer.js` handle this; opened on their own, outside the rack, the units keep their own mic menus.
+The mic channel can stay on while you use the other units, so you can practise in pitch map or play the vocoder hearing yourself with your reverb and effects. While it or the vocoder is on, a **mute mics** button sits in the header at the top and mutes both at once, from any unit. With the mic channel on, the vocoder sends only the chord, since your voice is already coming out of the mic channel. Each unit still plays straight to the speakers, so the mixer adds no delay to your live voice. `rack-mic.js` and `mixer.js` handle this; opened on their own, outside the rack, the units keep their own mic menus.
 
 On a laptop or desktop the units sit down the left side, and on small windows they shrink to just their names. On a phone they become a row across the top.
 
