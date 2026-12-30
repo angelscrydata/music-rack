@@ -208,6 +208,7 @@ const LEVELS={easy:60,medium:80,hard:100};   // starting tempo for each level
 let prefs={drill:Object.keys(DRILLS)[0],level:'easy',bpm:60,beat:'click',countIn:true,hear:true,listen:false,endless:true};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS_KEY)||'{}'))}catch(e){}
 if(!DRILLS[prefs.drill])prefs.drill=Object.keys(DRILLS)[0];
+if(prefs.hear&&prefs.listen)prefs.listen=false;   // from before they took turns
 const save=()=>{try{localStorage.setItem(PREFS_KEY,JSON.stringify(prefs))}catch(e){}};
 
 let bars=[],gen=null;          // bars[i] = {events}, made on demand
@@ -277,7 +278,7 @@ function schedule(){
     const bar=barAt(schedBar);if(!bar)break;
     if(schedEv>=bar.events.length){schedBar++;schedEv=0;continue}
     const e=bar.events[schedEv],B=schedBar*4+e.t;if(timeOf(B)>=horizon)break;
-    if(prefs.hear&&!prefs.listen&&timeOf(B)>ctx.currentTime-.02)playEvent(e,Math.max(timeOf(B),ctx.currentTime));
+    if(prefs.hear&&timeOf(B)>ctx.currentTime-.02)playEvent(e,Math.max(timeOf(B),ctx.currentTime));
     schedEv++;
   }
 }
@@ -316,7 +317,7 @@ async function startListening(){
     audio();const src=R?R.micIn(ctx,stream):ctx.createMediaStreamSource(stream);
     an=ctx.createAnalyser();an.fftSize=4096;src.connect(an);buf=new Float32Array(an.fftSize);mic=stream;
     const label=(stream.getAudioTracks()[0]?.label||'mic').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'');
-    say(`listening on ${label}${prefs.countIn?' after the count in':''}. hear it is quiet while listening.`);
+    say(`listening on ${label}${prefs.countIn?' after the count in':''}.`);
   }catch(e){prefs.listen=false;save();ui();say("couldn't open the mic. allow it in the browser, then try listen again.")}
 }
 function stopListening(){if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;an=null}heard=[]}
@@ -378,8 +379,7 @@ function draw(){
   const firstB=Math.floor(nb-playX/ppb)-1,lastB=Math.ceil(nb+(W-playX)/ppb)+1;
   for(let b=firstB;b<=lastB;b++){
     const x=xOf(b);if(b<0)continue;
-    g.fillStyle=b%4===0?'#5a3d5f':'#2a1d2e';g.fillRect(Math.round(x),top-8,b%4===0?2:1,bot-top+16);
-    if(b%4===0){g.fillStyle='#6a5a72';g.font='16px VT323, monospace';g.textAlign='left';g.fillText(String(b/4+1),x+4,top-12)}
+    g.fillStyle=b%4===0?'#4a3450':'#251a29';g.fillRect(Math.round(x),top,1,bot-top);   // bar lines a touch brighter than beats, string to string
   }
   // strings
   for(let s=0;s<NS;s++){g.fillStyle=s<(INST==='bass'?2:3)?'#5f4a66':'#4a3a52';g.fillRect(0,Math.round(y(s)),W,s<2?2:1)}
@@ -436,8 +436,10 @@ $('drills').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.dr
 $('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.level=b.dataset.l;setTempo(LEVELS[prefs.level]);save();restart()};
 $('beat').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.beat=b.dataset.b;save();ui()};
 $('tempo').oninput=e=>setTempo(+e.target.value);
-for(const k of ['countIn','hear','endless'])$(k).onclick=()=>{prefs[k]=!prefs[k];save();ui();if(k==='endless')restart()};
-$('listen').onclick=async()=>{prefs.listen=!prefs.listen;save();ui();if(prefs.listen){if(playing)await startListening();else say('listen is on: press start, and it checks each note as you play.')}else{stopListening();say('listen is off.')}};
+for(const k of ['countIn','endless'])$(k).onclick=()=>{prefs[k]=!prefs[k];save();ui();if(k==='endless')restart()};
+// hear it and listen take turns: the mic would hear the notes being played and count them as yours
+$('hear').onclick=()=>{prefs.hear=!prefs.hear;if(prefs.hear&&prefs.listen){prefs.listen=false;stopListening();say('hear it is on, so listen is off: the mic would hear the notes too.')}save();ui()};
+$('listen').onclick=async()=>{prefs.listen=!prefs.listen;if(prefs.listen&&prefs.hear){prefs.hear=false}save();ui();if(prefs.listen){if(playing)await startListening();else say('listen is on (hear it is off, so the mic only hears you). press start.')}else{stopListening();say('listen is off.')}};
 $('go').onclick=()=>{if(playing)stop();else{hits=misses=0;start().then(loop)}};
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.code==='Space'){e.preventDefault();$('go').click()}});
 // leaving the unit stops it, so nothing keeps clicking in the background
