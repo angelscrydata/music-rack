@@ -590,6 +590,7 @@ function nextRound(){
 }
 function matchTick(now,dt,m){
   const c=mt&&mt.cur;if(!c||c.found!=null||now<c.listenAt)return;
+  if(drone&&!isNaN(m)&&Math.abs(nearOct(c.m,drone.m)-c.m)<.5){c.lock=0;if(!c.droneMsg){c.droneMsg=1;status('the drone is playing the answer. turn it off to find it by ear.')}return}   // a drone on the answer would find it for you
   if(!isNaN(m)&&Math.abs(m-nearOct(m,c.m))*100<=25){c.lock+=dt;c.dev+=(m-nearOct(m,c.m))*100;c.devN++}else{c.lock=0;c.dev=0;c.devN=0}
   if(c.lock>=.6){c.found=true;c.secs=Math.max(0,now-.6-c.listenAt);c.cents=c.dev/c.devN}
   if(c.found!=null){c.t1=now;renderMatch();mt.timer=setTimeout(nextRound,1200)}
@@ -650,22 +651,23 @@ new ResizeObserver(()=>{dpr=window.devicePixelRatio||1;const r=cv.getBoundingCli
 const LBL=52,PPS=105;
 // panning: drag the roll to look back in time or up and down the keyboard.
 // viewT is the moment shown at the playhead line (null = follow now); while panned the view stops following your voice.
-let viewT=null,panned=false,lastTn=0,lastLh=20,lastTop=70,hoverK=null,flashK=null,flashT=0;
+let deafUntil=0,viewT=null,panned=false,lastTn=0,lastLh=20,lastTop=70,hoverK=null,flashK=null,flashT=0;
 // the note names down the left are keys: click one to hear it, double-click to drone it
 const keyAt=e=>e.offsetX<LBL?Math.round(lastTop-e.offsetY/lastLh):null;
 function unpan(){viewT=null;panned=false;$('now').hidden=true}
-{let d=null;
- cv.addEventListener('pointerdown',e=>{if(e.button)return;
-   const k=keyAt(e);if(k!=null){if(!drone)pluck(k,ac().currentTime+.01,1,.18);flashK=k;flashT=performance.now()/1000;return}
+{let d=null,backT=0;
+ cv.addEventListener('pointerdown',e=>{if(e.button)return;clearTimeout(backT);
+   const k=keyAt(e);if(k!=null){if(!drone){pluck(k,ac().currentTime+.01,1,.18);if(mt||ex&&!ex.over)deafUntil=performance.now()/1000+1.15}flashK=k;flashT=performance.now()/1000;return}   // in a game the mic would hear that note and count it, so it stops listening while it plays
    cv.setPointerCapture(e.pointerId);cv.classList.add('drag');
    d={x:e.clientX,y:e.clientY,t:viewT??lastTn,vc}});
  cv.addEventListener('pointermove',e=>{if(!d){hoverK=keyAt(e);cv.classList.toggle('key',hoverK!=null);return}const dx=e.clientX-d.x,dy=e.clientY-d.y;
-   if(!panned&&Math.hypot(dx,dy)<4)return;
+   if(!panned&&Math.hypot(dx,dy)<10)return;
    panned=true;$('now').hidden=false;
    const t0=(player?take.frames:hist)[0]?.t??lastTn;
    viewT=Math.min(lastTn,Math.max(Math.min(t0,lastTn),d.t-dx/PPS));
    vc=Math.min(100,Math.max(28,d.vc+dy/lastLh))});
- const up=()=>{d=null;cv.classList.remove('drag')};
+ // letting go springs back to now: straight away in a game, after a few seconds otherwise, so the roll never stays stuck in the past
+ const up=()=>{d=null;cv.classList.remove('drag');if(panned&&live&&!player){if(mt||ex&&!ex.over)unpan();else backT=setTimeout(unpan,4000)}};
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('pointerleave',()=>{hoverK=null;cv.classList.remove('key')});
  cv.addEventListener('dblclick',e=>{const k=keyAt(e);if(k==null)return unpan();
@@ -767,7 +769,7 @@ function listenTick(){
     let m=NaN;if(r.f&&r.clar>.8&&r.f>60&&r.f<1250)m=69+12*Math.log2(r.f/set.a4);
     raw.push(m);if(raw.length>3)raw.shift();
     // in match, while the target plays the mic mostly hears the speaker: drop it so neither the tuner nor the roll gives the answer away
-    const hearing=mt&&mt.cur&&mt.cur.found==null&&now<mt.cur.listenAt&&!set.mshow;
+    const hearing=mt&&mt.cur&&mt.cur.found==null&&now<mt.cur.listenAt&&!set.mshow||now<deafUntil;
     const v=raw.filter(z=>!isNaN(z)).sort((a,b)=>a-b),sm=isNaN(m)||hearing?NaN:v[v.length>>1];
     hist.push({t:now,m:sm});if(hist.length>4000)hist.splice(0,1000);
     if(rec)rec.frames.push({t:now-rec.t0,m:sm});

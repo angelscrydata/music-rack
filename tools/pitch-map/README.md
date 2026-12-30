@@ -14,8 +14,8 @@ Colours: **white** = dead on (within 10¢), **pink** = close (within 25¢), **vi
 
 ## The roll
 
-- **Click a note name** down the left edge to hear it. **Double-click** one to drone it: a steady tone you can sing against, shown as a dashed line. A box at the top of the roll shows the drone, with **+5th** to add the fifth and **✕** to stop. While it drones, the tuner names the interval you're singing (major 3rd, 5th, octave…) and says when it's in tune.
-- **Drag** the roll to look back in time or up and down. **back to now** (or double-clicking the roll) jumps back.
+- **Click a note name** down the left edge to hear it. **Double-click** one to drone it: a steady tone you can sing against, shown as a dashed line. A box at the top of the roll shows the drone, with **+5th** to add the fifth and **✕** to stop. While it drones, the tuner names the interval you're singing (major 3rd, 5th, octave…) and says when it's in tune. In match and exercises, clicking a note doesn't count as you finding it: the mic stops listening while it plays. A drone on the answer doesn't count either.
+- **Drag** the roll to look back in time or up and down. **back to now** (or double-clicking the roll) jumps back. Let go and it goes back to now by itself after a few seconds, or straight away in a game.
 
 ## Practice
 
