@@ -60,8 +60,8 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .stage{position:relative;border:1px solid #2e2632;background:var(--bg);box-shadow:inset 0 2px 12px #000}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
 .stage iframe[hidden]{display:none}
-/* a unit still running in the background (the mic channel while you look at something else) */
-.unit.live:not(.on)::before{background:var(--sun);box-shadow:0 0 6px var(--hot);animation:live 1.6s ease-in-out infinite}
+/* a unit whose mic is live blinks, whether you're on it or it's running in the background */
+.unit.live::before{background:var(--sun);box-shadow:0 0 6px var(--hot);animation:live 1.6s ease-in-out infinite}
 .unit.rec::before{background:#ff3fb8!important;box-shadow:0 0 8px #ff3fb8!important;animation:live .8s steps(2) infinite!important}
 @keyframes live{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.unit.live::before,.unit.rec::before{animation:none!important}}
@@ -146,6 +146,14 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .take .nm small{display:block;font-size:15px;color:#7f6f87}
 .take canvas{grid-column:1/-1;width:100%;height:30px;display:block;cursor:pointer;background:#120716}
 .take .len{font:18px/1 VT323,monospace;color:#c3a0d2}
+/* under each take: a coarse level per track, and the two ways to save it */
+.take .trk{grid-column:1/-1;display:grid;gap:3px;padding-top:2px}
+.take .tl{display:grid;grid-template-columns:86px minmax(0,1fr) 40px;align-items:center;gap:6px;font-size:13px;color:#a898b0}
+.take .tl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.take .tl b{font:16px/1 VT323,monospace;color:#ffe3f6;font-weight:400;text-align:right}
+.take .tl input[type=range]{height:18px}
+.take .tx2{display:flex;gap:4px;justify-content:flex-end;padding-top:2px}
+.take .tx2 button{min-height:26px;font-size:17px}
 .mx button.linkish{all:unset;cursor:pointer;align-self:flex-start;font-size:13px;color:#8d7f96;text-decoration:underline;text-decoration-color:#8d7f9655;text-underline-offset:3px}
 .mx button.linkish:hover{color:var(--sun)}.mx button.linkish:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .mx .empty{padding:12px 0;text-align:center;color:#6a5a72;border:1px dashed #ffffff14;margin:0;font-size:14px}

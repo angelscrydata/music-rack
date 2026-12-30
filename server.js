@@ -92,31 +92,43 @@ async function api(req, res, parts) {
     const takes = readJson(indexFile, []);
     if (req.method === 'GET' && !id) return send(res, 200, takes.filter(t => fs.existsSync(path.join(dir, t.file))));
     if (req.method === 'POST' && !id) { // body: the audio; ?meta= the take's details
+      // a take can have one track per unit: each is posted on its own with meta.track = {unit, name, peaks},
+      // and lands next to the others as "<take> - <unit>.<ext>"
       const meta = JSON.parse(new URL(req.url, 'http://x').searchParams.get('meta') || '{}');
       const type = (req.headers['content-type'] || '').split(';')[0];
       const ext = AUDIO[type] || '.webm';
       const data = await readBody(req);
       fs.mkdirSync(dir, { recursive: true });
-      const file = freeName(dir, safeName(meta.fileBase || `take ${meta.n || ''}`), ext);
+      const base = safeName(meta.fileBase || `take ${meta.n || ''}`);
+      const tid = String(meta.id || Date.now()), had = takes.find(t => t.id === tid);
+      const tr = meta.track && { unit: safeName(String(meta.track.unit || 'track')), name: String(meta.track.name || meta.track.unit || 'track').slice(0, 40), peaks: meta.track.peaks || [], type: req.headers['content-type'] || type };
+      const file = freeName(dir, tr ? `${base} - ${safeName(tr.name)}` : base, ext);
       fs.writeFileSync(path.join(dir, file), data);
-      const take = { id: String(meta.id || Date.now()), n: meta.n, name: meta.name || '', started: meta.started, seconds: meta.seconds, peaks: meta.peaks || [], type: req.headers['content-type'] || type, file };
+      const take = { ...(had || {}), id: tid, n: meta.n, name: meta.name || '', started: meta.started, seconds: meta.seconds, peaks: meta.peaks || [], levels: meta.levels || had?.levels || {} };
+      if (tr) { tr.file = file; take.tracks = [...(had?.tracks || []).filter(x => x.unit !== tr.unit), tr]; take.file = take.tracks[0].file; take.type = take.tracks[0].type; }
+      else { take.file = file; take.type = req.headers['content-type'] || type; }
       writeJson(indexFile, [take, ...takes.filter(t => t.id !== take.id)]);
       return send(res, 200, take);
     }
     const i = takes.findIndex(t => t.id === id);
     if (i < 0) return send(res, 404, { error: 'no such take' });
-    if (req.method === 'PATCH') { // rename: the file on disk follows the name
-      const { name = '', fileBase } = JSON.parse((await readBody(req, 65536)).toString() || '{}');
-      const t = takes[i], ext = path.extname(t.file);
-      if (fileBase) {
-        const file = freeName(dir, safeName(fileBase), ext, t.file);
-        if (file !== t.file) { fs.renameSync(path.join(dir, t.file), path.join(dir, file)); t.file = file; }
+    if (req.method === 'PATCH') { // rename (the files on disk follow the name), or set the take's track levels
+      const body = JSON.parse((await readBody(req, 65536)).toString() || '{}');
+      const t = takes[i];
+      if (body.levels && typeof body.levels === 'object') t.levels = body.levels;
+      if ('name' in body) {
+        const move = (old, base) => { const f = freeName(dir, safeName(base), path.extname(old), old); if (f !== old) fs.renameSync(path.join(dir, old), path.join(dir, f)); return f; };
+        if (body.fileBase) {
+          if (t.tracks?.length) { for (const tr of t.tracks) tr.file = move(tr.file, `${body.fileBase} - ${tr.name}`); t.file = t.tracks[0].file; }
+          else t.file = move(t.file, body.fileBase);
+        }
+        t.name = String(body.name).slice(0, 80);
       }
-      t.name = String(name).slice(0, 80);
       writeJson(indexFile, takes);
       return send(res, 200, t);
     }
     if (req.method === 'DELETE') {
+      for (const tr of takes[i].tracks || []) fs.rmSync(path.join(dir, tr.file), { force: true });
       fs.rmSync(path.join(dir, takes[i].file), { force: true });
       takes.splice(i, 1);
       writeJson(indexFile, takes);

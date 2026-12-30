@@ -30,4 +30,4 @@ If your vocals come out of the speakers, this mic hears them too. Headphones, or
 
 ## Inside music rack
 
-It keeps running when you switch units, and its light in the list blinks while it's on. **mute mics** in the rack's header mutes it along with the mic channel and vocoder, its fader in the mixer sets how loud it is, and the mixer's recorder records it.
+It keeps running when you switch units, and its light in the list blinks while it's on. **mute mics** in the rack's header mutes it along with the mic channel and vocoder, its fader in the mixer sets how loud it is, and the mixer's recorder gives it its own track in each take.
