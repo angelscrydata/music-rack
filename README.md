@@ -13,10 +13,10 @@ Browser music tools in one rack. Pick a unit on the left and goof off with it. E
 
 Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. The exception is the mic channel: it keeps running, so your mic doesn't cut out mid-song, and its light blinks in the list while it's live. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
 
-**The mixer** (the button at the top right) is where mics, speakers, levels and recording live, for every unit at once:
+**The mixer** (the button at the top right) is where mics, speakers, levels and recording live, for every unit at once. It opens as a column on the right and the unit moves over to make room, so you can keep playing while it's open:
 
 - **speakers**: one choice for everything.
-- **inputs**: one strip per mic plugged in. Give each one a job: **voice** (mic channel, pitch map, vocoder) or **instr** (key finder and the instrument units), or **off**. A handheld mic on voice and the laptop's mic by the amp on instrument is the idea. Each mic has a level and a meter, so you can tap a mic and see which one it is. With no mic picked for a job, units use a USB mic if one's plugged in.
+- **inputs**: one strip per mic plugged in. Give each one a job: **voice** (mic channel, pitch map, vocoder) or **instr** (key finder and the instrument units), or **off**. A handheld mic on voice and the laptop's mic by the amp on instrument is the idea. Each mic has a level and a meter, so you can tap a mic and see which one it is. With no mic picked for a job, units use a USB mic if one's plugged in. Pretend mics that apps like Zoom add are hidden unless you ask for them.
 - **units**: one strip per unit making sound, with a level, a mute and a meter.
 - **record**: records everything you hear from the rack, and keeps the takes (rename, play, save, delete).
 

@@ -13,13 +13,33 @@ const nameOf=u=>document.querySelector(`.unit[data-id="${u}"]`)?.getAttribute('a
 const cleanLabel=l=>(l||'').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'').replace(/[<>&]/g,'');
 let open=false;
 
+// Meters move like the mic channel's: 24 blocks that rise fast, glide down slowly (20 dB a second), a peak
+// block that holds before it falls, and the screen only changes when a block actually moves. No strobing.
+const CELLS=24,FLOOR=-48,toDb=p=>p>0?Math.max(-90,20*Math.log10(p)):-90,frac=d=>Math.max(0,Math.min(1,(d-FLOOR)/-FLOOR));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const meterHtml=`<div class="mtr" aria-hidden="true">${'<i></i>'.repeat(CELLS)}</div>`;
+function ballistics(s,inst,now,dt){
+  const fall=reduce.matches?10:20;
+  s.bar=inst>s.bar?s.bar+(inst-s.bar)*Math.min(1,dt/.05):Math.max(inst,s.bar-fall*dt);
+  if(inst>=s.pk){s.pk=inst;s.pkT=now}else if(now-s.pkT>1500)s.pk=Math.max(s.bar,s.pk-12*dt);
+}
+function drawMeter(el,s){
+  if(!el)return;
+  const k=Math.round(frac(s.bar)*CELLS),h=Math.min(CELLS,Math.round(frac(s.pk)*CELLS)),key=k+'/'+h;
+  if(el._key===key)return;el._key=key;
+  [...el.children].forEach((c,i)=>{c.className=i<k?'l':(i===h-1&&h>k?'pk':'')});
+}
+const newMeter=()=>({bar:-90,pk:-90,pkT:0,inst:-90});
+
 function setOpen(v){
   open=v;drawer.hidden=!v;btn.classList.toggle('on',v);btn.setAttribute('aria-expanded',v);
+  document.querySelector('.rack').classList.toggle('mixing',v);
+  try{localStorage.setItem('music-rack-mixer-open',v?'1':'')}catch(e){}
   if(v){renderOutputs();renderInputs();R.ask();renderUnits()}else stopInputMeters();
 }
 btn.onclick=()=>setOpen(!open);
 $('mxclose').onclick=()=>setOpen(false);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&open)setOpen(false)});
+// it stays open or closed the way you left it
 
 /* ---------- speakers ---------- */
 async function renderOutputs(){
@@ -32,20 +52,27 @@ async function renderOutputs(){
 $('mxout').onchange=e=>R.update(c=>{c.output=e.target.value});
 
 /* ---------- inputs ---------- */
-let meters=[],mctx=null,raf=0,mics=[];
+let meters=[],mctx=null,raf=0,mics=[],showVirtual=false;
+// apps like Zoom, Teams and BlackHole add pretend mics that carry other apps' sound, not a real mic. They're hidden
+// unless you ask for them (or one already has a job)
+const VIRTUAL=/virtual|zoomaudio|zoom audio|teams|blackhole|soundflower|loopback|krisp|aggregate|multi-output|obs |vb-audio|voicemeeter|camo/i;
 async function renderInputs(){
   try{mics=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications')}catch(e){mics=[]}
   const named=mics.some(d=>d.label);
   $('mxallow').hidden=named;
   const cfg=R.config(),box=$('mxins');
-  if(!named){box.innerHTML='';return}
+  if(!named){box.innerHTML='';$('mxvirt').hidden=true;return}
+  const virt=mics.filter(d=>VIRTUAL.test(d.label)&&!cfg.roles[d.deviceId]);
+  $('mxvirt').hidden=!virt.length;
+  $('mxvirt').textContent=showVirtual?'hide app mics':`show ${virt.length} app mic${virt.length>1?'s':''} (zoom and the like)`;
+  if(!showVirtual)mics=mics.filter(d=>!virt.includes(d));
   box.innerHTML=mics.map(d=>{
     const role=cfg.roles[d.deviceId]?.role||'off',g=Math.round((cfg.inGain[d.deviceId]??1)*100);
     return `<div class="ch${role==='off'?' off':''}" data-id="${d.deviceId}">
       <span class="cn" title="${cleanLabel(d.label)}">${cleanLabel(d.label)}</span>
       <span class="seg" role="group" aria-label="what this mic is for">${[['voice','voice'],['instrument','instr'],['off','off']].map(([r,t])=>`<button data-role="${r}" class="${r===role?'on':''}" aria-pressed="${r===role}">${t}</button>`).join('')}</span>
       <div class="lv"><input type="range" min="0" max="200" step="1" value="${g}" aria-label="${cleanLabel(d.label)} level"><span class="val">${g}%</span></div>
-      <div class="mtr" aria-hidden="true"><i></i></div></div>`}).join('');
+      ${meterHtml}</div>`}).join('');
   // nothing picked for a job means auto: a USB mic if one's plugged in, otherwise the computer's own
   const v=R.micFor('voice'),i=Object.keys(cfg.roles).find(k=>cfg.roles[k].role==='instrument');
   $('mxinNote').innerHTML=`each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: key finder and the instrument units.`+
@@ -62,6 +89,7 @@ $('mxins').addEventListener('input',e=>{
   if(e.target.type!=='range')return;const ch=e.target.closest('.ch'),v=+e.target.value;
   ch.querySelector('.val').textContent=v+'%';R.update(c=>{c.inGain[ch.dataset.id]=v/100});
 });
+$('mxvirt').onclick=()=>{showVirtual=!showVirtual;renderInputs()};
 $('mxallow').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){}renderInputs();renderOutputs()};
 navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(open){renderInputs();renderOutputs()}});
 
@@ -74,16 +102,16 @@ async function startInputMeters(){
       const s=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:d.deviceId},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       if(!mctx){s.getTracks().forEach(t=>t.stop());return}
       const an=mctx.createAnalyser();an.fftSize=512;mctx.createMediaStreamSource(s).connect(an);
-      meters.push({id:d.deviceId,s,an,buf:new Float32Array(512),lv:0});
+      meters.push({id:d.deviceId,s,an,buf:new Float32Array(512),m:newMeter()});
     }catch(e){}
   }
-  const tick=()=>{
+  let last=performance.now();
+  const tick=now=>{
+    const dt=Math.min(.1,(now-last)/1000);last=now;
     for(const m of meters){
       m.an.getFloatTimeDomainData(m.buf);let pk=0;for(const v of m.buf)pk=Math.max(pk,Math.abs(v));
-      const g=R.config().inGain[m.id]??1;pk*=g;
-      m.lv=pk>m.lv?pk:m.lv*.9;
-      const el=document.querySelector(`.ch[data-id="${CSS.escape(m.id)}"] .mtr i`);
-      if(el)el.style.width=Math.min(100,Math.max(0,(20*Math.log10(m.lv+1e-6)+48)/48*100))+'%';
+      ballistics(m.m,toDb(pk*(R.config().inGain[m.id]??1)),now,dt);
+      drawMeter(document.querySelector(`#mxins .ch[data-id="${CSS.escape(m.id)}"] .mtr`),m.m);
     }
     raf=requestAnimationFrame(tick);
   };
@@ -92,10 +120,13 @@ async function startInputMeters(){
 function stopInputMeters(){cancelAnimationFrame(raf);meters.forEach(m=>m.s.getTracks().forEach(t=>t.stop()));meters=[];if(mctx){mctx.close();mctx=null}}
 
 /* ---------- units ---------- */
-const live=new Map();   // unit -> {lv}
-R.onUnit(m=>{if(m.live)live.set(m.unit,live.get(m.unit)||{lv:0});else live.delete(m.unit);renderUnits();if(recorder)hook()});
-R.onMeter(m=>{const u=live.get(m.unit);if(!u){live.set(m.unit,{lv:m.peak});renderUnits();return}u.lv=Math.max(m.peak,u.lv*.6);
-  const el=document.querySelector(`#mxunits .ch[data-unit="${m.unit}"] .mtr i`);if(el)el.style.width=Math.min(100,Math.max(0,(20*Math.log10(u.lv+1e-6)+48)/48*100))+'%'});
+const live=new Map();   // unit -> meter state
+R.onUnit(m=>{if(m.live){if(!live.has(m.unit))live.set(m.unit,newMeter())}else live.delete(m.unit);renderUnits();if(recorder)hook()});
+R.onMeter(m=>{if(!live.has(m.unit)){live.set(m.unit,newMeter());renderUnits()}live.get(m.unit).inst=toDb(m.peak)});
+// units send their peak ten times a second; the meters glide between those
+{let last=performance.now();const tick=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(open)for(const [u,s] of live){ballistics(s,s.inst,now,dt);drawMeter(document.querySelector(`#mxunits .ch[data-unit="${u}"] .mtr`),s)}
+  requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 function renderUnits(){
   if(!open)return;
   const cfg=R.config(),box=$('mxunits'),units=[...live.keys()];
@@ -104,7 +135,7 @@ function renderUnits(){
   if(have===units.join())return;   // only rebuild when the list changes, so a fader being dragged isn't replaced
   box.innerHTML=units.map(u=>{const s=cfg.units[u]||{},g=Math.round((s.gain??1)*100);
     return `<div class="ch" data-unit="${u}"><span class="cn">${nameOf(u)}</span><span class="seg"><button data-mute class="${s.mute?'on':''}" aria-pressed="${!!s.mute}">${s.mute?'muted':'mute'}</button></span>
-      <div class="lv"><input type="range" min="0" max="150" step="1" value="${g}" aria-label="${nameOf(u)} level"><span class="val">${g}%</span></div><div class="mtr" aria-hidden="true"><i></i></div></div>`}).join('');
+      <div class="lv"><input type="range" min="0" max="150" step="1" value="${g}" aria-label="${nameOf(u)} level"><span class="val">${g}%</span></div>${meterHtml}</div>`}).join('');
 }
 $('mxunits').addEventListener('input',e=>{
   if(e.target.type!=='range')return;const ch=e.target.closest('.ch'),u=ch.dataset.unit,v=+e.target.value;
@@ -304,5 +335,6 @@ new ResizeObserver(()=>document.querySelectorAll('.take').forEach(li=>li._draw&&
 })();
 // a take's waveform needs the drawer open to have a size
 const mo=new MutationObserver(()=>{if(open)document.querySelectorAll('.take').forEach(li=>li._draw&&li._draw())});mo.observe(drawer,{attributes:true,attributeFilter:['hidden']});
+try{if(localStorage.getItem('music-rack-mixer-open'))setOpen(true)}catch(e){}
 window.__mixer={start:startRecording,stop:stopRecording,get recording(){return !!recorder}};
 })();

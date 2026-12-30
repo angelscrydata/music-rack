@@ -98,8 +98,14 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .mixbtn.on,.mx button.on{background:var(--sun);color:#1a0414;border-color:#ffe0f5 #99135f #99135f #ffe0f5}
 .mixbtn.rec{color:#fff;background:#3a0d2a;border-color:#7a2a5f #12030c #12030c #7a2a5f}
 .mixbtn.rec::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff3fb8;box-shadow:0 0 6px #ff3fb8;animation:live .8s steps(2) infinite}
-.mx{position:fixed;top:8px;right:8px;bottom:8px;width:min(400px,calc(100vw - 16px));z-index:20;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
-  scrollbar-width:thin;scrollbar-color:#4a2d52 transparent;box-shadow:inset 0 1px 0 #ffffff14,-20px 0 60px #000c}
+/* open, the mixer takes a column of its own on the right and the unit moves over to make room */
+.rack.mixing{grid-template-columns:200px minmax(0,1fr) 350px;max-width:1860px}
+.mx{grid-column:3;grid-row:2;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
+  scrollbar-width:thin;scrollbar-color:#4a2d52 transparent}
+@media(max-width:1300px){.rack.mixing{grid-template-columns:86px minmax(0,1fr) 320px}}
+/* phones: no room for a column, so it slides over the unit */
+@media(max-width:760px){.rack.mixing{grid-template-columns:minmax(0,1fr)}
+  .mx{position:fixed;top:8px;right:8px;bottom:8px;width:calc(100vw - 16px);z-index:20;box-shadow:-20px 0 60px #000c}}
 .mx h2{font:600 22px/1 "Chakra Petch",sans-serif;margin:0}
 .mxhd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mx section{display:flex;flex-direction:column;gap:6px}
@@ -112,8 +118,8 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .ch .seg{display:flex;gap:3px}.ch .seg button{min-height:26px;padding:0 7px;font-size:18px}
 .ch .lv{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center}
 .ch .val{font:18px/1 VT323,monospace;color:#ffe3f6;text-align:right}
-.ch .mtr{grid-column:1/-1;height:6px;background:#050306;position:relative;overflow:hidden}
-.ch .mtr i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#e07cc0 70%,#ffc6ea)}
+.ch .mtr{grid-column:1/-1;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:10px;padding:2px;background:#050306}
+.ch .mtr i{background:#221b26}.ch .mtr i.l{background:#e07cc0}.ch .mtr i.l:nth-child(n+19){background:#ff9fdc}.ch .mtr i.l:nth-child(n+23){background:#ffc6ea}.ch .mtr i.pk{background:#8f6aa8}
 .ch.off .cn{color:#6a5a72}
 .mx input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;margin:0}
 .mx input[type=range]::-webkit-slider-runnable-track{height:6px;background:#050306;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff12}
@@ -136,6 +142,8 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .take .nm small{display:block;font-size:15px;color:#7f6f87}
 .take canvas{grid-column:1/-1;width:100%;height:30px;display:block;cursor:pointer;background:#120716}
 .take .len{font:18px/1 VT323,monospace;color:#c3a0d2}
+.mx button.linkish{all:unset;cursor:pointer;align-self:flex-start;font-size:13px;color:#8d7f96;text-decoration:underline;text-decoration-color:#8d7f9655;text-underline-offset:3px}
+.mx button.linkish:hover{color:var(--sun)}.mx button.linkish:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .mx .empty{padding:12px 0;text-align:center;color:#6a5a72;border:1px dashed #ffffff14;margin:0;font-size:14px}
 @media(prefers-reduced-motion:reduce){.mixbtn.rec::before,.mx .recb.on::before{animation:none}}
 </style>
@@ -161,6 +169,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
    <p class="note" id="mxinNote">each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: key finder and the instrument units.</p>
    <button id="mxallow" hidden>allow the mic to list your mics</button>
    <div id="mxins" style="display:grid;gap:6px"></div>
+   <button class="linkish" id="mxvirt" hidden></button>
   </section>
   <section>
    <h3>units</h3>
