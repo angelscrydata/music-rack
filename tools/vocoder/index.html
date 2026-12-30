@@ -160,6 +160,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
 .piano .lit.bass{background:var(--vio);box-shadow:0 0 10px #8a4dff}
 .legend{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
 .engine{display:flex;gap:6px}
+.song{color:#8d7f96;text-decoration:underline;text-decoration-color:#8d7f9655;text-underline-offset:3px}.song:hover{color:var(--sun)}
 .sound{display:flex;flex-direction:column;gap:12px}
 .ro b.px{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
@@ -216,7 +217,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
     </div>
     <div class="pads" id="pads"></div>
     <div class="piano" id="piano" aria-hidden="true"></div>
-    <div class="legend eng"><span>pink: the chord · violet: the low note</span><span id="notesTxt"></span></div>
+    <div class="legend eng"><span>pink: the chord · violet: the low note</span><span id="notesTxt"></span><a class="song" id="songLink" href="https://www.hooktheory.com/theorytab/view/imogen-heap/hide-and-seek" target="_blank" rel="noopener" hidden title="the chords of Hide and Seek, scrolling with the melody (key of A major)">hide and seek chords ↗</a></div>
    </div>
   </section>
 
@@ -848,6 +849,8 @@ $('presets').addEventListener('click',e=>{
   say(b.dataset.preset==='imogen heap'?'imogen heap: headphones on, hold a chord, sing long smooth vowels.':`${b.dataset.preset} on`);
 });
 function markPreset(){
+  // in the imogen heap setting, a quiet link to the song's chords, to play along with
+  setTimeout(()=>{$('songLink').hidden=!document.querySelector('[data-preset="imogen heap"].on')});
   document.querySelectorAll('[data-preset]').forEach(b=>{const p=PRESETS.find(x=>x[0]===b.dataset.preset)[1];b.classList.toggle('on',Object.keys(p).every(k=>prefs[k]===p[k]))});
 }
 
