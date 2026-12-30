@@ -22,7 +22,7 @@ It mostly stays on **all-round**, which suits any instrument. The other settings
 
 ## Speakers
 
-**speakers on / off** sets whether you hear it out loud. With the laptop's own mic and no headphones it starts off, so it can't howl. It still records in the mixer and shows on its meter, and you usually hear the band in the room anyway. **mute** is different: muted, nothing is heard or recorded.
+**speakers on / off** sets whether you hear it out loud. In the rack it starts off, since the band is already loud in the room (on its own, it starts off only with the laptop's own mic and no headphones, so it can't howl). It still records in the mixer and shows on its meter, and you usually hear the band in the room anyway. **mute** is different: muted, nothing is heard or recorded.
 
 ## Your voice and feedback
 

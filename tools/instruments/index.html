@@ -168,7 +168,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
      <details class="how"><summary>tips</summary>
       <div class="tips">
        <p><b>what it's for</b>one mic for everything that isn't your voice: drums, guitar, bass, keys, the whole room. Put it near the band, or in front of an amp. It mostly stays on <i>all-round</i>, which suits any instrument; the other settings are a nudge for one kind.</p>
-       <p><b>speakers</b>whether you hear it out loud. With the laptop's own mic and no headphones it starts off, so it can't howl; it still records in the mixer and shows on its meter. You usually hear the band in the room anyway.</p>
+       <p><b>speakers</b>whether you hear it out loud. In the rack it starts off, since the band is already loud in the room; it still records in the mixer and shows on its meter. You usually hear the band in the room anyway.</p>
        <p><b>your voice</b>if your vocals come out of the speakers, this mic hears them too. Headphones, or pointing this mic away from the speakers, keeps that down.</p>
        <p><b>sound</b><i>bass</i> and <i>treble</i> tilt the low and high end. <i>clarity</i> takes out the boxy, muddy middle that rooms add. <i>punch</i> evens out loud hits and quiet notes, so drums and bass don't jump around. <i>room</i> is a small room around it all.</p>
        <p><b>low cut</b>removes everything under 80 Hz. Good for guitar and room rumble; leave it off for bass and kick drum.</p>
@@ -205,7 +205,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
 {const sh=window.rackMic?window.rackMic.get():{};if('input' in sh){prefs.input=sh.input||'';prefs.inputLabel=sh.inputLabel||''}if('output' in sh)prefs.output=sh.output||'';
  if(window.rackMic&&!('input' in sh))window.rackMic.set({input:prefs.input,inputLabel:prefs.inputLabel,output:prefs.output})}
 
-let ctx=null,stream=null,nodes=null,raf=0,muted=false,wake=null,speakersOn=true;
+let ctx=null,stream=null,nodes=null,raf=0,muted=false,wake=null,speakersOn=!window.rackMic;
 // inside music rack: tell it when the mic is live, so its LED keeps blinking while you look at another unit
 const report=()=>{if(parent!==window)try{parent.postMessage({unit:'instruments',live:!!ctx},location.origin)}catch(e){}window.rackMic?.announce()};
 // keep the screen awake while the mic is live, so the meters and buttons stay in reach mid-song
@@ -299,8 +299,10 @@ async function start(){
 
   // a laptop's own mic sits inches from whatever is playing out loud, so it howls the moment it's turned up.
   // with the built-in mic and no headphones, start muted and say why. unmute (M) when it's set up.
+  // in the rack its speakers start off: the band is already loud in the room, and it records either way.
+  // on its own there's no recorder, so the speakers are the point: there they're off only when it could howl
   const risky=await howlRisk();
-  speakersOn=!risky;
+  speakersOn=window.rackMic?false:!risky;
   nodes={hp,input,mute,low,mud,high,comp,makeup,wet,anIn,anOut,notches,anFb,spk};
   guard.reset();
   applyAll();applySpeakers();
@@ -317,7 +319,8 @@ async function start(){
   $('power').classList.add('on');$('power').textContent='mic off';
   $('ledPwr').classList.add('on');
   $('mute').disabled=false;
-  if(risky)say(window.rackMic?"built-in mic, no headphones: speakers off so it can't howl. it still records in the mixer.":"built-in mic, no headphones: speakers off so it can't howl. put headphones on, then turn speakers on.");
+  if(window.rackMic){if(!shared&&ms<=60)say(`live: ${label}. speakers off: it records in the mixer. turn them on to hear it too.`)}
+  else if(risky)say("built-in mic, no headphones: speakers off so it can't howl. put headphones on, then turn speakers on.");
   keepAwake(true);report();
 }
 
@@ -327,7 +330,7 @@ function stop(){
   stream?.getTracks().forEach(t=>t.stop());
   ctx?.close();
   ctx=stream=nodes=null;
-  muted=false;speakersOn=true;spkUi();
+  muted=false;speakersOn=!window.rackMic;spkUi();
   $('power').classList.remove('on');$('power').textContent='mic on';
   ['ledPwr','ledSig','ledClip','ledMute'].forEach(id=>$(id).classList.remove('on'));
   $('mute').disabled=true;$('mute').classList.remove('on');$('mute').textContent='mute';
@@ -496,6 +499,7 @@ function applySpeakers(){
   spkUi();
 }
 function spkUi(){$('spk').classList.toggle('on',speakersOn);$('spk').textContent=speakersOn?'speakers on':'speakers off';$('spk').setAttribute('aria-pressed',speakersOn)}
+spkUi();
 $('spk').addEventListener('click',()=>{speakersOn=!speakersOn;applySpeakers();if(nodes)say(speakersOn?'speakers on: you hear it too.':'speakers off: it still records in the mixer.')});
 // the rack hears when this goes live, stops or mutes; its mute mics button mutes this too
 window.rackMic?.announcer({state:()=>({live:!!ctx,muted:!!ctx&&muted}),setMute:on=>{if(nodes&&on!==muted){setMute(on);say(on?'muted from the rack':'unmuted from the rack')}}});
