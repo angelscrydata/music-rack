@@ -163,54 +163,94 @@ const GUITAR={
 // progressions as scale degrees (semitones above the key) and chord quality
 const PROGS={easy:[[0,5,7,0]],medium:[[0,5,7,0],[0,9,5,7]],hard:[[0,9,5,7],[0,5,9,7],[0,7,9,5]]};
 const BKEYS={easy:[['A',5]],medium:[['A',5],['G',3],['C',8]],hard:[['A',5],['G',3],['C',8],['E',0],['D',5]]};
+// in a picked key: a chord's root and whether it's minor, from its name
+const chordInfo=n=>({pc:pcOf(n.replace(/m$/,'')),minor:/m$/.test(n)});
+const keyPcs=K=>(K.minor?[0,2,3,5,7,8,10]:MAJOR).map(i=>(K.pc+i)%12);
+// chord tones by stacking the key's scale in thirds, from scale degree deg (0 = the key's root): the notes stay in key
+function stackThirds(K,deg,n,near){
+  const sc=keyPcs(K),root=rootAt(sc[deg],near),rm=TUNING[root.s]+root.f,out=[];
+  for(let k=0;k<n;k++)out.push(rm+((sc[(deg+2*k)%7]-sc[deg]+12)%12));
+  // keep each note above the one before
+  for(let k=1;k<out.length;k++)while(out[k]<=out[k-1])out[k]+=12;
+  return {root,ms:out};
+}
+const BLUES_IDX=[0,0,0,0,3,3,0,0,4,3,0,4];   // the 12-bar form, as positions in keyChords: I, IV and V
 const BASS={
-  rfo:{name:'root fifth octave',what:'the root, the fifth above it, the root an octave up',
-    make(L){
-      let k=0;
+  rfo:{name:'root fifth octave',what:'the root, the fifth above it, the root an octave up',keyWhat:'root, fifth, octave, over the key\'s chords',
+    make(L,K){
+      let k=0;const kc=K&&keyChords(K);
       return ()=>{
-        const key=BKEYS[L][Math.floor(k/8)%BKEYS[L].length],prog=PROGS[L][Math.floor(k/4)%PROGS[L].length],deg=prog[k%4];k++;
-        const pc=(pcOf(key[0])+deg)%12,r=rootAt(pc,key[1]),R0={s:r.s,f:r.f},F5={s:r.s+1,f:r.f+2},O8={s:r.s+2,f:r.f+2};
+        let pc,label,r;
+        if(K){const prog=KEY_PROGS[L][Math.floor(k/4)%KEY_PROGS[L].length],c=kc[prog[k%4]];pc=chordInfo(c).pc;label=c;r=rootAt(pc,rootFret(K))}
+        else{const key=BKEYS[L][Math.floor(k/8)%BKEYS[L].length],prog=PROGS[L][Math.floor(k/4)%PROGS[L].length],deg=prog[k%4];pc=(pcOf(key[0])+deg)%12;label=PC[pc]+(deg===9?'m':'');r=rootAt(pc,key[1])}
+        k++;
+        const R0={s:r.s,f:r.f},F5={s:r.s+1,f:r.f+2},O8={s:r.s+2,f:r.f+2};
         const seq=L==='easy'?[R0,F5]:L==='medium'?[R0,F5,O8,F5]:[R0,R0,F5,F5,O8,O8,F5,F5];
         const ev=rhythm(seq.length).map((x,i)=>note(x.t,x.d,seq[i].s,seq[i].f));
-        ev[0].label=PC[pc]+(deg===9?'m':'');
+        ev[0].label=label;
         return {events:ev};
       };
     }},
-  walking:{name:'walking lines',what:'a 12-bar blues, one note per beat',
-    make(L){
+  walking:{name:'walking lines',what:'a 12-bar blues, one note per beat',keyWhat:'a 12-bar form on the key\'s I, IV and V, one note per beat, every note in the key',
+    make(L,K){
       const BLUES=[0,0,0,0,5,5,0,0,7,5,0,7];let k=0;
       const keys=L==='easy'?[['A',5]]:[['A',5],['E',0],['G',3]];
+      const kc=K&&keyChords(K),sc=K&&keyPcs(K);
       return ()=>{
-        const key=keys[Math.floor(k/12)%keys.length],kp=pcOf(key[0]),bar=k%12,deg=BLUES[bar],nextDeg=BLUES[(bar+1)%12];k++;
-        const root=rootAt((kp+deg)%12,key[1]),rm=TUNING[root.s]+root.f;
-        const nextRoot=rootAt((kp+nextDeg)%12,key[1]),nm=TUNING[nextRoot.s]+nextRoot.f;
-        let ints;
-        if(L==='easy')ints=[0,4,7,9];
-        else if(L==='medium')ints=k%2?[0,4,7,9]:[12,9,7,4];
-        else ints=[0,4,7,null];
-        const ms=ints.map(i=>i===null?(nm>rm+7?nm-1:nm+1):rm+i);   // hard: the last beat leans into the next root
-        const ev=ms.map((m,i)=>{const p=placeMidi(m,root.f+1);return note(i,1,p.s,p.f)});
-        ev[0].label=PC[(kp+deg)%12]+'7';
+        let rm,nm,third,label,near;
+        if(K){
+          const bar=k%12,c=kc[BLUES_IDX[bar]],nc=kc[BLUES_IDX[(bar+1)%12]],ci=chordInfo(c);near=rootFret(K);
+          const root=rootAt(ci.pc,near),nr=rootAt(chordInfo(nc).pc,near);
+          rm=TUNING[root.s]+root.f;nm=TUNING[nr.s]+nr.f;third=ci.minor?3:4;label=c;near=root.f;
+        }else{
+          const key=keys[Math.floor(k/12)%keys.length],kp=pcOf(key[0]),bar=k%12,deg=BLUES[bar],nextDeg=BLUES[(bar+1)%12];
+          const root=rootAt((kp+deg)%12,key[1]),nr=rootAt((kp+nextDeg)%12,key[1]);
+          rm=TUNING[root.s]+root.f;nm=TUNING[nr.s]+nr.f;third=4;label=PC[(kp+deg)%12]+'7';near=root.f;
+        }
+        k++;
+        let ms;
+        if(K){
+          // in a key: root, third, fifth, then the octave (easy), back down (medium, every other bar), or a step
+          // of the scale next to the coming root (hard), all in the key
+          if(L==='easy')ms=[rm,rm+third,rm+7,rm+12];
+          else if(L==='medium')ms=k%2?[rm,rm+third,rm+7,rm+12]:[rm+12,rm+7,rm+third,rm];
+          else{const inKey=m=>sc.includes(((m%12)+12)%12);let below=nm-1,above=nm+1;while(!inKey(below))below--;while(!inKey(above))above++;
+            const lead=Math.abs(below-(rm+7))<=Math.abs(above-(rm+7))?below:above;ms=[rm,rm+third,rm+7,lead]}
+        }else{
+          const ints=L==='easy'?[0,4,7,9]:L==='medium'?(k%2?[0,4,7,9]:[12,9,7,4]):[0,4,7,null];
+          ms=ints.map(i=>i===null?(nm>rm+7?nm-1:nm+1):rm+i);   // hard: the last beat leans into the next root
+        }
+        const ev=ms.map((m,i)=>{const p=placeMidi(m,near+1);return note(i,1,p.s,p.f)});
+        ev[0].label=label;
         return {events:ev};
       };
     }},
-  scales:{name:'scales',what:'major and pentatonic, up and down',
-    make(L){
+  scales:{name:'scales',what:'major and pentatonic, up and down',keyWhat:'the key\'s pentatonic, then its full scale on medium and hard',
+    make(L,K){
       const st={q:[],k:0};
       const fill=()=>{
-        const [n,r]=BKEYS[L][st.k%BKEYS[L].length];st.k++;
-        const ints=L==='easy'?MINOR_PENT:st.k%2?MAJOR:(L==='hard'?MAJ_PENT:MINOR_PENT);
-        const ns=ints===MAJOR?scaleNotes(pcOf(n),MAJOR,...majorWin(r)):scaleNotes(pcOf(n),ints,r,r+3);
-        // major: one octave from the root; pentatonic: the whole box
-        const from=ints===MAJOR?Math.max(0,ns.findIndex(x=>(x.m-pcOf(n))%12===0)):0;
-        st.q.push(...upDown(ints===MAJOR?ns.slice(from,from+8):ns));
+        let ns,full,root;
+        if(K){full=L!=='easy'&&st.k%2===1;ns=keyScale(K,full);root=K.pc}
+        else{const [n,r]=BKEYS[L][st.k%BKEYS[L].length];const ints=L==='easy'?MINOR_PENT:(st.k+1)%2?MAJOR:(L==='hard'?MAJ_PENT:MINOR_PENT);
+          full=ints===MAJOR;ns=full?scaleNotes(pcOf(n),MAJOR,...majorWin(r)):scaleNotes(pcOf(n),ints,r,r+3);root=pcOf(n)}
+        st.k++;
+        // a full scale: one octave from the root; a pentatonic: the whole box
+        const from=full?Math.max(0,ns.findIndex(x=>(x.m-root)%12===0)):0;
+        st.q.push(...upDown(full?ns.slice(from,from+8):ns));
       };
       return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='hard'?8:4);
     }},
-  crossing:{name:'string crossing',what:'move cleanly between strings',
-    make(L){
-      const st={q:[],p:5};
+  crossing:{name:'string crossing',what:'move cleanly between strings',keyWhat:'arpeggios of the key\'s chords, across the strings',
+    make(L,K){
+      const st={q:[],p:5,k:0};
       const fill=()=>{
+        if(K){
+          // the key's chords as arpeggios: the home chord (easy), I IV V I (medium), I vi IV V with sevenths (hard)
+          const degs=L==='easy'?[0]:L==='medium'?[0,3,4,0]:[0,5,3,4],deg=degs[st.k++%degs.length];
+          const {ms,root}=stackThirds(K,deg,L==='hard'?4:3,rootFret(K)),top=ms[0]+12,up=[...ms,top];
+          for(const m of upDown(up))st.q.push(placeMidi(m,root.f+1));
+          return;
+        }
         const p=st.p;
         if(L==='easy')for(const s of [0,1,2,3,2,1])st.q.push({s,f:p});
         else if(L==='medium')for(const [s,o] of [[0,0],[2,2],[1,0],[3,2],[1,0],[3,2],[0,0],[2,2]])st.q.push({s,f:p+o});
@@ -219,18 +259,21 @@ const BASS={
       };
       return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='easy'?4:8);
     }},
-  muting:{name:'muting',what:'stop the string between notes, and dead x notes',
-    make(L){
+  muting:{name:'muting',what:'stop the string between notes, and dead x notes',keyWhat:'stop the string between notes, on the key\'s I IV V I',
+    make(L,K){
       const pats={easy:['R.R.','R.R.'],medium:['RxRxRxRx','R.RxR.Rx'],hard:['R.xR.Rx.','RRx.RxR.','.RxR.xRR']}[L];
-      let k=0;const key=['A',5],prog=[0,5,7,0];
+      let k=0;const key=['A',5],prog=[0,5,7,0],kc=K&&keyChords(K);
       return ()=>{
-        const deg=prog[k%4],p=pats[Math.floor(k/2)%pats.length],r=rootAt((pcOf(key[0])+deg)%12,key[1]);k++;
+        let pc,label,r;
+        if(K){const c=kc[[0,3,4,0][k%4]];pc=chordInfo(c).pc;label=c;r=rootAt(pc,rootFret(K))}
+        else{const deg=prog[k%4];pc=(pcOf(key[0])+deg)%12;label=PC[pc];r=rootAt(pc,key[1])}
+        const p=pats[Math.floor(k/2)%pats.length];k++;
         const n=p.length,ev=[];
         for(let i=0;i<n;i++){const t=i*4/n,d=4/n;
           if(p[i]==='R')ev.push(note(t,d*.5,r.s,r.f));          // short: let go after half the note
           else if(p[i]==='x')ev.push({t,d,kind:'dead',notes:[{s:r.s,f:'x'}]});
           else ev.push({t,d,kind:'rest',notes:[]});}
-        const first=ev.find(e=>e.kind==='note');if(first)first.label=PC[(pcOf(key[0])+deg)%12];
+        const first=ev.find(e=>e.kind==='note');if(first)first.label=label;
         return {events:ev};
       };
     }},
@@ -240,8 +283,8 @@ const LEVELS={easy:60,medium:80,hard:100};   // starting tempo for each level
 
 /* ---------- state ---------- */
 let prefs={drill:Object.keys(DRILLS)[0],level:'easy',bpm:60,beat:'click',countIn:true,hear:true,listen:false,endless:true,key:'',minor:false};
-// guitar can stay in one key; key '' means any key
-const KEYED=INST==='guitar';
+// stay in one key; key '' means any key
+const KEYED=true;
 const curKey=()=>KEYED&&prefs.key&&PC.includes(prefs.key)?{pc:pcOf(prefs.key),minor:!!prefs.minor}:null;
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS_KEY)||'{}'))}catch(e){}
 if(!DRILLS[prefs.drill])prefs.drill=Object.keys(DRILLS)[0];

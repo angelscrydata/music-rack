@@ -22,6 +22,7 @@
     <div class="grp drills"><span class="eng">drill</span><div class="seg" id="drills" role="group" aria-label="drill"></div></div>
    </div>
    <div class="row">
+    <div class="grp"><span class="eng">key</span><div class="keyp"><select id="key" aria-label="key"></select><span class="seg" id="mode" role="group" aria-label="major or minor"><button type="button" data-m="major">major</button><button type="button" data-m="minor">minor</button></span></div></div>
     <div class="grp"><span class="eng">level</span><div class="seg" id="levels" role="group" aria-label="level"><button type="button" data-l="easy">easy</button><button type="button" data-l="medium">medium</button><button type="button" data-l="hard">hard</button></div></div>
     <div class="grp"><span class="eng">tempo</span><div class="tempo"><input type="range" id="tempo" min="30" max="200" step="1" aria-label="tempo in beats per minute"><b id="bpm">60 bpm</b></div></div>
     <div class="grp"><span class="eng">beat</span><div class="seg" id="beat" role="group" aria-label="beat"><button type="button" data-b="click">click</button><button type="button" data-b="drums">drums</button><button type="button" data-b="off">off</button></div></div>
@@ -41,6 +42,7 @@
     <details class="how"><summary>how to read</summary><div class="tips eng">
      <p><b>tab</b>each line is a string, G at the top, low E at the bottom. a number is the fret to press; 0 is the open string. play it when it reaches the pink line.</p>
      <p><b>muting</b>x is a dead note: rest your fretting fingers on the string and pluck. In muting, let go of each note on time so it stops ringing in the gaps.</p>
+     <p><b>key</b>pick one and every drill stays in it: its chords' roots, its pentatonic and scale, arpeggios of its chords, and walking lines with every note in the key. any key moves around.</p>
      <p><b>levels</b>easy is slow and simple; medium adds speed and more to move between; hard goes further. each level sets a starting tempo; slide it to suit you.</p>
      <p><b>endless</b>on, it keeps making new bars. off, it repeats four bars so you can drill them.</p>
      <p><b>hear it</b>plays the notes along with you. <b>listen</b> uses the instrument mic (set in the mixer) to check each note: white is a hit, dim is a miss. turning one on turns the other off, so the mic only hears you.</p>

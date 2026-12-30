@@ -7,6 +7,7 @@ Tab practice for bass, in time.
 The tab scrolls right to left past a pink line. Play each note as it reaches the line. Each line is a string, G at the top; a number is the fret, 0 is the open string.
 
 - **drill**: **root fifth octave** (over chord progressions), **walking lines** (a 12-bar blues, one note per beat; on hard, the last note of each bar leans into the next chord), **scales** (pentatonic and major), **string crossing** (same fret across strings, octaves, then an arpeggio), **muting** (short notes with gaps, and x dead notes).
+- **key**: pick one (and major or minor) and every drill stays in it: root fifth octave and muting follow its chords, walking lines walk its I, IV and V with every note in the key, scales use its pentatonic and full scale, and string crossing becomes arpeggios of its chords. Any key moves around between keys.
 - **level**: easy, medium or hard. Each sets a starting tempo (60, 80, 100); slide the tempo to suit you.
 - **beat**: a click, a simple drum beat, or nothing.
 - **count in**: four clicks before it starts.
