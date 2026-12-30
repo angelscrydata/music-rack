@@ -7,6 +7,7 @@ Tab practice for guitar, in time.
 The tab scrolls right to left past a pink line. Play each note as it reaches the line. Each line is a string, high e at the top; a number is the fret, 0 is the open string.
 
 - **drill**: **chord changes** (two chords, back and forth, one to four strums a bar), **spider** (1 2 3 4 across every string), **scales** (minor pentatonic, and major on hard, in a few keys), **string skipping** (jump over a string), **strumming** (down and up patterns over chord progressions; a gap means your hand keeps moving but misses the strings).
+- **key**: pick one (and major or minor) and every drill stays in it: chord changes and strumming use its chords, scales and string skipping its pentatonic and full scale. Spider uses every fret, so it steps outside the key; it starts at the key's root. Any key moves around between keys.
 - **level**: easy, medium or hard. Each sets a starting tempo (60, 80, 100); slide the tempo to suit you.
 - **beat**: a click, a simple drum beat, or nothing.
 - **count in**: four clicks before it starts.

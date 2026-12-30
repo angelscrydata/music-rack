@@ -55,15 +55,46 @@ const CHORDS={
   G:[3,2,0,0,0,3],C:[-1,3,2,0,1,0],D:[-1,-1,0,2,3,2],Em:[0,2,2,0,0,0],Am:[-1,0,2,2,1,0],
   E:[0,2,2,1,0,0],A:[-1,0,2,2,2,0],Dm:[-1,-1,0,2,3,1],F:[1,3,3,2,1,1],Bm:[-1,2,4,4,3,2],B7:[-1,2,1,2,0,2],
 };
-const shape=n=>CHORDS[n].map((f,s)=>f<0?null:{s,f}).filter(Boolean);
-// keys a scale can sit in, by where the root is on the low string
-const KEYS={easy:[['A',5]],medium:[['A',5],['E',0],['G',3]],hard:[['A',5],['E',0],['G',3],['C',8],['D',10]]};
 const pcOf=n=>PC.indexOf(n);
+// any major or minor chord: the open shape if there is one, otherwise a barre chord, E shape (root on the low
+// string) or A shape (root on the A string), whichever sits lower on the neck
+function chordFrets(name){
+  if(CHORDS[name])return CHORDS[name];
+  const [,root,m]=name.match(/^([A-G][#b]?)(m?)$/),pc=pcOf(root),minor=!!m;
+  const r=(pc-4+12)%12||12,a=(pc-9+12)%12||12;
+  if(r<=a)return minor?[r,r+2,r+2,r,r,r]:[r,r+2,r+2,r+1,r,r];
+  return minor?[-1,a,a+2,a+2,a+1,a]:[-1,a,a+2,a+2,a+2,a];
+}
+const shape=n=>chordFrets(n).map((f,s)=>f<0?null:{s,f}).filter(Boolean);
+// keys a scale can sit in, by where the root is on the low string (used when no key is picked)
+const KEYS={easy:[['A',5]],medium:[['A',5],['E',0],['G',3]],hard:[['A',5],['E',0],['G',3],['C',8],['D',10]]};
+
+// a picked key: {pc, minor}. its chords, in order: major I ii iii IV V vi; minor i III iv V VI VII
+// (the V of a minor key is major, the way most songs play it: E in A minor)
+function keyChords(K){
+  const steps=K.minor?[[0,1],[3,0],[5,1],[7,0],[8,0],[10,0]]:[[0,0],[2,1],[4,1],[5,0],[7,0],[9,1]];
+  return steps.map(([st,m])=>PC[(K.pc+st)%12]+(m?'m':''));
+}
+const keyName=K=>PC[K.pc]+(K.minor?' minor':' major');
+// where the key sits on the neck: its root on the low E string, or on the A string (5 frets lower) when the
+// low E root would be up past fret 9, so nothing goes too high up the neck
+const rootFret=K=>{const r=(K.pc-4+12)%12;return r>9?r-5:r};
+// the scales for a key: its pentatonic (one box) and its full scale, rooted on the low E string
+function keyScale(K,full){
+  const r=rootFret(K);
+  if(full)return scaleNotes(K.pc,K.minor?[0,2,3,5,7,8,10]:MAJOR,...majorWin(r));
+  return K.minor?scaleNotes(K.pc,MINOR_PENT,r,r+3):scaleNotes(K.pc,MAJ_PENT,Math.max(0,r-1),r+2);
+}
+// pairs and progressions as positions in keyChords (0 is the home chord)
+const KEY_PAIRS={easy:[[0,3],[0,4],[0,5],[3,4]],medium:[[0,3],[0,4],[0,5],[3,4],[1,4],[5,3],[0,2],[2,5],[1,3]],
+  hard:[[0,1],[0,2],[1,4],[2,5],[3,5],[1,2],[4,5],[0,3],[3,4]]};
+const KEY_PROGS={easy:[[0,3,0,4],[0,4,0,3],[0,5,0,5]],medium:[[0,3,4,0],[0,4,5,3],[5,3,0,4],[0,5,3,4]],hard:[[0,5,3,4],[1,4,0,0],[0,2,3,4],[5,3,0,4],[0,4,5,2]]};
 
 const GUITAR={
   changes:{name:'chord changes',what:'switch between two chords, in time',
-    make(L){
-      const pools={easy:[['Em','Am'],['G','C'],['D','G'],['Em','G'],['C','Am'],['A','D']],
+    make(L,K){
+      const kc=K&&keyChords(K);
+      const pools=K?KEY_PAIRS[L].map(([a,b])=>[kc[a],kc[b]]):{easy:[['Em','Am'],['G','C'],['D','G'],['Em','G'],['C','Am'],['A','D']],
         medium:[['G','D'],['C','G'],['Am','E'],['D','A'],['Em','C'],['Dm','Am'],['E','A'],['G','Em']],
         hard:[['C','F'],['F','G'],['Bm','G'],['D','Bm'],['Am','F'],['E','B7'],['F','Dm']]}[L];
       let i=0,k=0;
@@ -74,47 +105,50 @@ const GUITAR={
         i++;return {events:ev};
       };
     }},
-  spider:{name:'spider',what:'1 2 3 4, one finger per fret, across every string',
-    make(L){
-      const order=L==='hard'?[0,2,1,3]:[0,1,2,3];let pos=5;const st={q:[]};
+  spider:{name:'spider',what:'1 2 3 4, one finger per fret, across every string',keyWhat:'every fret, so it steps outside the key: it starts at the key\'s root',
+    make(L,K){
+      const order=L==='hard'?[0,2,1,3]:[0,1,2,3],r=K?rootFret(K):5,home=r===0?7:r>7?r-5:r;let pos=home;const st={q:[]};   // open E goes up to the E on the A string; high roots move to the A string
       const fill=()=>{
         for(let s=0;s<NS;s++)for(const o of order)st.q.push({s,f:pos+o});
         for(let s=NS-1;s>=0;s--)for(const o of [...order].reverse())st.q.push({s,f:pos+o});
-        if(L!=='easy')pos=pos>=9?5:pos+1;
+        if(L!=='easy')pos=pos>=home+4?home:pos+1;
       };
       return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='easy'?4:8);
     }},
-  scales:{name:'scales',what:'pentatonic and major, up and down',
-    make(L){
+  scales:{name:'scales',what:'pentatonic and major, up and down',keyWhat:'the key\'s pentatonic, then its full scale on medium and hard',
+    make(L,K){
       const st={q:[],k:0};
       const fill=()=>{
-        const [n,r]=KEYS[L][st.k%KEYS[L].length];st.k++;
-        const major=L==='hard'&&st.k%2===0;
-        const ns=major?scaleNotes(pcOf(n),MAJOR,...majorWin(r)):scaleNotes(pcOf(n),MINOR_PENT,r,r+3);
+        let ns,full;
+        if(K){full=L!=='easy'&&st.k%2===1;ns=keyScale(K,full)}
+        else{const [n,r]=KEYS[L][st.k%KEYS[L].length];full=L==='hard'&&st.k%2===1;ns=full?scaleNotes(pcOf(n),MAJOR,...majorWin(r)):scaleNotes(pcOf(n),MINOR_PENT,r,r+3)}
+        st.k++;
         let seq=upDown(ns);
-        if(L==='hard'&&!major){seq=[];for(let i=0;i+3<ns.length;i++)seq.push(...ns.slice(i,i+4));for(let i=ns.length-1;i-3>=0;i--)seq.push(...ns.slice(i-3,i+1).reverse())}
+        if(L==='hard'&&!full){seq=[];for(let i=0;i+3<ns.length;i++)seq.push(...ns.slice(i,i+4));for(let i=ns.length-1;i-3>=0;i--)seq.push(...ns.slice(i-3,i+1).reverse())}
         st.q.push(...seq);
       };
       return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='easy'?4:8);
     }},
-  skipping:{name:'string skipping',what:'jump over a string without hitting it',
-    make(L){
+  skipping:{name:'string skipping',what:'jump over a string without hitting it',keyWhat:'jump over a string, on the key\'s pentatonic',
+    make(L,K){
       const st={q:[],k:0};
       const fill=()=>{
-        const [n,r]=KEYS[L==='easy'?'easy':'medium'][st.k++%(L==='easy'?1:3)];
-        const ns=scaleNotes(pcOf(n),MINOR_PENT,r,r+3),by=s=>ns.filter(x=>x.s===s);
-        const gap=L==='hard'?3:2,up=[];
+        let ns;
+        if(K)ns=keyScale(K,false);
+        else{const [n,r]=KEYS[L==='easy'?'easy':'medium'][st.k++%(L==='easy'?1:3)];ns=scaleNotes(pcOf(n),MINOR_PENT,r,r+3)}
+        const by=s=>ns.filter(x=>x.s===s),gap=L==='hard'?3:2,up=[];
         for(let s=0;s+gap<NS;s++)up.push(...by(s),...by(s+gap));
         st.q.push(...up,...[...up].reverse());
       };
       return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='easy'?4:8);
     }},
-  strumming:{name:'strumming',what:'down and up strums in a pattern',
-    make(L){
+  strumming:{name:'strumming',what:'down and up strums in a pattern',keyWhat:'down and up strums, over the key\'s chords',
+    make(L,K){
       // patterns on an eighth-note grid: D down, U up, . a miss (keep your hand moving)
       const pats={easy:['D.D.D.D.','D...D...','D.D.D.D.'],medium:['D.DU.UDU','D.D.DUDU','DUDUDUDU','D.DUD.DU'],hard:['D.DU.UDU','DUDU.UDU','D.DU.U.U','.UDU.UDU']}[L];
+      const kc=K&&keyChords(K);
       const progs=[['G','C','D','G'],['Em','C','G','D'],['Am','F','C','G'],['C','G','Am','F'],['D','A','Bm','G']];
-      const pool=L==='easy'?[['G','C','G','D'],['Em','Am','Em','Am'],['A','D','A','D']]:progs;
+      const pool=K?KEY_PROGS[L].map(p=>p.map(i=>kc[i])):L==='easy'?[['G','C','G','D'],['Em','Am','Em','Am'],['A','D','A','D']]:progs;
       let k=0;
       return ()=>{
         const prog=pool[Math.floor(k/4)%pool.length],c=prog[k%4],p=pats[Math.floor(k/4)%pats.length];k++;
@@ -205,7 +239,10 @@ const DRILLS=INST==='bass'?BASS:GUITAR;
 const LEVELS={easy:60,medium:80,hard:100};   // starting tempo for each level
 
 /* ---------- state ---------- */
-let prefs={drill:Object.keys(DRILLS)[0],level:'easy',bpm:60,beat:'click',countIn:true,hear:true,listen:false,endless:true};
+let prefs={drill:Object.keys(DRILLS)[0],level:'easy',bpm:60,beat:'click',countIn:true,hear:true,listen:false,endless:true,key:'',minor:false};
+// guitar can stay in one key; key '' means any key
+const KEYED=INST==='guitar';
+const curKey=()=>KEYED&&prefs.key&&PC.includes(prefs.key)?{pc:pcOf(prefs.key),minor:!!prefs.minor}:null;
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS_KEY)||'{}'))}catch(e){}
 if(!DRILLS[prefs.drill])prefs.drill=Object.keys(DRILLS)[0];
 if(prefs.hear&&prefs.listen)prefs.listen=false;   // from before they took turns
@@ -214,7 +251,7 @@ const save=()=>{try{localStorage.setItem(PREFS_KEY,JSON.stringify(prefs))}catch(
 let bars=[],gen=null;          // bars[i] = {events}, made on demand
 const results=new Map();       // "bar:event" -> 'hit' | 'miss'
 function reset(){
-  gen=DRILLS[prefs.drill].make(prefs.level);bars=[];results.clear();
+  gen=DRILLS[prefs.drill].make(prefs.level,curKey());bars=[];results.clear();
   if(!prefs.endless)for(let i=0;i<4;i++)bars.push(gen());
 }
 const barAt=i=>{if(i<0)return null;if(!prefs.endless)return bars[i%4];while(bars.length<=i)bars.push(gen());return bars[i]};
@@ -429,13 +466,20 @@ function ui(){
   document.querySelectorAll('#levels button').forEach(b=>{b.classList.toggle('on',b.dataset.l===prefs.level);b.setAttribute('aria-pressed',b.dataset.l===prefs.level)});
   document.querySelectorAll('#beat button').forEach(b=>{b.classList.toggle('on',b.dataset.b===prefs.beat);b.setAttribute('aria-pressed',b.dataset.b===prefs.beat)});
   for(const k of ['countIn','hear','listen','endless']){const b=$(k);b.classList.toggle('on',!!prefs[k]);b.setAttribute('aria-pressed',!!prefs[k])}
-  $('what').textContent=DRILLS[prefs.drill].what;
+  const K=curKey(),d=DRILLS[prefs.drill];
+  $('what').textContent=K?`${keyName(K)}: ${d.keyWhat||d.what}`:d.what;
+  if($('key')){$('key').value=prefs.key||'';$('mode').hidden=!K;document.querySelectorAll('#mode button').forEach(b=>{const on=(b.dataset.m==='minor')===!!prefs.minor;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
   $('tempo').value=prefs.bpm;$('bpm').textContent=prefs.bpm+' bpm';
 }
 $('drills').innerHTML=Object.entries(DRILLS).map(([k,d])=>`<button type="button" data-d="${k}">${d.name}</button>`).join('');
 function restart(){const was=playing;if(was)stop();hits=misses=0;reset();firstBeat=prefs.countIn?-4:-1;if(was)start();else draw();ui()}
 $('drills').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.drill=b.dataset.d;save();restart()};
 $('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.level=b.dataset.l;setTempo(LEVELS[prefs.level]);save();restart()};
+if($('key')){
+  $('key').innerHTML='<option value="">any key</option>'+PC.map(n=>`<option value="${n}">${n}</option>`).join('');
+  $('key').onchange=e=>{prefs.key=e.target.value;save();restart()};
+  $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.minor=b.dataset.m==='minor';save();restart()};
+}
 $('beat').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.beat=b.dataset.b;save();ui()};
 $('tempo').oninput=e=>setTempo(+e.target.value);
 for(const k of ['countIn','endless'])$(k).onclick=()=>{prefs[k]=!prefs[k];save();ui();if(k==='endless')restart()};
