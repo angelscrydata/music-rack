@@ -124,6 +124,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .ch .mtr{grid-column:1/-1;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:10px;padding:2px;background:#050306}
 .ch .mtr i{background:#221b26}.ch .mtr i.l{background:#e07cc0}.ch .mtr i.l:nth-child(n+19){background:#ff9fdc}.ch .mtr i.l:nth-child(n+23){background:#ffc6ea}.ch .mtr i.pk{background:#8f6aa8}
 .ch.off .cn{color:#6a5a72}
+.ch .cn small{font:400 12px/1 "Chakra Petch",sans-serif;color:#6a5a72;margin-left:6px}
 .mx input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;margin:0}
 .mx input[type=range]::-webkit-slider-runnable-track{height:6px;background:#050306;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff12}
 .mx input[type=range]::-moz-range-track{height:6px;background:#050306}
@@ -179,7 +180,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
   </section>
   <section>
    <h3>record</h3>
-   <div class="recrow"><button class="recb" id="mxrec">rec</button><span class="rtime" id="mxtime"></span><span class="note" id="mxrecNote">records everything you hear from the rack</span></div>
+   <div class="recrow"><button class="recb" id="mxrec">rec</button><span class="rtime" id="mxtime"></span><span class="note" id="mxrecNote">records the mixing units: mic channel, vocoder</span></div>
    <ul class="takes" id="takes"></ul>
    <p class="empty" id="mxempty">no takes yet</p>
    <p class="note" id="mxwhere" hidden>takes are audio files in the saved/mixer folder</p>
@@ -203,7 +204,7 @@ const TOOLS=[
 const $=id=>document.getElementById(id),stage=$('stage'),frames={};
 // units come in two sections: practice (learning by ear and on your instrument) and mixing (live sound)
 const GROUPS=[['practice','practice'],['mixing','mixing']];
-$('list').innerHTML=GROUPS.map(([g,label])=>`<span class="eng grp">${label}</span>`+TOOLS.filter(t=>t.group===g).map(t=>`<button class="unit" role="tab" data-id="${t.id}" aria-label="${t.name}" title="${t.name}: ${t.blurb}"><span class="nm">${t.name}</span><span class="tag">${t.what}</span></button>`).join('')).join('');
+$('list').innerHTML=GROUPS.map(([g,label])=>`<span class="eng grp">${label}</span>`+TOOLS.filter(t=>t.group===g).map(t=>`<button class="unit" role="tab" data-id="${t.id}" data-group="${t.group}" aria-label="${t.name}" title="${t.name}: ${t.blurb}"><span class="nm">${t.name}</span><span class="tag">${t.what}</span></button>`).join('')).join('');
 
 let cur=null;
 function frameFor(t){

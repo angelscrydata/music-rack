@@ -18,7 +18,7 @@ The units come in two sections: **practice** (key finder, pitch map, and the gui
 - **speakers**: one choice for everything.
 - **inputs**: one strip per mic plugged in. Give each one a job: **voice** (mic channel, pitch map, vocoder) or **instr** (key finder and the instrument units), or **off**. A handheld mic on voice and the laptop's mic by the amp on instrument is the idea. Each mic has a level and a meter, so you can tap a mic and see which one it is. With no mic picked for a job, units use a USB mic if one's plugged in. Pretend mics that apps like Zoom add are hidden unless you ask for them.
 - **units**: one strip per unit making sound, with a level, a mute and a meter.
-- **record**: records everything you hear from the rack, and keeps the takes (rename, play, save, delete).
+- **record**: records the mixing units (mic channel, vocoder), and keeps the takes (rename, play, save, delete). Practice units' own sounds, like pitch map's drone or key finder's example song, stay out of takes, so you can use them mid-take.
 
 The mic channel can stay on while you use the other units, so you can practise in pitch map or play the vocoder hearing yourself with your reverb and effects. While it or the vocoder is on, a **mute mics** button sits in the header at the top and mutes both at once, from any unit. With the mic channel on, the vocoder sends only the chord, since your voice is already coming out of the mic channel. Each unit still plays straight to the speakers, so the mixer adds no delay to your live voice. `rack-mic.js` and `mixer.js` handle this; opened on their own, outside the rack, the units keep their own mic menus.
 

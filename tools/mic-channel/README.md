@@ -37,7 +37,7 @@ The harmony follows a fixed interval, so the chord is always a major chord built
 
 ## Recording
 
-In music rack, record from the **mixer** (the drawer on the right). It records everything you hear from the rack, this channel included. The takes this channel recorded before move into the mixer the first time you open the rack.
+In music rack, record from the **mixer** (the drawer on the right). It records the mixing units, this channel and the vocoder, and leaves out practice units' own sounds. The takes this channel recorded before move into the mixer the first time you open the rack.
 
 ## Inside music rack
 

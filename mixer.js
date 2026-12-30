@@ -10,6 +10,8 @@ const R=window.rackMic;if(!R)return;
 const $=id=>document.getElementById(id);
 const drawer=$('mixer'),btn=$('mixbtn');
 const nameOf=u=>document.querySelector(`.unit[data-id="${u}"]`)?.getAttribute('aria-label')||u.replace(/-/g,' ');
+// practice units (key finder, pitch map) are for learning: their drones and example songs stay out of takes
+const recorded=u=>document.querySelector(`.unit[data-id="${u}"]`)?.dataset.group!=='practice';
 const cleanLabel=l=>(l||'').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'').replace(/[<>&]/g,'');
 let open=false;
 
@@ -134,7 +136,7 @@ function renderUnits(){
   const have=[...box.children].map(c=>c.dataset.unit).join();
   if(have===units.join())return;   // only rebuild when the list changes, so a fader being dragged isn't replaced
   box.innerHTML=units.map(u=>{const s=cfg.units[u]||{},g=Math.round((s.gain??1)*100);
-    return `<div class="ch" data-unit="${u}"><span class="cn">${nameOf(u)}</span><span class="seg"><button data-mute class="${s.mute?'on':''}" aria-pressed="${!!s.mute}">${s.mute?'muted':'mute'}</button></span>
+    return `<div class="ch" data-unit="${u}"><span class="cn">${nameOf(u)}${recorded(u)?'':'<small>not recorded</small>'}</span><span class="seg"><button data-mute class="${s.mute?'on':''}" aria-pressed="${!!s.mute}">${s.mute?'muted':'mute'}</button></span>
       <div class="lv"><input type="range" min="0" max="150" step="1" value="${g}" aria-label="${nameOf(u)} level"><span class="val">${g}%</span></div>${meterHtml}</div>`}).join('');
 }
 $('mxunits').addEventListener('input',e=>{
@@ -214,8 +216,8 @@ function hook(){
   if(!dest)return;
   document.querySelectorAll('#stage iframe').forEach(f=>{
     let list=[];try{list=f.contentWindow.rackMic?.streams()||[]}catch(e){}
-    for(const {stream} of list){
-      if(hooked.has(stream.id))continue;hooked.add(stream.id);
+    for(const {unit,stream} of list){
+      if(!recorded(unit)||hooked.has(stream.id))continue;hooked.add(stream.id);
       try{rctx.createMediaStreamSource(stream).connect(dest)}catch(e){console.warn('could not record a unit',e)}
     }
   });
@@ -231,17 +233,18 @@ async function startRecording(){
   recorder.start(1000);
   hookTimer=setInterval(hook,1000);   // a unit started mid-take joins in
   $('mxrec').classList.add('on');$('mxrec').textContent='stop';btn.classList.add('rec');
-  $('mxrecNote').textContent=hooked.size?'recording everything you hear':'recording. start a unit and it joins in';
+  $('mxrecNote').textContent=hooked.size?'recording the mixing units':'recording. turn on the mic channel or vocoder and it joins in';
   const tick=()=>{const t=fmt((Date.now()-started)/1000);$('mxtime').textContent=t;btn.textContent='mixer '+t};
   tick();recTimer=setInterval(tick,250);
 }
 function stopRecording(){
   if(!recorder)return;
   clearInterval(recTimer);clearInterval(hookTimer);
+  const none=!hooked.size;recorder.onstop=none?null:recorder.onstop;   // nothing joined in: no empty take
   recorder.stop();recorder=null;
   setTimeout(()=>{rctx&&rctx.close();rctx=dest=null},300);
   $('mxrec').classList.remove('on');$('mxrec').textContent='rec';btn.classList.remove('rec');btn.textContent='mixer';$('mxtime').textContent='';
-  $('mxrecNote').textContent='records everything you hear from the rack';
+  $('mxrecNote').textContent=none?'nothing to record: the mic channel and vocoder were off':'records the mixing units: mic channel, vocoder';
 }
 $('mxrec').onclick=()=>recorder?stopRecording():startRecording();
 if(typeof MediaRecorder==='undefined'){$('mxrec').disabled=true;$('mxrecNote').textContent="this browser can't record"}
