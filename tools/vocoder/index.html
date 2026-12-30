@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/keep.js"></script>
+<script src="/rack-mic.js"></script>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>vocoder</title>
@@ -243,6 +244,9 @@ const DEF={input:'',inputLabel:'',output:'',guard:true,root:0,mode:'major',reg:'
 const prefs={...DEF};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
+// one mic for the whole rack: the shared choice wins, and the first time, this unit's own choice becomes the shared one
+{const sh=window.rackMic?window.rackMic.get():{};if('input' in sh){prefs.input=sh.input||'';prefs.inputLabel=sh.inputLabel||''}if('output' in sh)prefs.output=sh.output||'';
+ if(window.rackMic&&!('input' in sh))window.rackMic.set({input:prefs.input,inputLabel:prefs.inputLabel,output:prefs.output})}
 const say=t=>{$('status').textContent=t};
 
 let ctx=null,stream=null,nodes=null,raf=0,muted=false,wake=null;
@@ -520,7 +524,7 @@ async function start(){
   $('lat').textContent=ms?ms+'ms':'--';
   $('power').classList.add('on');$('power').textContent='mic off';$('ledPwr').classList.add('on');$('mute').disabled=false;
   if(!harm&&prefs.engine==='harm')say("this browser can't run the harmonizer. the vocoder still works.");
-  else say(ms>60?`${label} · ~${ms} ms is a lot of delay. wired speakers help.`:cur?`live: ${label}. sing.`:`live: ${label}. that's your own voice. pick a chord (click one or press A to J) and you sing in harmony.`);
+  else say(ms>60?`${label} · ~${ms} ms is a lot of delay. wired speakers help.`:cur?`live: ${label}. sing.`:mcLive?`live: ${label}. your voice comes from the mic channel. pick a chord (A to J) to add harmony.`:`live: ${label}. that's your own voice. pick a chord (click one or press A to J) and you sing in harmony.`);
   if(risky){setMute(true);say("built-in mic: started muted so it can't howl. put on headphones, then press M to unmute.")}
   keepAwake(true);
 }
@@ -536,7 +540,7 @@ function stop(){
 }
 
 /* ---------- the chord you're holding ---------- */
-let cur=null,picked=false;   // {deg,sev,p,up,bass,src}
+let cur=null,picked=false,mcLive=false;   // {deg,sev,p,up,bass,src}
 function voiceList(){
   if(!cur)return [];
   const notes=(prefs.bass?[cur.bass]:[]).concat(cur.up),n=notes.length,sp=prefs.spread/100,dbl=prefs.double/100;
@@ -568,7 +572,8 @@ function applyLevels(){
   if(!nodes)return;const t=ctx.currentTime,n=nodes,harm=prefs.engine==='harm'&&n.harm;
   n.mute.gain.setTargetAtTime(muted?0:1,t,.01);
   // no chord held: just your voice, as it is. a chord held: the chord takes over, with as much plain voice as the fader says
-  n.dry.gain.setTargetAtTime(cur?prefs.voice/100:1,t,.04);
+  // with the mic channel on, your voice already comes out of it with its effects: send only the chord from here
+  n.dry.gain.setTargetAtTime(mcLive?0:cur?prefs.voice/100:1,t,.04);
   n.harmOut.gain.setTargetAtTime(harm?1:0,t,.03);
   n.vocOut.gain.setTargetAtTime(harm?0:1.4,t,.03);
   n.sib.gain.setTargetAtTime(cur?.5:0,t,.03);
@@ -763,9 +768,17 @@ $('power').addEventListener('click',async()=>{
 });
 $('input').addEventListener('change',async e=>{
   prefs.input=e.target.value;prefs.inputLabel=e.target.value?e.target.selectedOptions[0]?.textContent||'':'';save();
+  window.rackMic?.set({input:prefs.input,inputLabel:prefs.inputLabel});
   if(ctx){stop();try{await start()}catch(err){stop();say(micError(err))}}
 });
-$('output').addEventListener('change',e=>{prefs.output=e.target.value;save();setOutput(prefs.output)});
+$('output').addEventListener('change',e=>{prefs.output=e.target.value;save();setOutput(prefs.output);window.rackMic?.set({output:prefs.output})});
+// a mic or speakers picked in another unit: switch to them here too
+window.rackMic?.onChange(async v=>{
+  const inp=v.input||'',out=v.output||'';
+  if(out!==prefs.output){prefs.output=out;save();setOutput(out);if(ctx)listDevices().catch(()=>{})}
+  if(inp!==prefs.input){prefs.input=inp;prefs.inputLabel=v.inputLabel||'';save();
+    if(ctx){stop();try{await start()}catch(e){stop();say(micError(e))}}else if($('input').options.length>1)listDevices().catch(()=>{})}
+});
 navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{
   if(ctx||$('input').options.length>1)listDevices().catch(()=>{});
   if(!ctx||prefs.input)return;
@@ -785,6 +798,8 @@ function setMute(on){
   $('mute').classList.toggle('on',on);$('mute').textContent=on?'muted':'mute';$('ledMute').classList.toggle('on',on);
 }
 $('mute').addEventListener('click',()=>nodes&&setMute(!muted));
+window.rackMic?.onMicChannel(s=>{if(s.live===mcLive)return;mcLive=s.live;applyLevels();
+  if(nodes)say(mcLive?'the mic channel is on: your voice comes from it, with its effects. this adds the chord.':'the mic channel is off: your own voice comes from here again.')});
 $('guard').addEventListener('click',()=>{prefs.guard=!prefs.guard;save();guard.reset();say(prefs.guard?'feedback guard on':'feedback guard off')});
 
 /* ---------- faders ---------- */

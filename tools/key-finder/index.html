@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/keep.js"></script>
+<script src="/rack-mic.js"></script>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Song key finder</title>
@@ -554,7 +555,9 @@ function stopLive(msg){
 }
 async function startMic(){
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    // the rack's shared mic, if one's been picked (and it's still plugged in); otherwise the default
+    const want=window.rackMic?.get().input||'',ask=id=>navigator.mediaDevices.getUserMedia({audio:{...(id?{deviceId:{exact:id}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const stream=await ask(want).catch(e=>{if(want)return ask('');throw e});
     const ctx=new AudioContext();await ctx.resume();
     startLive(ctx,ctx.createMediaStreamSource(stream),stream);
   }catch(e){

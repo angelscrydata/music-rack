@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/keep.js"></script>
+<script src="/rack-mic.js"></script>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mic channel</title>
@@ -220,10 +221,13 @@ const DEF={input:'',inputLabel:'',output:'',guard:true,vol:100,tone:50,drive:0,d
 const prefs={...DEF};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
+// one mic for the whole rack: the shared choice wins, and the first time, this unit's own choice becomes the shared one
+{const sh=window.rackMic?window.rackMic.get():{};if('input' in sh){prefs.input=sh.input||'';prefs.inputLabel=sh.inputLabel||''}if('output' in sh)prefs.output=sh.output||'';
+ if(window.rackMic&&!('input' in sh))window.rackMic.set({input:prefs.input,inputLabel:prefs.inputLabel,output:prefs.output})}
 
 let ctx=null,stream=null,nodes=null,raf=0,muted=false,wake=null;
 // inside music rack: tell it when the mic is live, so its LED keeps blinking while you look at another unit
-const report=()=>{if(parent!==window)try{parent.postMessage({unit:'mic-channel',live:!!ctx,rec:!!recorder},location.origin)}catch(e){}};
+const report=()=>{if(parent!==window)try{parent.postMessage({unit:'mic-channel',live:!!ctx,rec:!!recorder},location.origin)}catch(e){}window.rackMic?.announce()};
 // keep the screen awake while the mic is live, so the meters and buttons stay in reach mid-song
 async function keepAwake(on){
   try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}
@@ -578,9 +582,17 @@ $('power').addEventListener('click',async()=>{
 });
 $('input').addEventListener('change',async e=>{
   prefs.input=e.target.value;prefs.inputLabel=e.target.value?e.target.selectedOptions[0]?.textContent||'':'';save();
+  window.rackMic?.set({input:prefs.input,inputLabel:prefs.inputLabel});
   if(ctx){stop();try{await start()}catch(err){stop();say(micError(err))}}
 });
-$('output').addEventListener('change',e=>{prefs.output=e.target.value;save();setOutput(prefs.output)});
+$('output').addEventListener('change',e=>{prefs.output=e.target.value;save();setOutput(prefs.output);window.rackMic?.set({output:prefs.output})});
+// a mic or speakers picked in another unit: switch to them here too
+window.rackMic?.onChange(async v=>{
+  const inp=v.input||'',out=v.output||'';
+  if(out!==prefs.output){prefs.output=out;save();setOutput(out);if(ctx)listDevices().catch(()=>{})}
+  if(inp!==prefs.input){prefs.input=inp;prefs.inputLabel=v.inputLabel||'';save();
+    if(ctx){stop();try{await start()}catch(e){stop();say(micError(e))}}else if($('input').options.length>1)listDevices().catch(()=>{})}
+});
 navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{
   if(ctx||$('input').options.length>1)listDevices().catch(()=>{});
   // on auto and live: a USB mic plugged in takes over, and if the live mic is unplugged, fall back
@@ -601,11 +613,13 @@ async function howlRisk(){
   return !/head ?phones?|headset|earbuds?|airpods|buds|earphones?/i.test(out);
 }
 function setMute(on){
-  muted=on;applyLevels();
+  muted=on;applyLevels();window.rackMic?.announce();
   $('mute').classList.toggle('on',on);$('mute').textContent=on?'muted':'mute';
   $('ledMute').classList.toggle('on',on);
 }
 $('mute').addEventListener('click',()=>nodes&&setMute(!muted));
+// the other units hear when this goes live, stops or mutes; the rack's rail can mute it from anywhere
+window.rackMic?.announcer({state:()=>({live:!!ctx,muted:!!ctx&&muted}),toggleMute:()=>{if(nodes){setMute(!muted);say(muted?'muted from the rack':'unmuted from the rack')}}});
 $('guard').addEventListener('click',()=>{prefs.guard=!prefs.guard;save();guard.reset();say(prefs.guard?'feedback guard on':'feedback guard off')});
 $('guard').classList.toggle('on',prefs.guard);
 const lowcutUi=()=>$('lowcut').classList.toggle('on',prefs.lowcut);

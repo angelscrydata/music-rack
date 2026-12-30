@@ -13,6 +13,8 @@ Browser music tools in one rack. Pick a unit on the left and goof off with it. E
 
 Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. The exception is the mic channel: it keeps running, so your mic doesn't cut out mid-song, and its light blinks in the list while it's live. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
 
+**One mic for the whole rack.** Pick your mic (and speakers) in any unit and every unit uses it. The mic channel can stay on while you use the others, so you can practise in pitch map or play the vocoder hearing yourself with your reverb and effects. While it's on, a **mute mic** button sits in the rail so you can silence it from any unit, and the vocoder sends only the chord, since your voice is already coming out of the mic channel. `rack-mic.js` handles this.
+
 On a laptop or desktop the units sit down the left side, and on small windows they shrink to just their names. On a phone they become a row across the top.
 
 ## Run it on your own computer

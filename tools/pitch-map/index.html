@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/keep.js"></script>
+<script src="/rack-mic.js"></script>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pitch map</title>
@@ -280,6 +281,9 @@ let set={...DEF};try{set={...DEF,...JSON.parse(localStorage.getItem('pitch-map')
 if(set.eoct!=null){set.voice=set.eoct;delete set.eoct;delete set.doct}
 if(set.guide===true)set.guide='call';else if(set.guide===false)set.guide='off';
 const save=()=>{try{localStorage.setItem('pitch-map',JSON.stringify(set))}catch(e){}};
+// one mic for the whole rack: the shared choice wins, and the first time, this unit's own choice becomes the shared one
+{const sh=window.rackMic?window.rackMic.get():{};if('input' in sh)set.input=sh.input||'';else if(window.rackMic)window.rackMic.set({input:set.input})}
+let mcLive=false;
 
 /* ---------- notes ---------- */
 const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -357,7 +361,11 @@ async function swapMic(){
   status('listening on '+(stream.getAudioTracks()[0]?.label||'the mic')+'.');
 }
 const watchEnd=stream=>stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(live&&live.stream===stream)swapMic()}));   // unplugged mid-song
-$('input').addEventListener('change',e=>{set.input=e.target.value;save();swapMic()});
+$('input').addEventListener('change',e=>{set.input=e.target.value;save();window.rackMic?.set({input:set.input,inputLabel:set.input?e.target.selectedOptions[0]?.textContent||'':''});swapMic()});
+// a mic picked in another unit: switch to it here too
+window.rackMic?.onChange(v=>{if((v.input||'')===set.input)return;set.input=v.input||'';save();listMics();swapMic()});
+// the mic channel left running: you hear yourself through it (reverb and all) while this listens to your plain voice
+window.rackMic?.onMicChannel(s=>{if(s.live===mcLive)return;mcLive=s.live;if(live)status(mcLive?'the mic channel is on: you hear yourself through it, and this still follows your plain voice.':'the mic channel is off.')});
 navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{const ds=await listMics();if(live&&!set.input&&pickMic(ds)!==usingId(live.stream))swapMic()});
 listMics();
 
@@ -369,7 +377,7 @@ async function startMic(){
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=N;src.connect(an);
   live={stream,src,an,buf:new Float32Array(N)};raw=[];frozenAt=null;unpan();
   $('mic').textContent='stop';$('mic').classList.add('on');$('ledmic').classList.add('on');$('tsrc').textContent='live';
-  status(drone||set.guide&&ex?'listening. headphones keep the drone out of the mic.':'listening. sing a note.');
+  status(drone||set.guide&&ex?'listening. headphones keep the drone out of the mic.':mcLive?'listening, with the mic channel on: you hear yourself through it. sing a note.':'listening. sing a note.');
   return true;
 }
 function stopMic(){
