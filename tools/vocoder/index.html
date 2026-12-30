@@ -526,8 +526,10 @@ async function start(){
   if(!harm&&prefs.engine==='harm')say("this browser can't run the harmonizer. the vocoder still works.");
   else say(ms>60?`${label} · ~${ms} ms is a lot of delay. wired speakers help.`:cur?`live: ${label}. sing.`:mcLive?`live: ${label}. your voice comes from the mic channel. pick a chord (A to J) to add harmony.`:`live: ${label}. that's your own voice. pick a chord (click one or press A to J) and you sing in harmony.`);
   if(risky){setMute(true);say("built-in mic: started muted so it can't howl. put on headphones, then press M to unmute.")}
-  keepAwake(true);
+  keepAwake(true);report();
 }
+// inside music rack the vocoder keeps running when you switch units: its light in the list blinks while it's on
+const report=()=>{if(parent!==window)try{parent.postMessage({unit:'vocoder',live:!!ctx},location.origin)}catch(e){}};
 function stop(){
   guard.reset();cancelAnimationFrame(raf);
   stream?.getTracks().forEach(t=>t.stop());ctx?.close();
@@ -536,7 +538,7 @@ function stop(){
   ['ledPwr','ledSig','ledClip','ledMute'].forEach(id=>$(id).classList.remove('on'));
   $('mute').disabled=true;$('mute').classList.remove('on');$('mute').textContent='mute';
   setVu('vuIn',0,0);setVu('vuOut',0,0);$('sung').textContent=$('lat').textContent='--';
-  keepAwake(false);chordUi();
+  keepAwake(false);chordUi();report();
 }
 
 /* ---------- the chord you're holding ---------- */

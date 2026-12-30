@@ -11,7 +11,7 @@ Browser music tools in one rack. Pick a unit on the left and goof off with it. E
 - **mic channel** `mc-01`: your mic through your speakers, live, with ten effects (reverb, echo, harmony, double, drive, robot, old timey radio and more) and presets. Made for singing while friends jam. [More](tools/mic-channel/README.md)
 - **vocoder** `vc-01`: hold a chord with your mouse or keyboard and sing, and your voice becomes the chord. A harmonizer (your own voice, retuned to every note of the chord) and a classic vocoder, with an imogen heap setting. Pick a key and the seven chords that belong to it show up as pads on the A to J keys. [More](tools/vocoder/README.md)
 
-Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. The exception is the mic channel: it keeps running, so your mic doesn't cut out mid-song, and its light blinks in the list while it's live. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
+Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. The exceptions are the mic channel and the vocoder: they keep running, so your mic doesn't cut out mid-song (and a chord on hold keeps sounding while you look at pitch map), and their lights blink in the list while they're live. Go back to one to turn it off. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
 
 **The mixer** (the button at the top right) is where mics, speakers, levels and recording live, for every unit at once. It opens as a column on the right and the unit moves over to make room, so you can keep playing while it's open:
 

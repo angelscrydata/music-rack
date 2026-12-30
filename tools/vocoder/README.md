@@ -30,3 +30,7 @@ your voice (how much plain voice stays in under a chord), chord (the harmony voi
 ## Feedback
 
 Wear headphones: the mic would hear the harmony from the speakers and feed it back in. With a laptop's own mic and no headphones it starts muted, and the feedback guard from the mic channel dips any note that starts to howl. `M` mutes.
+
+## Inside music rack
+
+The vocoder keeps running when you switch to another unit, and its light in the list blinks while it's on. With **hold** on, the chord keeps sounding while you're somewhere else, so you can sing over it in pitch map. The chord keys only work while you're looking at the vocoder. Come back to it to change the chord or turn it off.
