@@ -60,6 +60,7 @@
     }
     else if(m.type==='ask'){api.announce();liveOuts().forEach(u=>post({type:'unit',unit:u,live:true}))}
     else if(m.type==='mute-all'&&announcer)announcer.setMute(!!m.muted);
+    else if(m.type==='mute-unit'&&announcer&&m.unit===UNIT)announcer.setMute(!!m.muted);
     else if(m.type==='unit')unitFns.forEach(f=>safe(f,m));
     else if(m.type==='meter')meterFns.forEach(f=>safe(f,m));
   });
@@ -121,6 +122,9 @@
     micsState(){const l=Object.values(mics).filter(x=>x.live);return {live:l.length>0,muted:l.length>0&&l.every(x=>x.muted)}},
     onMics(fn){muteFns.push(fn);post({type:'ask'})},
     setAllMuted(v){post({type:'mute-all',muted:!!v})},
+    // each mic unit's own state, and muting one from outside it (the mixer's mute buttons)
+    mics(){return JSON.parse(JSON.stringify(mics))},
+    setUnitMuted(unit,v){post({type:'mute-unit',unit,muted:!!v})},
     // used by units that send your mic out: state() returns {live, muted}; setMute(on) mutes or unmutes it
     announcer(a){announcer=a;this.announce()},
     announce(){if(announcer)post({type:'mc',unit:UNIT,...announcer.state()})},

@@ -78,6 +78,7 @@ function keepJs() {
 
 async function api(req, res, parts) {
   const [, kind, unit, id] = parts; // /api/<kind>/<unit>/<id>
+  if (kind === 'info') return send(res, 200, { tracks: true }); // what this server can do: takes with one file per track
   if (kind === 'settings' && req.method === 'PUT') {
     const changes = JSON.parse((await readBody(req, 4 * 1024 * 1024)).toString() || '{}');
     const file = path.join(SAVED, 'settings.json'), all = readJson(file, {});

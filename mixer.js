@@ -129,14 +129,20 @@ R.onMeter(m=>{if(!live.has(m.unit)){live.set(m.unit,newMeter());renderUnits()}li
 {let last=performance.now();const tick=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;
   if(open)for(const [u,s] of live){ballistics(s,s.inst,now,dt);drawMeter(document.querySelector(`#mxunits .ch[data-unit="${u}"] .mtr`),s)}
   requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+// a unit that sends your mic out has its own mute (the one in the unit, and the rack's mute mics button):
+// its mixer button is that same mute, so all three always agree. other units use the mixer's own mute
+const micUnit=u=>!!R.mics()[u]?.live;
+const mutedOf=u=>micUnit(u)?!!R.mics()[u].muted:!!R.config().units[u]?.mute;
+function syncMutes(){document.querySelectorAll('#mxunits .ch').forEach(ch=>{if(micUnit(ch.dataset.unit)&&R.config().units[ch.dataset.unit]?.mute)R.update(c=>{c.units[ch.dataset.unit]={...c.units[ch.dataset.unit],mute:false}});const b=ch.querySelector('[data-mute]'),m=mutedOf(ch.dataset.unit);b.classList.toggle('on',m);b.textContent=m?'muted':'mute';b.setAttribute('aria-pressed',m)})}
+R.onMics(()=>syncMutes());
 function renderUnits(){
   if(!open)return;
   const cfg=R.config(),box=$('mxunits'),units=[...live.keys()];
   $('mxnoUnits').hidden=units.length>0;
   const have=[...box.children].map(c=>c.dataset.unit).join();
   if(have===units.join())return;   // only rebuild when the list changes, so a fader being dragged isn't replaced
-  box.innerHTML=units.map(u=>{const s=cfg.units[u]||{},g=Math.round((s.gain??1)*100);
-    return `<div class="ch" data-unit="${u}"><span class="cn">${nameOf(u)}${recorded(u)?'':'<small>not recorded</small>'}</span><span class="seg"><button data-mute class="${s.mute?'on':''}" aria-pressed="${!!s.mute}">${s.mute?'muted':'mute'}</button></span>
+  box.innerHTML=units.map(u=>{const s=cfg.units[u]||{},g=Math.round((s.gain??1)*100),m=mutedOf(u);
+    return `<div class="ch" data-unit="${u}"><span class="cn">${nameOf(u)}${recorded(u)?'':'<small>not recorded</small>'}</span><span class="seg"><button data-mute class="${m?'on':''}" aria-pressed="${m}">${m?'muted':'mute'}</button></span>
       <div class="lv"><input type="range" min="0" max="150" step="1" value="${g}" aria-label="${nameOf(u)} level"><span class="val">${g}%</span></div>${meterHtml}</div>`}).join('');
 }
 $('mxunits').addEventListener('input',e=>{
@@ -145,8 +151,10 @@ $('mxunits').addEventListener('input',e=>{
 });
 $('mxunits').addEventListener('click',e=>{
   const b=e.target.closest('[data-mute]');if(!b)return;const u=b.closest('.ch').dataset.unit;
-  R.update(c=>{const s=c.units[u]||{};c.units[u]={...s,mute:!s.mute}});
-  const m=!!R.config().units[u].mute;b.classList.toggle('on',m);b.textContent=m?'muted':'mute';b.setAttribute('aria-pressed',m);
+  const m=!mutedOf(u);
+  // a mic unit mutes itself; any old mixer-only mute on it is cleared so it can't stay silent unseen
+  if(micUnit(u)){if(R.config().units[u]?.mute)R.update(c=>{c.units[u]={...c.units[u],mute:false}});R.setUnitMuted(u,m)}
+  else{R.update(c=>{c.units[u]={...(c.units[u]||{}),mute:m}});syncMutes()}
 });
 R.ask();
 
@@ -174,8 +182,13 @@ async function post(meta,blob){
   const r=await fetch(`/api/takes/${UNIT}?meta=${encodeURIComponent(JSON.stringify(meta))}`,{method:'POST',body:blob,headers:{'Content-Type':blob.type||'audio/webm'}});
   if(!r.ok)throw new Error('upload failed');return r.json();
 }
+// a server started before takes had tracks saves each track as a loose file. check first, and if it's that old,
+// keep the take in this browser and say to restart it: the take moves to the folder once it has
+let serverOk$=null;
+const serverOk=()=>serverOk$||(serverOk$=fetch('/api/info').then(r=>r.ok?r.json():{}).then(j=>!!j.tracks).catch(()=>false));
 async function upload(t){
   try{
+    if(!await serverOk()){$('mxrecNote').textContent='your local server is running old code: restart it (stop npm start and run it again). takes stay in this browser till then.';return null}
     if(!t.tracks?.length)return await post(metaOf(t),t.blob);       // an old single-file take
     let saved=null;for(const tr of t.tracks)saved=await post({...metaOf(t),track:{unit:tr.unit,name:tr.name,peaks:tr.peaks}},tr.blob);
     return saved;
@@ -270,7 +283,7 @@ async function stopRecording(){
   await Promise.all(Object.values(R0.tracks).map(t=>t.done));
   setTimeout(()=>R0.ctx.close(),100);
   if(used.length)await finishTake(used.map(([u,t])=>({unit:u,name:nameOf(u),blob:new Blob(t.chunks,{type:t.rec.mimeType||'audio/webm'})})),R0.started);
-  $('mxrecNote').textContent='records the mixing units: mic channel, vocoder, instruments';
+  if(!/old code/.test($('mxrecNote').textContent))$('mxrecNote').textContent='records the mixing units: mic channel, vocoder, instruments';
 }
 $('mxrec').onclick=()=>recording?stopRecording():startRecording();
 if(typeof MediaRecorder==='undefined'){$('mxrec').disabled=true;$('mxrecNote').textContent="this browser can't record"}
