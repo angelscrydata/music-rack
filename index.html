@@ -106,6 +106,7 @@ const TOOLS=[
   {id:'key-finder',name:'key finder',what:'song → key + chords',blurb:'play a song, get its key and the chords that fit'},
   {id:'pitch-map', name:'pitch map', what:'sing in tune',       blurb:'sing and watch your pitch live: tuner, drone, exercises'},
   {id:'mic-channel',name:'mic channel',what:'live vocals + fx',  blurb:'sing through your speakers with reverb, echo and old timey radio, and record takes',keep:true},
+  {id:'vocoder',   name:'vocoder',   what:'sing in chords',     blurb:'hold a chord on the keyboard and sing: your voice becomes the chord. has an imogen heap setting'},
 ];
 const $=id=>document.getElementById(id),stage=$('stage'),frames={};
 $('list').innerHTML=TOOLS.map(t=>`<button class="unit" role="tab" data-id="${t.id}" aria-label="${t.name}" title="${t.name}: ${t.blurb}"><span class="nm">${t.name}</span><span class="tag">${t.what}</span></button>`).join('');
