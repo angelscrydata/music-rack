@@ -29,7 +29,7 @@
   };
   let cfg=read();
   const write=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}post({type:'cfg',cfg});changed()};
-  const fns=[],mcFns=[],unitFns=[],meterFns=[];
+  const fns=[],mcFns=[],unitFns=[],meterFns=[],muteFns=[];
   const safe=(f,...a)=>{try{f(...a)}catch(e){console.warn(e)}};
   const micFor=role=>{
     const pick=r=>Object.keys(cfg.roles).find(id=>cfg.roles[id].role===r)||'';
@@ -49,12 +49,17 @@
   }
 
   let mc={live:false,muted:false},announcer=null;
+  const mics={};   // unit -> {live, muted}: every unit sending your mic to the speakers (mic channel, vocoder)
   bc&&bc.addEventListener('message',e=>{
     const m=e.data||{};
     if(m.type==='cfg'){cfg=m.cfg;changed()}
-    else if(m.type==='mc'){mc={live:!!m.live,muted:!!m.muted};mcFns.forEach(f=>safe(f,{...mc}))}
-    else if(m.type==='ask'){if(announcer)post({type:'mc',...announcer.state()});liveOuts().forEach(u=>post({type:'unit',unit:u,live:true}))}
-    else if(m.type==='mc-mute'&&announcer)announcer.toggleMute();
+    else if(m.type==='mc'){
+      const u=m.unit||'mic-channel';mics[u]={live:!!m.live,muted:!!m.muted};
+      if(u==='mic-channel'){mc={...mics[u]};mcFns.forEach(f=>safe(f,{...mc}))}
+      muteFns.forEach(f=>safe(f,api.micsState()));
+    }
+    else if(m.type==='ask'){api.announce();liveOuts().forEach(u=>post({type:'unit',unit:u,live:true}))}
+    else if(m.type==='mute-all'&&announcer)announcer.setMute(!!m.muted);
     else if(m.type==='unit')unitFns.forEach(f=>safe(f,m));
     else if(m.type==='meter')meterFns.forEach(f=>safe(f,m));
   });
@@ -109,14 +114,17 @@
     // the mic channel's state, for everyone else
     get micChannel(){return {...mc}},
     onMicChannel(fn){mcFns.push(fn);post({type:'ask'})},
-    toggleMicChannelMute(){post({type:'mc-mute'})},
-    // used by the mic channel itself: state() returns {live, muted}; toggleMute() flips its mute
+    // the rack's mute mics button: {live: any unit sending your mic out, muted: all of those muted}
+    micsState(){const l=Object.values(mics).filter(x=>x.live);return {live:l.length>0,muted:l.length>0&&l.every(x=>x.muted)}},
+    onMics(fn){muteFns.push(fn);post({type:'ask'})},
+    setAllMuted(v){post({type:'mute-all',muted:!!v})},
+    // used by units that send your mic out: state() returns {live, muted}; setMute(on) mutes or unmutes it
     announcer(a){announcer=a;this.announce()},
-    announce(){if(announcer)post({type:'mc',...announcer.state()})},
+    announce(){if(announcer)post({type:'mc',unit:UNIT,...announcer.state()})},
   };
   window.rackMic=api;
   addEventListener('pagehide',()=>{
-    if(announcer)post({type:'mc',live:false,muted:false});
+    if(announcer)post({type:'mc',unit:UNIT,live:false,muted:false});
     liveOuts().forEach(u=>post({type:'unit',unit:u,live:false}));
   });
 })();

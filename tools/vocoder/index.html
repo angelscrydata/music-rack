@@ -529,7 +529,9 @@ async function start(){
   keepAwake(true);report();
 }
 // inside music rack the vocoder keeps running when you switch units: its light in the list blinks while it's on
-const report=()=>{if(parent!==window)try{parent.postMessage({unit:'vocoder',live:!!ctx},location.origin)}catch(e){}};
+const report=()=>{if(parent!==window)try{parent.postMessage({unit:'vocoder',live:!!ctx},location.origin)}catch(e){}window.rackMic?.announce()};
+// the rack's mute mics button mutes this too
+window.rackMic?.announcer({state:()=>({live:!!ctx,muted:!!ctx&&muted}),setMute:on=>{if(nodes&&on!==muted){setMute(on);say(on?'muted from the rack':'unmuted from the rack')}}});
 function stop(){
   guard.reset();cancelAnimationFrame(raf);
   stream?.getTracks().forEach(t=>t.stop());ctx?.close();
@@ -796,7 +798,7 @@ async function howlRisk(){
   return !/head ?phones?|headset|earbuds?|airpods|buds|earphones?/i.test(out);
 }
 function setMute(on){
-  muted=on;applyLevels();
+  muted=on;applyLevels();window.rackMic?.announce();
   $('mute').classList.toggle('on',on);$('mute').textContent=on?'muted':'mute';$('ledMute').classList.toggle('on',on);
 }
 $('mute').addEventListener('click',()=>nodes&&setMute(!muted));

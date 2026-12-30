@@ -52,7 +52,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .units .more{margin-top:auto;padding:8px 2px 0;text-align:center;font:16px/1.2 VT323,monospace;color:#5a4f5e;border-top:1px dashed #2e2632}
 
 /* the mic channel's mute, in reach from any unit while it's live */
-.mcmute{all:unset;box-sizing:border-box;cursor:pointer;margin-top:4px;padding:6px 8px;text-align:center;font:18px/1 VT323,monospace;color:#ff9ee0;background:#1a0b1f;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f}
+.mcmute{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:0 10px;font:20px/1 VT323,monospace;white-space:nowrap;color:#ff9ee0;background:#1a0b1f;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f}
 .mcmute:hover{background:#241029;color:#ffe3f6}.mcmute:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .mcmute.on{background:var(--sun);color:#1a0414;border-color:#ffe0f5 #99135f #99135f #ffe0f5}
 .mcmute[hidden]{display:none}
@@ -100,11 +100,13 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .mixbtn.rec::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff3fb8;box-shadow:0 0 6px #ff3fb8;animation:live .8s steps(2) infinite}
 /* open, the mixer takes a column of its own on the right and the unit moves over to make room */
 .rack.mixing{grid-template-columns:200px minmax(0,1fr) 350px;max-width:1860px}
-.mx{grid-column:3;grid-row:2;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
+/* it runs the full height, top to bottom, and the header and footer stop short of it */
+.rack.mixing>.head,.rack.mixing>.tx{grid-column:1/3}
+.mx{grid-column:3;grid-row:1/-1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
   scrollbar-width:thin;scrollbar-color:#4a2d52 transparent}
 @media(max-width:1300px){.rack.mixing{grid-template-columns:86px minmax(0,1fr) 320px}}
 /* phones: no room for a column, so it slides over the unit */
-@media(max-width:760px){.rack.mixing{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){.rack.mixing{grid-template-columns:minmax(0,1fr)}.rack.mixing>.head,.rack.mixing>.tx{grid-column:1/-1}
   .mx{position:fixed;top:8px;right:8px;bottom:8px;width:calc(100vw - 16px);z-index:20;box-shadow:-20px 0 60px #000c}}
 .mx h2{font:600 22px/1 "Chakra Petch",sans-serif;margin:0}
 .mxhd{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -150,11 +152,10 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 </head>
 <body>
 <div class="rack">
- <header class="plate head"><h1>music rack <span class="px">acd-r1</span></h1><span class="hr"><span class="eng">runs in your browser · nothing uploaded</span><button class="mixbtn" id="mixbtn" aria-expanded="false" aria-controls="mixer" title="mics, speakers, levels and recording">mixer</button></span></header>
+ <header class="plate head"><h1>music rack <span class="px">acd-r1</span></h1><span class="hr"><span class="eng">runs in your browser · nothing uploaded</span><button class="mcmute" id="mcmute" hidden title="mute every unit sending your mic to the speakers (mic channel, vocoder)">mute mics</button><button class="mixbtn" id="mixbtn" aria-expanded="false" aria-controls="mixer" title="mics, speakers, levels and recording">mixer</button></span></header>
  <nav class="plate units" aria-label="tools">
   <span class="eng">units</span>
   <div id="list" role="tablist" aria-orientation="vertical" style="display:contents"></div>
-  <button class="mcmute" id="mcmute" hidden title="mute or unmute the mic channel from any unit">mute mic</button>
   <span class="more">more units soon</span>
  </nav>
  <main class="stage" id="stage"></main>
@@ -250,10 +251,11 @@ function fit(){
   ro=new ResizeObserver(set);ro.observe(f.contentDocument.body);set();
 }
 phone.addEventListener('change',fit);
-// the mic channel's mute in the rail: shown while it's live, works from any unit
-const mm=$('mcmute');
-window.rackMic?.onMicChannel(s=>{mm.hidden=!s.live;mm.classList.toggle('on',s.muted);mm.textContent=s.muted?'mic muted':'mute mic'});
-mm.onclick=()=>window.rackMic?.toggleMicChannelMute();
+// mute mics in the header: shown while a unit is sending your mic to the speakers (mic channel, vocoder),
+// and mutes all of them at once from any unit
+const mm=$('mcmute');let mmState={live:false,muted:false};
+window.rackMic?.onMics(s=>{mmState=s;mm.hidden=!s.live;mm.classList.toggle('on',s.muted);mm.textContent=s.muted?'mics muted':'mute mics';mm.setAttribute('aria-pressed',s.muted)});
+mm.onclick=()=>window.rackMic?.setAllMuted(!mmState.muted);
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 let first=location.hash.slice(1);
 if(!TOOLS.some(t=>t.id===first)){try{first=localStorage.getItem('music-rack')}catch(e){}}

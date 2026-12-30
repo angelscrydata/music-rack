@@ -13,14 +13,14 @@ Browser music tools in one rack. Pick a unit on the left and goof off with it. E
 
 Each unit remembers its own settings. Switching units closes the one you were on, so its mic and sound stop with it. The exceptions are the mic channel and the vocoder: they keep running, so your mic doesn't cut out mid-song (and a chord on hold keeps sounding while you look at pitch map), and their lights blink in the list while they're live. Go back to one to turn it off. Each unit has its own link, like `#pitch-map`, if you want to bookmark or share one.
 
-**The mixer** (the button at the top right) is where mics, speakers, levels and recording live, for every unit at once. It opens as a column on the right and the unit moves over to make room, so you can keep playing while it's open:
+**The mixer** (the button at the top right) is where mics, speakers, levels and recording live, for every unit at once. It opens as a column down the right side, top to bottom, and the unit moves over to make room, so you can keep playing while it's open:
 
 - **speakers**: one choice for everything.
 - **inputs**: one strip per mic plugged in. Give each one a job: **voice** (mic channel, pitch map, vocoder) or **instr** (key finder and the instrument units), or **off**. A handheld mic on voice and the laptop's mic by the amp on instrument is the idea. Each mic has a level and a meter, so you can tap a mic and see which one it is. With no mic picked for a job, units use a USB mic if one's plugged in. Pretend mics that apps like Zoom add are hidden unless you ask for them.
 - **units**: one strip per unit making sound, with a level, a mute and a meter.
 - **record**: records everything you hear from the rack, and keeps the takes (rename, play, save, delete).
 
-The mic channel can stay on while you use the other units, so you can practise in pitch map or play the vocoder hearing yourself with your reverb and effects. While it's on, a **mute mic** button sits in the rail, and the vocoder sends only the chord, since your voice is already coming out of the mic channel. Each unit still plays straight to the speakers, so the mixer adds no delay to your live voice. `rack-mic.js` and `mixer.js` handle this; opened on their own, outside the rack, the units keep their own mic menus.
+The mic channel can stay on while you use the other units, so you can practise in pitch map or play the vocoder hearing yourself with your reverb and effects. While it or the vocoder is on, a **mute mics** button sits in the header at the top and mutes both at once, from any unit. And the vocoder sends only the chord, since your voice is already coming out of the mic channel. Each unit still plays straight to the speakers, so the mixer adds no delay to your live voice. `rack-mic.js` and `mixer.js` handle this; opened on their own, outside the rack, the units keep their own mic menus.
 
 On a laptop or desktop the units sit down the left side, and on small windows they shrink to just their names. On a phone they become a row across the top.
 

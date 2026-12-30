@@ -53,4 +53,4 @@ It can't fix a room on its own. If the speakers still howl, turn the volume down
 
 ## Across the rack
 
-Inside music rack, the mixer picks the mic and speakers, so this channel's own menus are hidden: it uses whichever mic the mixer calls your **voice**. The channel keeps running while you use other units: pitch map still follows your plain voice, and the vocoder adds only its chord on top of your voice from here. While it's on, **mute mic** in the rack's rail mutes it from anywhere, and its fader in the mixer sets how loud it is.
+Inside music rack, the mixer picks the mic and speakers, so this channel's own menus are hidden: it uses whichever mic the mixer calls your **voice**. The channel keeps running while you use other units: pitch map still follows your plain voice, and the vocoder adds only its chord on top of your voice from here. While it's on, **mute mics** in the rack's header mutes it (and the vocoder) from anywhere, and its fader in the mixer sets how loud it is.

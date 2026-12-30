@@ -584,7 +584,7 @@ function setMute(on){
 }
 $('mute').addEventListener('click',()=>nodes&&setMute(!muted));
 // the other units hear when this goes live, stops or mutes; the rack's rail can mute it from anywhere
-window.rackMic?.announcer({state:()=>({live:!!ctx,muted:!!ctx&&muted}),toggleMute:()=>{if(nodes){setMute(!muted);say(muted?'muted from the rack':'unmuted from the rack')}}});
+window.rackMic?.announcer({state:()=>({live:!!ctx,muted:!!ctx&&muted}),setMute:on=>{if(nodes&&on!==muted){setMute(on);say(on?'muted from the rack':'unmuted from the rack')}}});
 $('guard').addEventListener('click',()=>{prefs.guard=!prefs.guard;save();guard.reset();say(prefs.guard?'feedback guard on':'feedback guard off')});
 $('guard').classList.toggle('on',prefs.guard);
 const lowcutUi=()=>$('lowcut').classList.toggle('on',prefs.lowcut);
