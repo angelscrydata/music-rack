@@ -193,7 +193,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
      <span class="sp"></span>
      <details class="how"><summary>tips</summary>
       <div class="tips">
-       <p><b>how it works</b>pick a chord first: nothing plays until one is held. Then sing any note. The <i>harmonizer</i> retunes your own voice to every note of the chord at once, so it still sounds like you, only many of you. The <i>vocoder</i> plays the chord on a synth and shapes it with your mouth, the classic robot sound. With either one, no chord means no harmony.</p>
+       <p><b>how it works</b>with no chord held, your own voice comes through as it is, with the tone and space faders. Hold a chord and sing any note. The <i>harmonizer</i> retunes your own voice to every note of the chord at once, so it still sounds like you, only many of you. The <i>vocoder</i> plays the chord on a synth and shapes it with your mouth, the classic robot sound. With either one, no chord means no harmony.</p>
        <p><b>imogen heap</b>Hide and Seek was made with a vocal harmonizer, not a vocoder: her voice and a keyboard, nothing else. The imogen heap setting is the harmonizer with close chords, a low note under them, a slow slide between chords and a big room. Sing long, smooth vowels and change chords slowly.</p>
        <p><b>keys</b><kbd>A</kbd> to <kbd>J</kbd> (or <kbd>1</kbd> to <kbd>7</kbd>) play the seven chords of the key. Hold <kbd>shift</kbd> for the 7th chord. <kbd>space</kbd> stops the chord, <kbd>M</kbd> mutes.</p>
        <p><b>hold</b>on: a chord keeps playing until you pick another or click it again. Off: it plays only while you hold the key or the mouse button, like a piano.</p>
@@ -464,7 +464,7 @@ async function start(){
   const hp=bq('highpass',75,.7),input=g(),mute=g(),dry=g(0),mix=g(),master=g();
   const anIn=ctx.createAnalyser(),anOut=ctx.createAnalyser();anIn.fftSize=anOut.fftSize=1024;
   src.connect(hp).connect(input);input.connect(anIn);input.connect(mute);
-  mute.connect(dry).connect(master);
+  mute.connect(dry).connect(mix);   // your plain voice goes through tone and space like everything else
 
   // harmonizer
   let harm=null;const harmOut=g(0);
@@ -501,7 +501,7 @@ async function start(){
   const lowShelf=bq('lowshelf',300,.7),highShelf=bq('highshelf',3500,.7);
   mix.connect(lowShelf).connect(highShelf).connect(master);
   const conv=ctx.createConvolver();conv.buffer=room(ctx);const wet=g(0);
-  highShelf.connect(conv);dry.connect(conv);conv.connect(wet).connect(master);
+  highShelf.connect(conv);conv.connect(wet).connect(master);
   const limiter=ctx.createWaveShaper();limiter.curve=softClipCurve();
   const notches=[...Array(6)].map(()=>bq('peaking',1000,24,0));
   master.connect(notches[0]);for(let i=1;i<notches.length;i++)notches[i-1].connect(notches[i]);
@@ -519,7 +519,7 @@ async function start(){
   $('lat').textContent=ms?ms+'ms':'--';
   $('power').classList.add('on');$('power').textContent='mic off';$('ledPwr').classList.add('on');$('mute').disabled=false;
   if(!harm&&prefs.engine==='harm')say("this browser can't run the harmonizer. the vocoder still works.");
-  else say(ms>60?`${label} · ~${ms} ms is a lot of delay. wired speakers help.`:cur?`live: ${label}. sing.`:`live. nothing plays until you pick a chord: click one or press A to J, then sing.`);
+  else say(ms>60?`${label} · ~${ms} ms is a lot of delay. wired speakers help.`:cur?`live: ${label}. sing.`:`live: ${label}. that's your own voice. pick a chord (click one or press A to J) and you sing in harmony.`);
   if(risky){setMute(true);say("built-in mic: started muted so it can't howl. put on headphones, then press M to unmute.")}
   keepAwake(true);
 }
@@ -535,7 +535,7 @@ function stop(){
 }
 
 /* ---------- the chord you're holding ---------- */
-let cur=null;   // {deg,sev,p,up,bass,src}
+let cur=null,picked=false;   // {deg,sev,p,up,bass,src}
 function voiceList(){
   if(!cur)return [];
   const notes=(prefs.bass?[cur.bass]:[]).concat(cur.up),n=notes.length,sp=prefs.spread/100,dbl=prefs.double/100;
@@ -566,7 +566,8 @@ function applyVoices(){
 function applyLevels(){
   if(!nodes)return;const t=ctx.currentTime,n=nodes,harm=prefs.engine==='harm'&&n.harm;
   n.mute.gain.setTargetAtTime(muted?0:1,t,.01);
-  n.dry.gain.setTargetAtTime(prefs.voice/100,t,.03);
+  // no chord held: just your voice, as it is. a chord held: the chord takes over, with as much plain voice as the fader says
+  n.dry.gain.setTargetAtTime(cur?prefs.voice/100:1,t,.04);
   n.harmOut.gain.setTargetAtTime(harm?1:0,t,.03);
   n.vocOut.gain.setTargetAtTime(harm?0:1.4,t,.03);
   n.sib.gain.setTargetAtTime(cur?.5:0,t,.03);
@@ -583,9 +584,10 @@ function play(deg,sev,src){
   else if(sungRecently())say(`${chordName(p)} · ${ROMAN[prefs.mode][deg]}${sev?'7':''} of ${pcName(prefs.root)} ${prefs.mode}`);
   else say(prefs.engine==='harm'?`${chordName(p)}: sing any note and it becomes the chord.`:`${chordName(p)}: sing, talk or whisper.`);
 }
-function release(){if(!cur)return;cur=null;chordUi();applyAll();if(nodes&&!prefs.voice)say('chord off: pick another to hear the harmony.')}
+function release(){if(!cur)return;cur=null;chordUi();applyAll();if(nodes)say('chord off: back to your own voice.')}
 function chordUi(){
-  $('pads').classList.toggle('wait',!!nodes&&!cur);
+  if(cur)picked=true;
+  $('pads').classList.toggle('wait',!!nodes&&!cur&&!picked);
   document.querySelectorAll('.pad').forEach((b,i)=>b.classList.toggle('on',!!cur&&cur.deg===i));
   $('chordRo').textContent=cur?chordName(cur.p):'--';
   const lit=new Map();if(cur){if(prefs.bass)lit.set(cur.bass,'bass');cur.up.forEach(m=>lit.set(m,'up'))}
@@ -669,7 +671,6 @@ setInterval(()=>{
   const now=performance.now();
   if(now-heard<300&&now-hintT>4000){
     if(muted){say('muted: press M (or the mute button) to hear yourself.');hintT=now}
-    else if(!cur&&!prefs.voice){say("you're singing, but no chord is held. click a chord or press A to J.");hintT=now}
   }
 },100);
 
@@ -787,7 +788,7 @@ $('guard').addEventListener('click',()=>{prefs.guard=!prefs.guard;save();guard.r
 
 /* ---------- faders ---------- */
 const FADERS={
-  voice:{min:0,max:100,step:1,fmt:v=>v,label:['your voice','plain','your own voice, unchanged']},
+  voice:{min:0,max:100,step:1,fmt:v=>v,label:['your voice','under the chord','how much of your own voice stays in while a chord plays']},
   chord:{min:0,max:100,step:1,fmt:v=>v,label:['chord','harmony','the chord voices']},
   double:{min:0,max:100,step:1,fmt:v=>v,label:['double','choir','a second, slightly different voice on every note']},
   spread:{min:0,max:100,step:1,fmt:v=>v,label:['spread','stereo','how wide the voices spread left to right']},

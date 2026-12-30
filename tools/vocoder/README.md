@@ -16,7 +16,7 @@ Sing into your mic and hold a chord: your voice becomes the chord. Part of [musi
 - **harmonizer**: your own voice, retuned to every note of the chord at once. It finds the length of each cycle of your voice, cuts a grain two cycles long around the newest one, and lays copies down at each chord note's rate. A grain keeps the shape of your vowel, so the voices still sound like you, only many of you. Breaths and "s" sounds pass through, quieter, so words stay clear. The voices trail you by about two of your cycles, around 7 to 10 ms.
 - **vocoder**: a synth plays the chord, and 18 band filters on your mic open and close the same bands of the synth, so the synth says your words. The classic robot sound. Talking and whispering work too.
 
-No chord, no harmony: with either engine the chord voices only sound while a chord is held.
+With no chord held, your own voice comes through as it is, with the tone and space faders. Hold a chord and the chord voices take over; the **your voice** fader sets how much of your plain voice stays in under them.
 
 ## Settings
 
@@ -25,7 +25,7 @@ No chord, no harmony: with either engine the chord voices only sound while a cho
 
 ## Faders
 
-your voice (plain, unchanged), chord (the harmony voices), double (a second, slightly different voice on every note), spread (left to right), formant (deeper or smaller sounding without changing the notes), glide (how slowly voices slide to a new chord), space (reverb), tone (warm to bright).
+your voice (how much plain voice stays in under a chord), chord (the harmony voices), double (a second, slightly different voice on every note), spread (left to right), formant (deeper or smaller sounding without changing the notes), glide (how slowly voices slide to a new chord), space (reverb), tone (warm to bright).
 
 ## Feedback
 
