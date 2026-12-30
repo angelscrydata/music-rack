@@ -162,7 +162,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 </head>
 <body>
 <div class="rack">
- <header class="plate head"><h1>music rack <span class="px">acd-r1</span></h1><span class="hr"><span class="eng">runs in your browser · nothing uploaded</span><button class="mcmute" id="mcmute" hidden title="mute every unit sending a mic to the speakers (mic channel, vocoder, instruments)">mute mics</button><button class="mixbtn" id="mixbtn" aria-expanded="false" aria-controls="mixer" title="mics, speakers, levels and recording">mixer</button></span></header>
+ <header class="plate head"><h1>music rack <span class="px">acd-r1</span></h1><span class="hr"><span class="eng">runs in your browser · nothing uploaded</span><button class="mcmute" id="mcmute" hidden title="mute every unit sending a mic to the speakers (mic channel, vocoder, instruments)">mute mics</button><button class="mixbtn" id="fsbtn" type="button" hidden title="fill the whole screen with the rack (esc to leave)">fullscreen</button><button class="mixbtn" id="mixbtn" aria-expanded="false" aria-controls="mixer" title="mics, speakers, levels and recording">mixer</button></span></header>
  <nav class="plate units" aria-label="tools">
   <div id="list" role="tablist" aria-orientation="vertical" style="display:contents"></div>
   <span class="more">more units soon</span>
@@ -270,6 +270,16 @@ phone.addEventListener('change',fit);
 const mm=$('mcmute');let mmState={live:false,muted:false};
 window.rackMic?.onMics(s=>{mmState=s;mm.hidden=!s.live;mm.classList.toggle('on',s.muted);mm.textContent=s.muted?'mics muted':'mute mics';mm.setAttribute('aria-pressed',s.muted)});
 mm.onclick=()=>window.rackMic?.setAllMuted(!mmState.muted);
+// fullscreen: the whole rack fills the screen; esc (or the button) leaves
+const fs=$('fsbtn'),fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){
+  fs.hidden=false;
+  fs.onclick=()=>{const d=document,el=d.documentElement;
+    if(fsOn())(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+    else{const go=el.requestFullscreen||el.webkitRequestFullscreen;const p=go&&go.call(el);if(p&&p.catch)p.catch(()=>{})}};
+  const fsUi=()=>{const on=fsOn();fs.classList.toggle('on',on);fs.textContent=on?'exit fullscreen':'fullscreen';fs.setAttribute('aria-pressed',on)};
+  document.addEventListener('fullscreenchange',fsUi);document.addEventListener('webkitfullscreenchange',fsUi);
+}
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 let first=location.hash.slice(1);
 if(!TOOLS.some(t=>t.id===first)){try{first=localStorage.getItem('music-rack')}catch(e){}}
