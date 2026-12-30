@@ -37,7 +37,8 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .head h1 .px{color:var(--sun);text-shadow:0 0 6px #ff3fb888}
 
 .units{display:flex;flex-direction:column;gap:6px;padding:20px 8px 12px}
-.units>.eng{padding:0 2px 2px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.units .grp{display:block;padding:0 2px 2px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.units .grp~.grp{margin-top:12px;padding-top:10px;border-top:1px dashed #2e2632}
 /* a unit: LED, name, model tag. slim, like a rack switch */
 .unit{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:8px 1fr;gap:1px 14px;align-items:center;padding:8px 8px 8px 12px;
   background:#120d14;border:2px solid;border-color:#2e2632 #050306 #050306 #2e2632;transition:background .12s}
@@ -74,7 +75,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 /* narrower screens: just the LED and model tag */
 @media(max-width:1300px){
   .rack{grid-template-columns:86px minmax(0,1fr)}
-  .units{padding:20px 7px 12px}.units>.eng,.unit .tag,.units .more{display:none}
+  .units{padding:20px 7px 12px}.unit .tag,.units .more{display:none}.units .grp{font-size:10px;letter-spacing:.06em;text-align:center;padding:0}
   .unit{grid-template-columns:1fr;justify-items:center;gap:6px;padding:9px 4px;text-align:center}
   .unit::before{grid-row:auto}.unit .nm{font-size:13px}
 }
@@ -82,7 +83,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 @media(max-width:760px){
   html,body{height:auto}
   .rack{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto}
-  .units{flex-direction:row;padding:12px 16px}
+  .units{flex-direction:row;padding:12px 16px}.units .grp{display:none}
   .unit{flex:1}.unit .nm{display:block}
   .unit{grid-template-columns:8px auto;gap:8px;justify-content:center}.unit .tag{display:none}
   .stage{height:max(640px,85vh)}
@@ -100,9 +101,9 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .mixbtn.rec::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff3fb8;box-shadow:0 0 6px #ff3fb8;animation:live .8s steps(2) infinite}
 /* open, the mixer takes a column of its own on the right and the unit moves over to make room */
 .rack.mixing{grid-template-columns:200px minmax(0,1fr) 350px;max-width:1860px}
-/* it runs the full height, top to bottom, and the header and footer stop short of it */
+/* it runs from the top of the header to the bottom of the unit, and the header stops short of it */
 .rack.mixing>.head,.rack.mixing>.tx{grid-column:1/3}
-.mx{grid-column:3;grid-row:1/-1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
+.mx{grid-column:3;grid-row:1/3;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
   scrollbar-width:thin;scrollbar-color:#4a2d52 transparent}
 @media(max-width:1300px){.rack.mixing{grid-template-columns:86px minmax(0,1fr) 320px}}
 /* phones: no room for a column, so it slides over the unit */
@@ -154,7 +155,6 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 <div class="rack">
  <header class="plate head"><h1>music rack <span class="px">acd-r1</span></h1><span class="hr"><span class="eng">runs in your browser · nothing uploaded</span><button class="mcmute" id="mcmute" hidden title="mute every unit sending your mic to the speakers (mic channel, vocoder)">mute mics</button><button class="mixbtn" id="mixbtn" aria-expanded="false" aria-controls="mixer" title="mics, speakers, levels and recording">mixer</button></span></header>
  <nav class="plate units" aria-label="tools">
-  <span class="eng">units</span>
   <div id="list" role="tablist" aria-orientation="vertical" style="display:contents"></div>
   <span class="more">more units soon</span>
  </nav>
@@ -195,13 +195,15 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 // mid-song when you peek at another unit. it tells the rack when it's live, and its LED in the list blinks.
 // a new tool is a folder under tools/ plus one line here (the blurb shows as a hover hint).
 const TOOLS=[
-  {id:'key-finder',name:'key finder',what:'song → key + chords',blurb:'play a song, get its key and the chords that fit'},
-  {id:'pitch-map', name:'pitch map', what:'sing in tune',       blurb:'sing and watch your pitch live: tuner, drone, exercises'},
-  {id:'mic-channel',name:'mic channel',what:'live vocals + fx',  blurb:'sing through your speakers with reverb, echo and old timey radio',keep:true},
-  {id:'vocoder',   name:'vocoder',   what:'sing in chords',     blurb:'hold a chord on the keyboard and sing: your voice becomes the chord. has an imogen heap setting',keep:true},
+  {id:'key-finder',group:'practice',name:'key finder',what:'song → key + chords',blurb:'play a song, get its key and the chords that fit'},
+  {id:'pitch-map',group:'practice', name:'pitch map', what:'sing in tune',       blurb:'sing and watch your pitch live: tuner, drone, exercises'},
+  {id:'mic-channel',group:'mixing',name:'mic channel',what:'live vocals + fx',  blurb:'sing through your speakers with reverb, echo and old timey radio',keep:true},
+  {id:'vocoder',group:'mixing',   name:'vocoder',   what:'sing in chords',     blurb:'hold a chord on the keyboard and sing: your voice becomes the chord. has an imogen heap setting',keep:true},
 ];
 const $=id=>document.getElementById(id),stage=$('stage'),frames={};
-$('list').innerHTML=TOOLS.map(t=>`<button class="unit" role="tab" data-id="${t.id}" aria-label="${t.name}" title="${t.name}: ${t.blurb}"><span class="nm">${t.name}</span><span class="tag">${t.what}</span></button>`).join('');
+// units come in two sections: practice (learning by ear and on your instrument) and mixing (live sound)
+const GROUPS=[['practice','practice'],['mixing','mixing']];
+$('list').innerHTML=GROUPS.map(([g,label])=>`<span class="eng grp">${label}</span>`+TOOLS.filter(t=>t.group===g).map(t=>`<button class="unit" role="tab" data-id="${t.id}" aria-label="${t.name}" title="${t.name}: ${t.blurb}"><span class="nm">${t.name}</span><span class="tag">${t.what}</span></button>`).join('')).join('');
 
 let cur=null;
 function frameFor(t){
