@@ -10,7 +10,7 @@ const R=window.rackMic;if(!R)return;
 const $=id=>document.getElementById(id);
 const drawer=$('mixer'),btn=$('mixbtn');
 const nameOf=u=>document.querySelector(`.unit[data-id="${u}"]`)?.getAttribute('aria-label')||u.replace(/-/g,' ');
-// practice units (key finder, pitch map) are for learning: their drones and example songs stay out of takes
+// practice units (key finder, pitch map, guitar, bass) are for learning: their drones and example songs stay out of takes
 const recorded=u=>document.querySelector(`.unit[data-id="${u}"]`)?.dataset.group!=='practice';
 const cleanLabel=l=>(l||'').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'').replace(/[<>&]/g,'');
 let open=false;
@@ -77,7 +77,7 @@ async function renderInputs(){
       ${role==='off'?'':meterHtml}</div>`}).join('');
   // nothing picked for a job means auto: a USB mic if one's plugged in, otherwise the computer's own
   const v=R.micFor('voice'),i=Object.keys(cfg.roles).find(k=>cfg.roles[k].role==='instrument');
-  $('mxinNote').innerHTML=`each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: instruments, key finder.`+
+  $('mxinNote').innerHTML=`each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: instruments, key finder, guitar, bass.`+
     (!v?' no voice mic picked: units use a USB mic if one is plugged in.':'')+(!i?' no instrument mic: it uses the voice mic.':'');
   startInputMeters();
 }

@@ -1,0 +1,19 @@
+# bass practice `bp-01`
+
+Tab practice for bass, in time.
+
+## How it works
+
+The tab scrolls right to left past a pink line. Play each note as it reaches the line. Each line is a string, G at the top; a number is the fret, 0 is the open string.
+
+- **drill**: **root fifth octave** (over chord progressions), **walking lines** (a 12-bar blues, one note per beat; on hard, the last note of each bar leans into the next chord), **scales** (pentatonic and major), **string crossing** (same fret across strings, octaves, then an arpeggio), **muting** (short notes with gaps, and x dead notes).
+- **level**: easy, medium or hard. Each sets a starting tempo (60, 80, 100); slide the tempo to suit you.
+- **beat**: a click, a simple drum beat, or nothing.
+- **count in**: four clicks before it starts.
+- **hear it**: plays the notes along with you, so you know how they should sound.
+- **listen**: uses the instrument mic (the **instr** job in the rack's mixer) to check each note. White is a hit, dim is a miss, and the score counts them. Single notes are checked by pitch; chords, strums and dead notes by when you hit them. Hear it goes quiet while listening, so the mic only hears you.
+- **endless**: on, it keeps making new bars. Off, it repeats four bars so you can drill them.
+
+Space starts and stops. Its sound goes through the rack's mixer (it has a level there) but stays out of recordings, like the other practice units.
+
+Part of [music rack](../../README.md). The engine is shared with the guitar unit, in `tools/tab-practice/`.

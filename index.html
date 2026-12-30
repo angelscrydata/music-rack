@@ -176,7 +176,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
   </section>
   <section>
    <h3>inputs</h3>
-   <p class="note" id="mxinNote">each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: instruments, key finder.</p>
+   <p class="note" id="mxinNote">each mic does one job. <b>voice</b>: mic channel, pitch map, vocoder. <b>instr</b>: instruments, key finder, guitar, bass.</p>
    <button id="mxallow" hidden>allow the mic to list your mics</button>
    <div id="mxins" style="display:grid;gap:6px"></div>
    <button class="linkish" id="mxvirt" hidden></button>
@@ -206,6 +206,8 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 const TOOLS=[
   {id:'key-finder',group:'practice',name:'key finder',what:'song → key + chords',blurb:'play a song, get its key and the chords that fit'},
   {id:'pitch-map',group:'practice', name:'pitch map', what:'sing in tune',       blurb:'sing and watch your pitch live: tuner, drone, exercises'},
+  {id:'guitar',group:'practice',   name:'guitar',    what:'tab practice',       blurb:'tab scrolls past a line in time: chord changes, spider, scales, string skipping, strumming'},
+  {id:'bass',group:'practice',     name:'bass',      what:'tab practice',       blurb:'tab scrolls past a line in time: root fifth octave, walking lines, scales, string crossing, muting'},
   {id:'mic-channel',group:'mixing',name:'mic channel',what:'live vocals + fx',  blurb:'sing through your speakers with reverb, echo and old timey radio',keep:true},
   {id:'vocoder',group:'mixing',   name:'vocoder',   what:'sing in chords',     blurb:'hold a chord on the keyboard and sing: your voice becomes the chord. has an imogen heap setting',keep:true},
   {id:'instruments',group:'mixing',name:'instruments',what:'drums, guitar, bass',blurb:'a mic for the band: drums, guitar, bass, whatever is in the room, on a setting that suits any instrument',keep:true},

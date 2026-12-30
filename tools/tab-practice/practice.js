@@ -1,0 +1,451 @@
+// tab practice: the engine behind the guitar and bass units.
+// - a tab scrolls right to left past a play line, in time with a click or a drum beat, after a count-in
+// - drills come in three levels, and go on forever (endless) or repeat four bars (loop)
+// - "hear it" plays the notes so you know how they should sound; "listen" uses the instrument mic to check
+//   whether you played each note, and in time
+// The page sets window.TAB_INST to 'guitar' or 'bass' before loading this.
+(()=>{
+const INST=window.TAB_INST==='bass'?'bass':'guitar';
+const $=id=>document.getElementById(id);
+const PREFS_KEY='tab-practice-'+INST;
+const R=window.rackMic;
+
+/* ---------- the instrument ---------- */
+// strings from lowest to highest, as midi notes
+const TUNING=INST==='bass'?[28,33,38,43]:[40,45,50,55,59,64];
+const NAMES=INST==='bass'?['E','A','D','G']:['E','A','D','G','B','e'];
+const NS=TUNING.length;
+const PC=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+
+/* ---------- building blocks for drills ---------- */
+// a bar is 4 beats of events: {t: beat in the bar, d: length in beats, kind, notes:[{s,f}], label, dir}
+// kind: note (one note), chord (a shape, strummed once), strum (a strum, arrow above), dead (muted x), rest
+const note=(t,d,s,f)=>({t,d,kind:'note',notes:[{s,f}]});
+const rhythm=n=>[...Array(n)].map((_,i)=>({t:i*4/n,d:4/n}));   // n even notes in a bar
+// every note of a scale in a window of frets, lowest to highest. a note that's in reach on two strings goes on
+// the higher string, the way it's played in position
+function scaleNotes(root,ints,lo,hi){
+  const out=[];
+  for(let s=0;s<NS;s++)for(let f=Math.max(0,lo);f<=hi;f++){const m=TUNING[s]+f;if(ints.includes(((m-root)%12+12)%12))out.push({s,f,m})}
+  out.sort((a,b)=>a.m-b.m||b.s-a.s);
+  return out.filter((n,i)=>i===0||n.m!==out[i-1].m);
+}
+// where to play a pitch: on a low string (for roots), near a fret
+function rootAt(pc,near,strings=[0,1]){
+  let best=null;
+  for(const s of strings)for(let f=0;f<=14;f++)if((TUNING[s]+f)%12===pc){const c=Math.abs(f-near)+(s*.1);if(!best||c<best.c)best={s,f,c}}
+  return best;
+}
+function placeMidi(m,near){
+  let best=null;
+  for(let s=0;s<NS;s++){const f=m-TUNING[s];if(f<0||f>15)continue;const c=Math.abs(f-near);if(!best||c<best.c)best={s,f,c}}
+  return best||{s:0,f:Math.max(0,m-TUNING[0])};
+}
+// a drill that's a stream of single notes, cut into bars of n notes
+function streamBars(st,next,n){
+  return ()=>({events:rhythm(n).map(r=>{const p=next(st);return p?{...note(r.t,r.d,p.s,p.f)}:{t:r.t,d:r.d,kind:'rest',notes:[]}})});
+}
+const upDown=list=>[...list,...list.slice(1,-1).reverse()];
+// frets for a major scale with its root at fret r on a low string: one fret behind to three ahead, or 0 to 4 in open position
+const majorWin=r=>r>=1?[r-1,r+3]:[0,4];
+const MINOR_PENT=[0,3,5,7,10],MAJOR=[0,2,4,5,7,9,11],MAJ_PENT=[0,2,4,7,9];
+
+/* ---------- guitar ---------- */
+const CHORDS={
+  G:[3,2,0,0,0,3],C:[-1,3,2,0,1,0],D:[-1,-1,0,2,3,2],Em:[0,2,2,0,0,0],Am:[-1,0,2,2,1,0],
+  E:[0,2,2,1,0,0],A:[-1,0,2,2,2,0],Dm:[-1,-1,0,2,3,1],F:[1,3,3,2,1,1],Bm:[-1,2,4,4,3,2],B7:[-1,2,1,2,0,2],
+};
+const shape=n=>CHORDS[n].map((f,s)=>f<0?null:{s,f}).filter(Boolean);
+// keys a scale can sit in, by where the root is on the low string
+const KEYS={easy:[['A',5]],medium:[['A',5],['E',0],['G',3]],hard:[['A',5],['E',0],['G',3],['C',8],['D',10]]};
+const pcOf=n=>PC.indexOf(n);
+
+const GUITAR={
+  changes:{name:'chord changes',what:'switch between two chords, in time',
+    make(L){
+      const pools={easy:[['Em','Am'],['G','C'],['D','G'],['Em','G'],['C','Am'],['A','D']],
+        medium:[['G','D'],['C','G'],['Am','E'],['D','A'],['Em','C'],['Dm','Am'],['E','A'],['G','Em']],
+        hard:[['C','F'],['F','G'],['Bm','G'],['D','Bm'],['Am','F'],['E','B7'],['F','Dm']]}[L];
+      let i=0,k=0;
+      return ()=>{
+        const pair=pools[Math.floor(k/4)%pools.length];k++;
+        const per=L==='easy'?1:L==='medium'?2:4,ev=[];   // strums per bar: one, two, or four
+        for(let j=0;j<per;j++){const c=L==='hard'?pair[j<2?0:1]:pair[i%2];ev.push({t:j*4/per,d:4/per,kind:'chord',notes:shape(c),label:j===0||L==='hard'&&j===2?c:''})}
+        i++;return {events:ev};
+      };
+    }},
+  spider:{name:'spider',what:'1 2 3 4, one finger per fret, across every string',
+    make(L){
+      const order=L==='hard'?[0,2,1,3]:[0,1,2,3];let pos=5;const st={q:[]};
+      const fill=()=>{
+        for(let s=0;s<NS;s++)for(const o of order)st.q.push({s,f:pos+o});
+        for(let s=NS-1;s>=0;s--)for(const o of [...order].reverse())st.q.push({s,f:pos+o});
+        if(L!=='easy')pos=pos>=9?5:pos+1;
+      };
+      return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='easy'?4:8);
+    }},
+  scales:{name:'scales',what:'pentatonic and major, up and down',
+    make(L){
+      const st={q:[],k:0};
+      const fill=()=>{
+        const [n,r]=KEYS[L][st.k%KEYS[L].length];st.k++;
+        const major=L==='hard'&&st.k%2===0;
+        const ns=major?scaleNotes(pcOf(n),MAJOR,...majorWin(r)):scaleNotes(pcOf(n),MINOR_PENT,r,r+3);
+        let seq=upDown(ns);
+        if(L==='hard'&&!major){seq=[];for(let i=0;i+3<ns.length;i++)seq.push(...ns.slice(i,i+4));for(let i=ns.length-1;i-3>=0;i--)seq.push(...ns.slice(i-3,i+1).reverse())}
+        st.q.push(...seq);
+      };
+      return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='easy'?4:8);
+    }},
+  skipping:{name:'string skipping',what:'jump over a string without hitting it',
+    make(L){
+      const st={q:[],k:0};
+      const fill=()=>{
+        const [n,r]=KEYS[L==='easy'?'easy':'medium'][st.k++%(L==='easy'?1:3)];
+        const ns=scaleNotes(pcOf(n),MINOR_PENT,r,r+3),by=s=>ns.filter(x=>x.s===s);
+        const gap=L==='hard'?3:2,up=[];
+        for(let s=0;s+gap<NS;s++)up.push(...by(s),...by(s+gap));
+        st.q.push(...up,...[...up].reverse());
+      };
+      return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='easy'?4:8);
+    }},
+  strumming:{name:'strumming',what:'down and up strums in a pattern',
+    make(L){
+      // patterns on an eighth-note grid: D down, U up, . a miss (keep your hand moving)
+      const pats={easy:['D.D.D.D.','D...D...','D.D.D.D.'],medium:['D.DU.UDU','D.D.DUDU','DUDUDUDU','D.DUD.DU'],hard:['D.DU.UDU','DUDU.UDU','D.DU.U.U','.UDU.UDU']}[L];
+      const progs=[['G','C','D','G'],['Em','C','G','D'],['Am','F','C','G'],['C','G','Am','F'],['D','A','Bm','G']];
+      const pool=L==='easy'?[['G','C','G','D'],['Em','Am','Em','Am'],['A','D','A','D']]:progs;
+      let k=0;
+      return ()=>{
+        const prog=pool[Math.floor(k/4)%pool.length],c=prog[k%4],p=pats[Math.floor(k/4)%pats.length];k++;
+        const ev=[];
+        for(let i=0;i<8;i++){if(p[i]==='.')continue;ev.push({t:i/2,d:.5,kind:'strum',dir:p[i],notes:shape(c),label:ev.length?'':c})}
+        return {events:ev};
+      };
+    }},
+};
+
+/* ---------- bass ---------- */
+// progressions as scale degrees (semitones above the key) and chord quality
+const PROGS={easy:[[0,5,7,0]],medium:[[0,5,7,0],[0,9,5,7]],hard:[[0,9,5,7],[0,5,9,7],[0,7,9,5]]};
+const BKEYS={easy:[['A',5]],medium:[['A',5],['G',3],['C',8]],hard:[['A',5],['G',3],['C',8],['E',0],['D',5]]};
+const BASS={
+  rfo:{name:'root fifth octave',what:'the root, the fifth above it, the root an octave up',
+    make(L){
+      let k=0;
+      return ()=>{
+        const key=BKEYS[L][Math.floor(k/8)%BKEYS[L].length],prog=PROGS[L][Math.floor(k/4)%PROGS[L].length],deg=prog[k%4];k++;
+        const pc=(pcOf(key[0])+deg)%12,r=rootAt(pc,key[1]),R0={s:r.s,f:r.f},F5={s:r.s+1,f:r.f+2},O8={s:r.s+2,f:r.f+2};
+        const seq=L==='easy'?[R0,F5]:L==='medium'?[R0,F5,O8,F5]:[R0,R0,F5,F5,O8,O8,F5,F5];
+        const ev=rhythm(seq.length).map((x,i)=>note(x.t,x.d,seq[i].s,seq[i].f));
+        ev[0].label=PC[pc]+(deg===9?'m':'');
+        return {events:ev};
+      };
+    }},
+  walking:{name:'walking lines',what:'a 12-bar blues, one note per beat',
+    make(L){
+      const BLUES=[0,0,0,0,5,5,0,0,7,5,0,7];let k=0;
+      const keys=L==='easy'?[['A',5]]:[['A',5],['E',0],['G',3]];
+      return ()=>{
+        const key=keys[Math.floor(k/12)%keys.length],kp=pcOf(key[0]),bar=k%12,deg=BLUES[bar],nextDeg=BLUES[(bar+1)%12];k++;
+        const root=rootAt((kp+deg)%12,key[1]),rm=TUNING[root.s]+root.f;
+        const nextRoot=rootAt((kp+nextDeg)%12,key[1]),nm=TUNING[nextRoot.s]+nextRoot.f;
+        let ints;
+        if(L==='easy')ints=[0,4,7,9];
+        else if(L==='medium')ints=k%2?[0,4,7,9]:[12,9,7,4];
+        else ints=[0,4,7,null];
+        const ms=ints.map(i=>i===null?(nm>rm+7?nm-1:nm+1):rm+i);   // hard: the last beat leans into the next root
+        const ev=ms.map((m,i)=>{const p=placeMidi(m,root.f+1);return note(i,1,p.s,p.f)});
+        ev[0].label=PC[(kp+deg)%12]+'7';
+        return {events:ev};
+      };
+    }},
+  scales:{name:'scales',what:'major and pentatonic, up and down',
+    make(L){
+      const st={q:[],k:0};
+      const fill=()=>{
+        const [n,r]=BKEYS[L][st.k%BKEYS[L].length];st.k++;
+        const ints=L==='easy'?MINOR_PENT:st.k%2?MAJOR:(L==='hard'?MAJ_PENT:MINOR_PENT);
+        const ns=ints===MAJOR?scaleNotes(pcOf(n),MAJOR,...majorWin(r)):scaleNotes(pcOf(n),ints,r,r+3);
+        // major: one octave from the root; pentatonic: the whole box
+        const from=ints===MAJOR?Math.max(0,ns.findIndex(x=>(x.m-pcOf(n))%12===0)):0;
+        st.q.push(...upDown(ints===MAJOR?ns.slice(from,from+8):ns));
+      };
+      return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='hard'?8:4);
+    }},
+  crossing:{name:'string crossing',what:'move cleanly between strings',
+    make(L){
+      const st={q:[],p:5};
+      const fill=()=>{
+        const p=st.p;
+        if(L==='easy')for(const s of [0,1,2,3,2,1])st.q.push({s,f:p});
+        else if(L==='medium')for(const [s,o] of [[0,0],[2,2],[1,0],[3,2],[1,0],[3,2],[0,0],[2,2]])st.q.push({s,f:p+o});
+        else{const rm=TUNING[0]+p;for(const i of [0,3,7,10,12,10,7,3])st.q.push(placeMidi(rm+i,p+1))}   // a minor 7 arpeggio up and down
+        if(L!=='easy')st.p=st.p>=7?3:st.p+2;
+      };
+      return streamBars(st,s=>{if(!s.q.length)fill();return s.q.shift()},L==='easy'?4:8);
+    }},
+  muting:{name:'muting',what:'stop the string between notes, and dead x notes',
+    make(L){
+      const pats={easy:['R.R.','R.R.'],medium:['RxRxRxRx','R.RxR.Rx'],hard:['R.xR.Rx.','RRx.RxR.','.RxR.xRR']}[L];
+      let k=0;const key=['A',5],prog=[0,5,7,0];
+      return ()=>{
+        const deg=prog[k%4],p=pats[Math.floor(k/2)%pats.length],r=rootAt((pcOf(key[0])+deg)%12,key[1]);k++;
+        const n=p.length,ev=[];
+        for(let i=0;i<n;i++){const t=i*4/n,d=4/n;
+          if(p[i]==='R')ev.push(note(t,d*.5,r.s,r.f));          // short: let go after half the note
+          else if(p[i]==='x')ev.push({t,d,kind:'dead',notes:[{s:r.s,f:'x'}]});
+          else ev.push({t,d,kind:'rest',notes:[]});}
+        const first=ev.find(e=>e.kind==='note');if(first)first.label=PC[(pcOf(key[0])+deg)%12];
+        return {events:ev};
+      };
+    }},
+};
+const DRILLS=INST==='bass'?BASS:GUITAR;
+const LEVELS={easy:60,medium:80,hard:100};   // starting tempo for each level
+
+/* ---------- state ---------- */
+let prefs={drill:Object.keys(DRILLS)[0],level:'easy',bpm:60,beat:'click',countIn:true,hear:true,listen:false,endless:true};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS_KEY)||'{}'))}catch(e){}
+if(!DRILLS[prefs.drill])prefs.drill=Object.keys(DRILLS)[0];
+const save=()=>{try{localStorage.setItem(PREFS_KEY,JSON.stringify(prefs))}catch(e){}};
+
+let bars=[],gen=null;          // bars[i] = {events}, made on demand
+const results=new Map();       // "bar:event" -> 'hit' | 'miss'
+function reset(){
+  gen=DRILLS[prefs.drill].make(prefs.level);bars=[];results.clear();
+  if(!prefs.endless)for(let i=0;i<4;i++)bars.push(gen());
+}
+const barAt=i=>{if(i<0)return null;if(!prefs.endless)return bars[i%4];while(bars.length<=i)bars.push(gen());return bars[i]};
+
+/* ---------- audio ---------- */
+let ctx=null,out=null,noise=null,playing=false,t0=0,b0=0,bpm=prefs.bpm,schedBeat=0,schedBar=0,schedEv=0,timer=0,firstBeat=0;
+const spb=()=>60/bpm;
+const beatNow=()=>playing?b0+(ctx.currentTime-t0)/spb():-1.5;   // stopped: the first notes wait just past the line
+const timeOf=b=>t0+(b-b0)*spb();
+function audio(){
+  if(ctx)return;
+  ctx=new AudioContext({latencyHint:'interactive'});
+  out=ctx.createGain();out.gain.value=.9;out.connect(R?R.out(ctx):ctx.destination);
+  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+const midiOf=(s,f)=>TUNING[s]+f;
+function pluck(m,t,dur,vol=.16){
+  const hz=440*2**((m-69)/12),o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+  o.type='sawtooth';o.frequency.value=hz;o2.type=INST==='bass'?'sine':'triangle';o2.frequency.value=INST==='bass'?hz:hz*2;
+  lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(9000,hz*(INST==='bass'?5:8)),t);lp.frequency.exponentialRampToValueAtTime(hz*1.5,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
+  o.connect(lp);o2.connect(lp);lp.connect(g).connect(out);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05);
+}
+function burst(t,len,type,freq,vol,q=1){
+  const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+len);s.connect(f).connect(g).connect(out);s.start(t,Math.random()*.5);s.stop(t+len+.02);
+}
+function tone(t,from,to,len,vol,type='sine'){
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02);
+}
+const click=(t,accent)=>tone(t,accent?2000:1400,accent?1900:1300,.04,accent?.22:.13,'square');
+function drums(t,half){
+  // half-beat steps: kick on 1 and 3, snare on 2 and 4, hats on every eighth
+  const step=((half%8)+8)%8;
+  burst(t,.04,'highpass',7500,step%2?.05:.08);
+  if(step===0||step===4)tone(t,130,45,.16,.7);
+  if(step===2||step===6){burst(t,.16,'bandpass',1900,.32,.8);tone(t,190,160,.08,.18,'triangle')}
+}
+function playEvent(e,t){
+  const len=Math.max(.15,e.d*spb()*(e.kind==='note'?1.1:1.6));
+  if(e.kind==='note')pluck(midiOf(e.notes[0].s,e.notes[0].f),t,Math.min(2,len));
+  else if(e.kind==='chord'||e.kind==='strum'){
+    const ns=[...e.notes].sort((a,b)=>a.s-b.s);if(e.dir==='U')ns.reverse();
+    ns.forEach((n,i)=>pluck(midiOf(n.s,n.f),t+i*.018,Math.min(2.2,len),.11));
+  }else if(e.kind==='dead')burst(t,.05,'bandpass',INST==='bass'?400:900,.25,1.5);
+}
+function schedule(){
+  if(!playing)return;
+  const horizon=ctx.currentTime+.15;
+  // the beat: count-in clicks, then the click or the drums, in half-beat steps
+  while(timeOf(schedBeat)<horizon){
+    const t=timeOf(schedBeat),whole=Number.isInteger(schedBeat);
+    if(schedBeat<0){if(whole&&prefs.countIn)click(t,schedBeat===firstBeat)}   // no count-in: one quiet beat to get ready
+    else if(prefs.beat==='click'){if(whole)click(t,schedBeat%4===0)}
+    else if(prefs.beat==='drums')drums(t,Math.round(schedBeat*2));
+    schedBeat+=.5;
+  }
+  // the notes, if hear it is on (not while listening: the mic would hear them and count them as yours)
+  for(;;){
+    const bar=barAt(schedBar);if(!bar)break;
+    if(schedEv>=bar.events.length){schedBar++;schedEv=0;continue}
+    const e=bar.events[schedEv],B=schedBar*4+e.t;if(timeOf(B)>=horizon)break;
+    if(prefs.hear&&!prefs.listen&&timeOf(B)>ctx.currentTime-.02)playEvent(e,Math.max(timeOf(B),ctx.currentTime));
+    schedEv++;
+  }
+}
+async function start(){
+  audio();await ctx.resume();
+  reset();bpm=prefs.bpm;
+  firstBeat=prefs.countIn?-4:-1;b0=firstBeat;t0=ctx.currentTime+.12;schedBeat=firstBeat;schedBar=0;schedEv=0;
+  playing=true;timer=setInterval(schedule,25);schedule();
+  say(prefs.countIn?'count in: 4 3 2 1, then play from the line.':'play from the line.');
+  if(prefs.listen)await startListening();
+  ui();
+}
+function stop(){
+  playing=false;clearInterval(timer);
+  if(ctx){const t=ctx.currentTime;out.gain.setTargetAtTime(0,t,.02);setTimeout(()=>{if(!playing&&out)out.gain.value=.9},200)}
+  stopListening();firstBeat=prefs.countIn?-4:-1;ui();
+  const total=hits+misses;say(total?`stopped. ${hits} of ${total} notes hit.`:'stopped.');
+}
+// tempo changes mid-play keep your place
+function setTempo(v){
+  if(playing){const b=beatNow();b0=b;t0=ctx.currentTime;}
+  bpm=prefs.bpm=v;save();
+  if(playing){schedBeat=Math.ceil(beatNow()*2)/2}
+  $('bpm').textContent=v+' bpm';
+}
+
+/* ---------- listening: did you play it? ---------- */
+// pitch from the instrument mic (autocorrelation), and note starts (a jump in loudness). each note on the tab
+// gets a short window around its time: a matching pitch in it is a hit; when the window closes without one, a miss
+let mic=null,an=null,buf=null,heard=[],lastRms=0,hits=0,misses=0;
+async function startListening(){
+  if(mic)return;
+  try{
+    const want=R?.micFor('instrument')||'';
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{...(want?{deviceId:{exact:want}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    audio();const src=R?R.micIn(ctx,stream):ctx.createMediaStreamSource(stream);
+    an=ctx.createAnalyser();an.fftSize=4096;src.connect(an);buf=new Float32Array(an.fftSize);mic=stream;
+    const label=(stream.getAudioTracks()[0]?.label||'mic').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'');
+    say(`listening on ${label}${prefs.countIn?' after the count in':''}. hear it is quiet while listening.`);
+  }catch(e){prefs.listen=false;save();ui();say("couldn't open the mic. allow it in the browser, then try listen again.")}
+}
+function stopListening(){if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;an=null}heard=[]}
+function detect(){
+  if(!an)return;
+  an.getFloatTimeDomainData(buf);
+  let rms=0;for(const v of buf.subarray(buf.length-1024))rms+=v*v;rms=Math.sqrt(rms/1024);
+  const now=ctx.currentTime;
+  if(rms>.012&&rms>lastRms*1.8)heard.push({t:now,onset:true});
+  lastRms=rms*.6+lastRms*.4;
+  if(rms<.006)return;
+  // autocorrelation over the lowest note this instrument has to about 1.2 kHz
+  const sr=ctx.sampleRate,minLag=Math.floor(sr/1200),maxLag=Math.min(buf.length/2,Math.ceil(sr/(440*2**((TUNING[0]-2-69)/12))));
+  const n=buf.length-maxLag;let best=0,bestLag=0,e0=0;
+  for(let i=0;i<n;i++)e0+=buf[i]*buf[i];
+  const c=new Float32Array(maxLag+1);
+  for(let lag=minLag;lag<=maxLag;lag++){let s=0,e1=0;for(let i=0;i<n;i+=2){s+=buf[i]*buf[i+lag];e1+=buf[i+lag]*buf[i+lag]}c[lag]=s/Math.sqrt(e0*e1/2+1e-12)*2}
+  for(let lag=minLag;lag<=maxLag;lag++)if(c[lag]>best){best=c[lag];bestLag=lag}
+  if(best<.7)return;
+  // the first peak close to the best one: avoids picking an octave too low
+  for(let lag=minLag;lag<bestLag;lag++)if(c[lag]>best*.9&&c[lag]>=c[lag-1]&&c[lag]>=c[lag+1]){bestLag=lag;break}
+  const hz=sr/bestLag;heard.push({t:now,m:69+12*Math.log2(hz/440)});
+  if(heard.length>200)heard.splice(0,heard.length-200);
+}
+const LATE=.25,EARLY=.12;   // seconds either side of a note that still count
+function judge(){
+  if(!an||!playing)return;
+  const now=ctx.currentTime,nb=beatNow(),from=Math.max(0,Math.floor(nb/4)-2),to=Math.floor(nb/4);
+  for(let bi=from;bi<=to;bi++){
+    const bar=barAt(bi);if(!bar)continue;
+    bar.events.forEach((e,ei)=>{
+      if(e.kind==='rest')return;
+      const key=bi+':'+ei;if(results.get(key)==='hit'||results.get(key)==='miss')return;
+      const t=timeOf(bi*4+e.t);if(now<t-EARLY)return;
+      const win=heard.filter(h=>h.t>=t-EARLY&&h.t<=t+Math.max(LATE,Math.min(.45,e.d*spb())));
+      let ok=false;
+      if(e.kind==='note'){const want=midiOf(e.notes[0].s,e.notes[0].f);ok=win.some(h=>h.m!==undefined&&(Math.abs(h.m-want)<.6||Math.abs(Math.abs(h.m-want)-12)<.6))}
+      else ok=win.some(h=>h.onset)||win.filter(h=>h.m!==undefined).length>2;
+      if(ok){results.set(key,'hit');hits++}
+      else if(now>t+LATE+.05){results.set(key,'miss');misses++}
+    });
+  }
+  $('score').textContent=hits+misses?`${hits}/${hits+misses}`:'--';
+}
+
+/* ---------- drawing ---------- */
+const cv=$('tab'),g=cv.getContext('2d');
+let W=0,H=0,dpr=1;
+function size(){dpr=devicePixelRatio||1;const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+new ResizeObserver(()=>{size();if(!playing)draw()}).observe(cv);
+function draw(){
+  if(!W)size();
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  // room above the strings for chord names and strum arrows; less of it when the screen is short
+  const tight=H<230,top=tight?46:58,bot=H-(tight?14:22),gap=(bot-top)/(NS-1),y=s=>top+(NS-1-s)*gap,labelY=tight?13:18,arrowY=tight?31:38;
+  const ppb=Math.max(64,Math.min(130,W/9)),playX=Math.max(70,W*.2),nb=beatNow();
+  const xOf=b=>playX+(b-nb)*ppb;
+  // beats and bars
+  const firstB=Math.floor(nb-playX/ppb)-1,lastB=Math.ceil(nb+(W-playX)/ppb)+1;
+  for(let b=firstB;b<=lastB;b++){
+    const x=xOf(b);if(b<0)continue;
+    g.fillStyle=b%4===0?'#5a3d5f':'#2a1d2e';g.fillRect(Math.round(x),top-8,b%4===0?2:1,bot-top+16);
+    if(b%4===0){g.fillStyle='#6a5a72';g.font='16px VT323, monospace';g.textAlign='left';g.fillText(String(b/4+1),x+4,top-12)}
+  }
+  // strings
+  for(let s=0;s<NS;s++){g.fillStyle=s<(INST==='bass'?2:3)?'#5f4a66':'#4a3a52';g.fillRect(0,Math.round(y(s)),W,s<2?2:1)}
+  // the notes
+  g.textAlign='center';g.textBaseline='middle';
+  const fb=Math.floor(Math.max(0,firstB)/4),lb=Math.floor(lastB/4);
+  for(let bi=fb;bi<=lb;bi++){
+    const bar=barAt(bi);if(!bar)continue;
+    bar.events.forEach((e,ei)=>{
+      if(e.kind==='rest')return;
+      const B=bi*4+e.t,x=xOf(B);if(x<-40||x>W+40)return;
+      const res=results.get(bi+':'+ei),past=B<nb-.05,now=Math.abs(B-nb)<.25||(nb>=B&&nb<B+e.d);
+      const col=res==='hit'?'#ffffff':res==='miss'?'#7a4a5e':now?'#ff8fd8':past?'#6d5a75':'#ffe3f6';
+      if(e.label){g.font='600 16px "Chakra Petch", sans-serif';g.fillStyle=past?'#6d5a75':'#d6b3ff';g.fillText(e.label,x,labelY)}
+      if(e.kind==='strum'){g.font='22px VT323, monospace';g.fillStyle=col;g.fillText(e.dir==='D'?'↓':'↑',x,arrowY)}
+      const showNums=!(e.kind==='strum'&&!e.label);
+      for(const n of e.notes){
+        const yy=y(n.s),txt=String(n.f);
+        if(!showNums){g.fillStyle=col;g.fillRect(x-1,yy-5,2,10);continue}
+        const fs=Math.round(Math.max(16,Math.min(NS>4?22:24,gap*.95)));g.font=fs+'px VT323, monospace';
+        const w=Math.max(14,g.measureText(txt).width+8);
+        g.fillStyle='#120716';g.fillRect(x-w/2,yy-fs/2,w,fs);
+        if(now&&!res){g.shadowColor='#ff3fb8';g.shadowBlur=10}
+        g.fillStyle=col;g.fillText(txt,x,yy+1);g.shadowBlur=0;
+      }
+    });
+  }
+  // the play line
+  g.fillStyle='#ff8fd8';g.shadowColor='#ff3fb8';g.shadowBlur=8;g.fillRect(playX-1,top-14,2,bot-top+28);g.shadowBlur=0;
+  // string names, over a strip so notes slide under them
+  g.fillStyle='#120716';g.fillRect(0,top-14,30,bot-top+28);
+  g.font='18px VT323, monospace';g.fillStyle='#8a6f85';g.textAlign='center';
+  for(let s=0;s<NS;s++)g.fillText(NAMES[s],15,y(s)+1);
+  // count-in
+  if(playing&&nb<0){g.font='700 64px "Chakra Petch", sans-serif';g.fillStyle='#ffe3f6';g.shadowColor='#ff3fb8';g.shadowBlur=18;g.fillText(String(Math.ceil(-nb)),W/2,H/2);g.shadowBlur=0}
+  $('barN').textContent=nb<0?'--':String(Math.floor(nb/4)+1);
+}
+function loop(){if(!playing){draw();return}detect();judge();draw();requestAnimationFrame(loop)}
+
+/* ---------- controls ---------- */
+function say(t){$('msg').textContent=t}
+function ui(){
+  $('go').classList.toggle('on',playing);$('go').textContent=playing?'stop':'start';
+  document.querySelectorAll('#drills button').forEach(b=>{b.classList.toggle('on',b.dataset.d===prefs.drill);b.setAttribute('aria-pressed',b.dataset.d===prefs.drill)});
+  document.querySelectorAll('#levels button').forEach(b=>{b.classList.toggle('on',b.dataset.l===prefs.level);b.setAttribute('aria-pressed',b.dataset.l===prefs.level)});
+  document.querySelectorAll('#beat button').forEach(b=>{b.classList.toggle('on',b.dataset.b===prefs.beat);b.setAttribute('aria-pressed',b.dataset.b===prefs.beat)});
+  for(const k of ['countIn','hear','listen','endless']){const b=$(k);b.classList.toggle('on',!!prefs[k]);b.setAttribute('aria-pressed',!!prefs[k])}
+  $('what').textContent=DRILLS[prefs.drill].what;
+  $('tempo').value=prefs.bpm;$('bpm').textContent=prefs.bpm+' bpm';
+}
+$('drills').innerHTML=Object.entries(DRILLS).map(([k,d])=>`<button type="button" data-d="${k}">${d.name}</button>`).join('');
+function restart(){const was=playing;if(was)stop();hits=misses=0;reset();firstBeat=prefs.countIn?-4:-1;if(was)start();else draw();ui()}
+$('drills').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.drill=b.dataset.d;save();restart()};
+$('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.level=b.dataset.l;setTempo(LEVELS[prefs.level]);save();restart()};
+$('beat').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.beat=b.dataset.b;save();ui()};
+$('tempo').oninput=e=>setTempo(+e.target.value);
+for(const k of ['countIn','hear','endless'])$(k).onclick=()=>{prefs[k]=!prefs[k];save();ui();if(k==='endless')restart()};
+$('listen').onclick=async()=>{prefs.listen=!prefs.listen;save();ui();if(prefs.listen){if(playing)await startListening();else say('listen is on: press start, and it checks each note as you play.')}else{stopListening();say('listen is off.')}};
+$('go').onclick=()=>{if(playing)stop();else{hits=misses=0;start().then(loop)}};
+addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.code==='Space'){e.preventDefault();$('go').click()}});
+// leaving the unit stops it, so nothing keeps clicking in the background
+addEventListener('pagehide',()=>{if(playing)stop()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();say('stopped: the page was hidden. press start to go again.')}});
+if(!navigator.mediaDevices?.getUserMedia)$('listen').hidden=true;
+
+reset();ui();draw();
+document.fonts?.ready.then(()=>draw());
+window.__tab={get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS};
+})();

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/keep.js"></script>
+<script src="/rack-mic.js"></script>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");window.TAB_INST="bass"</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bass practice</title>
+<meta name="description" content="Bass practice: tab scrolls past a play line in time with a click or drums. Root fifth octave, walking lines, scales, string crossing and muting, in three levels. Runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tools/tab-practice/practice.css">
+</head>
+<body class="bass">
+<div class="band">
+ <div class="wrap">
+  <header class="plate head"><h1>bass practice <span class="px">bp-01</span></h1><span class="eng">runs in your browser · nothing recorded</span></header>
+  <section class="plate deck">
+   <div class="top">
+    <button class="go" id="go" type="button">start</button>
+    <div class="grp drills"><span class="eng">drill</span><div class="seg" id="drills" role="group" aria-label="drill"></div></div>
+   </div>
+   <div class="row">
+    <div class="grp"><span class="eng">level</span><div class="seg" id="levels" role="group" aria-label="level"><button type="button" data-l="easy">easy</button><button type="button" data-l="medium">medium</button><button type="button" data-l="hard">hard</button></div></div>
+    <div class="grp"><span class="eng">tempo</span><div class="tempo"><input type="range" id="tempo" min="30" max="200" step="1" aria-label="tempo in beats per minute"><b id="bpm">60 bpm</b></div></div>
+    <div class="grp"><span class="eng">beat</span><div class="seg" id="beat" role="group" aria-label="beat"><button type="button" data-b="click">click</button><button type="button" data-b="drums">drums</button><button type="button" data-b="off">off</button></div></div>
+    <div class="grp"><span class="eng">options</span><div class="seg">
+     <button type="button" class="tog" id="countIn" title="four clicks before it starts">count in</button>
+     <button type="button" class="tog" id="hear" title="play the notes so you know how they should sound">hear it</button>
+     <button type="button" class="tog" id="listen" title="use the instrument mic to check each note">listen</button>
+     <button type="button" class="tog" id="endless" title="on: new bars forever. off: the same four bars on repeat">endless</button>
+    </div></div>
+   </div>
+  </section>
+  <section class="plate screen">
+   <div class="lcd"><canvas id="tab" aria-label="bass tab scrolling past a play line"></canvas></div>
+   <div class="status">
+    <span id="msg">pick a drill, press start (or space).</span>
+    <span class="ro"><span id="what"></span><span>bar <b id="barN">--</b></span><span>hits <b id="score">--</b></span>
+    <details class="how"><summary>how to read</summary><div class="tips eng">
+     <p><b>tab</b>each line is a string, G at the top, low E at the bottom. a number is the fret to press; 0 is the open string. play it when it reaches the pink line.</p>
+     <p><b>muting</b>x is a dead note: rest your fretting fingers on the string and pluck. In muting, let go of each note on time so it stops ringing in the gaps.</p>
+     <p><b>levels</b>easy is slow and simple; medium adds speed and more to move between; hard goes further. each level sets a starting tempo; slide it to suit you.</p>
+     <p><b>endless</b>on, it keeps making new bars. off, it repeats four bars so you can drill them.</p>
+     <p><b>hear it</b>plays the notes along with you. <b>listen</b> uses the instrument mic (set in the mixer) to check each note: white is a hit, dim is a miss. hear it goes quiet while listening, so the mic only hears you.</p>
+     <p><b>keys</b>space starts and stops.</p>
+    </div></details></span>
+   </div>
+  </section>
+  <footer class="tx"><span>* a transmission from <a href="https://angelscrydata.com/">angels cry data</a> *</span></footer>
+ </div>
+</div>
+<script src="/tools/tab-practice/practice.js"></script>
+</body>
+</html>
