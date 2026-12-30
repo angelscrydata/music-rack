@@ -20,6 +20,10 @@ It mostly stays on **all-round**, which suits any instrument. The other settings
 
 **low cut** removes everything under 80 Hz: good for guitar and room rumble, but leave it off for bass and kick drum. A gentle cut under 30 Hz is always on.
 
+## Speakers
+
+**speakers on / off** sets whether you hear it out loud. With the laptop's own mic and no headphones it starts off, so it can't howl. It still records in the mixer and shows on its meter, and you usually hear the band in the room anyway. **mute** is different: muted, nothing is heard or recorded.
+
 ## Your voice and feedback
 
 If your vocals come out of the speakers, this mic hears them too. Headphones, or pointing this mic away from the speakers, keeps that down. **fb guard** (on by default) catches a howl and dips just that note. <kbd>M</kbd> mutes.

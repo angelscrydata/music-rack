@@ -303,11 +303,14 @@ function addTake(take,front){
     const s=await takesStore.rename(take);
     if(s.url&&s.url!==url){take.file=s.file;url=s.url;dl.href=url;const swap=()=>{const t=audio.currentTime;audio.src=url;audio.currentTime=t};audio.paused?swap():audio.addEventListener('pause',swap,{once:true})}
   }
+  // the take's real length, measured when it was saved. recorded files often don't store one, so the browser's
+  // own guess grows while it plays, which made the playhead race ahead and clicks land in the wrong place
+  const dur=()=>take.seconds||(isFinite(audio.duration)?audio.duration:1);
   const draw=()=>{
     const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;if(!r.width)return;
     cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
     const g=cv.getContext('2d'),W=cv.width,H=cv.height,p=take.peaks?.length?take.peaks:[0];
-    const prog=audio.duration&&isFinite(audio.duration)?audio.currentTime/audio.duration:(audio.currentTime/(take.seconds||1));
+    const prog=Math.min(1,audio.currentTime/dur());
     const bw=W/p.length,max=Math.max(.05,...p);
     for(let i=0;i<p.length;i++){const h=Math.max(dpr,(p[i]/max)*(H-4*dpr));g.fillStyle=i/p.length<prog?'#ff8fd8':'#5a4662';g.fillRect(i*bw,(H-h)/2,Math.max(dpr,bw-dpr*.5),h)}
     if(!audio.paused||prog>0){g.fillStyle='#fff';g.fillRect(Math.min(W-dpr,prog*W),0,dpr,H)}
@@ -317,7 +320,7 @@ function addTake(take,front){
   const show=()=>{play.textContent=audio.paused?'▶':'■';li.classList.toggle('playing',!audio.paused);cancelAnimationFrame(anim);loop()};
   const stopOthers=()=>document.querySelectorAll('.take').forEach(t=>t!==li&&t._audio&&!t._audio.paused&&t._audio.pause());
   play.addEventListener('click',()=>{if(audio.paused){stopOthers();sink();if(audio.ended)audio.currentTime=0;audio.play()}else{audio.pause();audio.currentTime=0;draw()}});
-  cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),fr=(e.clientX-r.left)/r.width,dur=isFinite(audio.duration)&&audio.duration?audio.duration:take.seconds;audio.currentTime=fr*dur;stopOthers();audio.play()});
+  cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),fr=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));audio.currentTime=fr*dur();stopOthers();sink();audio.play()});
   cv.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();play.click()}});
   audio.addEventListener('play',show);audio.addEventListener('pause',show);audio.addEventListener('ended',()=>{show();audio.currentTime=0;draw()});
   // deleting takes two clicks, so a stray tap can't lose a take

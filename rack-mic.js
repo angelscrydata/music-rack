@@ -92,9 +92,10 @@
     // a unit's way out to the speakers. connect to this in place of ctx.destination
     out(ctx,unit=UNIT){
       let o=outs.find(x=>x.ctx===ctx&&x.unit===unit);if(o)return o.g;
-      const g=ctx.createGain(),an=ctx.createAnalyser();an.fftSize=512;g.connect(ctx.destination);g.connect(an);
+      // the speakers are a branch of their own (spk), so a unit can go to the recorder and the mixer's meter with its speakers off
+      const g=ctx.createGain(),spk=ctx.createGain(),an=ctx.createAnalyser();an.fftSize=512;g.connect(spk).connect(ctx.destination);g.connect(an);
       let rec=null;try{rec=ctx.createMediaStreamDestination();g.connect(rec)}catch(e){}
-      o={ctx,unit,g,an,rec,timer:0,sink:undefined};outs.push(o);applyUnit(o);if(cfg.output)applySink(o);
+      o={ctx,unit,g,spk,an,rec,timer:0,sink:undefined};outs.push(o);applyUnit(o);if(cfg.output)applySink(o);
       const buf=new Float32Array(an.fftSize);let lastPk=-1;
       o.timer=setInterval(()=>{
         if(ctx.state==='closed')return gone();
@@ -107,6 +108,8 @@
       return g;
     },
     // for the mixer's recorder (it lives in the rack, so it reaches in for these)
+    // turn a unit's speakers on or off; it still records and shows on the mixer's meter
+    speakers(ctx,on,unit=UNIT){const o=outs.find(x=>x.ctx===ctx&&x.unit===unit);if(o)o.spk.gain.setTargetAtTime(on?1:0,ctx.currentTime,.02)},
     streams(){return outs.filter(o=>o.rec&&o.ctx.state!=='closed').map(o=>({unit:o.unit,stream:o.rec.stream}))},
     // the mixer hears units come and go, and their meters
     onUnit(fn){unitFns.push(fn)},onMeter(fn){meterFns.push(fn)},
