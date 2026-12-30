@@ -245,6 +245,9 @@ async function startRecording(){
   // has silence before it starts
   for(const u of mixingUnits()){
     const dest=ctx.createMediaStreamDestination(),chunks=[];
+    // a silent source keeps every track running from the start: with nothing plugged in, a recorder gets no
+    // sound at all and the track starts when its unit joins, out of step with the others
+    const hold=ctx.createConstantSource();hold.offset.value=0;hold.connect(dest);hold.start();
     const rec=new MediaRecorder(dest.stream,mimeType?{mimeType}:undefined);
     rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     tracks[u]={dest,rec,chunks,joined:false,done:new Promise(r=>rec.onstop=r)};
