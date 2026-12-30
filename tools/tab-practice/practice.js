@@ -220,7 +220,7 @@ function reset(){
 const barAt=i=>{if(i<0)return null;if(!prefs.endless)return bars[i%4];while(bars.length<=i)bars.push(gen());return bars[i]};
 
 /* ---------- audio ---------- */
-let ctx=null,out=null,noise=null,playing=false,t0=0,b0=0,bpm=prefs.bpm,schedBeat=0,schedBar=0,schedEv=0,timer=0,firstBeat=0;
+let fadeT=0,ctx=null,out=null,noise=null,playing=false,t0=0,b0=0,bpm=prefs.bpm,schedBeat=0,schedBar=0,schedEv=0,timer=0,firstBeat=0;
 const spb=()=>60/bpm;
 const beatNow=()=>playing?b0+(ctx.currentTime-t0)/spb():-1.5;   // stopped: the first notes wait just past the line
 const timeOf=b=>t0+(b-b0)*spb();
@@ -284,6 +284,8 @@ function schedule(){
 }
 async function start(){
   audio();await ctx.resume();
+  // stop fades the sound out; starting again right away (switching drill or level mid-play) must bring it back
+  clearTimeout(fadeT);out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(.9,ctx.currentTime);
   reset();bpm=prefs.bpm;
   firstBeat=prefs.countIn?-4:-1;b0=firstBeat;t0=ctx.currentTime+.12;schedBeat=firstBeat;schedBar=0;schedEv=0;
   playing=true;timer=setInterval(schedule,25);schedule();
@@ -293,7 +295,7 @@ async function start(){
 }
 function stop(){
   playing=false;clearInterval(timer);
-  if(ctx){const t=ctx.currentTime;out.gain.setTargetAtTime(0,t,.02);setTimeout(()=>{if(!playing&&out)out.gain.value=.9},200)}
+  if(ctx){const t=ctx.currentTime;out.gain.setTargetAtTime(0,t,.02);fadeT=setTimeout(()=>{if(!playing&&out){out.gain.cancelScheduledValues(ctx.currentTime);out.gain.value=.9}},200)}
   stopListening();firstBeat=prefs.countIn?-4:-1;ui();
   const total=hits+misses;say(total?`stopped. ${hits} of ${total} notes hit.`:'stopped.');
 }
