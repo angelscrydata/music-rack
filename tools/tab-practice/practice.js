@@ -326,13 +326,15 @@ function tone(t,from,to,len,vol,type='sine'){
   const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02);
 }
-const click=(t,accent)=>tone(t,accent?2000:1400,accent?1900:1300,.04,accent?.22:.13,'square');
+// when our own click or drums sound, so the mic check doesn't take them for a dead note
+const beatHits=[];const mark=t=>{beatHits.push(t);while(beatHits.length>64)beatHits.shift()};
+const click=(t,accent)=>mark(t)??tone(t,accent?2000:1400,accent?1900:1300,.04,accent?.22:.13,'square');
 function drums(t,half){
   // half-beat steps: kick on 1 and 3, snare on 2 and 4, hats on every eighth
   const step=((half%8)+8)%8;
-  burst(t,.04,'highpass',7500,step%2?.05:.08);
-  if(step===0||step===4)tone(t,130,45,.16,.7);
-  if(step===2||step===6){burst(t,.16,'bandpass',1900,.32,.8);tone(t,190,160,.08,.18,'triangle')}
+  mark(t);burst(t,.04,'highpass',7500,step%2?.05:.08);
+  if(step===0||step===4){mark(t);tone(t,130,45,.16,.7)}
+  if(step===2||step===6){mark(t);burst(t,.16,'bandpass',1900,.32,.8);tone(t,190,160,.08,.18,'triangle')}
 }
 function playEvent(e,t){
   const len=Math.max(.15,e.d*spb()*(e.kind==='note'?1.1:1.6));
@@ -393,39 +395,116 @@ function setTempo(v){
 let mic=null,an=null,buf=null,heard=[],lastRms=0,hits=0,misses=0,streak=0,best=0;
 // the last few verdicts, flashed at the play line: {at (ms), ok, word}
 const flashes=[];
-const flash=(ok,word)=>{flashes.push({at:performance.now(),ok,word});if(flashes.length>4)flashes.shift()};
+const verdicts=[];   // every verdict word, for the test hooks
+const flash=(ok,word)=>{verdicts.push(word);flashes.push({at:performance.now(),ok,word});if(flashes.length>4)flashes.shift()};
 async function startListening(){
   if(mic)return;
   try{
     const want=R?.micFor('instrument')||'';
     const stream=await navigator.mediaDevices.getUserMedia({audio:{...(want?{deviceId:{exact:want}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     audio();const src=R?R.micIn(ctx,stream):ctx.createMediaStreamSource(stream);
-    an=ctx.createAnalyser();an.fftSize=4096;src.connect(an);buf=new Float32Array(an.fftSize);mic=stream;
+    an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;src.connect(an);buf=new Float32Array(an.fftSize);mic=stream;
     const label=(stream.getAudioTracks()[0]?.label||'mic').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'');
     say(`listening on ${label}${prefs.countIn?' after the count in':''}.`);
   }catch(e){prefs.listen=false;save();ui();say("couldn't open the mic. allow it in the browser, then try listen again.")}
 }
 function stopListening(){if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;an=null}heard=[]}
+// every animation frame: how loud, an onset if it just got much louder, a pitch if there is a clear one, and a
+// chroma (how much energy sits on each of the 12 note names), which is what checks chords
+let fbuf=null;const rmsHist=[];
 function detect(){
   if(!an)return;
   an.getFloatTimeDomainData(buf);
   let rms=0;for(const v of buf.subarray(buf.length-1024))rms+=v*v;rms=Math.sqrt(rms/1024);
   const now=ctx.currentTime;
-  if(rms>.012&&rms>lastRms*1.8)heard.push({t:now,onset:true});
-  lastRms=rms*.6+lastRms*.4;
-  if(rms<.006)return;
-  // autocorrelation over the lowest note this instrument has to about 1.2 kHz
-  const sr=ctx.sampleRate,minLag=Math.floor(sr/1200),maxLag=Math.min(buf.length/2,Math.ceil(sr/(440*2**((TUNING[0]-2-69)/12))));
+  // an attack: clearly louder than a moment ago. a strum over a chord still ringing only jumps a little, so the bar is
+  // low; clicks and drums that get past it are thrown out by the checks after (they don't ring on)
+  // compared with how loud it was about a tenth of a second ago, since a strum takes most of that to sweep the strings
+  rmsHist.push({t:now,rms});while(rmsHist.length&&rmsHist[0].t<now-.2)rmsHist.shift();
+  const ago=rmsHist.filter(h=>h.t<=now-.07&&h.t>=now-.14),was=ago.length?Math.min(...ago.map(h=>h.rms)):0;
+  const lastOn=heard.findLast?.(h=>h.onset);
+  if(rms>.01&&rms>was*1.4&&!(lastOn&&now-lastOn.t<.12))heard.push({t:now,onset:true,rms});
+  lastRms=rms;
+  while(heard.length&&heard[0].t<now-4)heard.shift();
+  if(rms<.004)return;
+  const fr={t:now,rms};
+  // chroma from the spectrum, 90 Hz to 2 kHz
+  if(!fbuf)fbuf=new Float32Array(an.frequencyBinCount);
+  an.getFloatFrequencyData(fbuf);
+  const sr=ctx.sampleRate,bw=sr/an.fftSize,ch=new Float32Array(12);
+  // only the peaks count (the strings' notes and their overtones), not the room's hiss between them
+  const k0=Math.ceil(90/bw),k1=Math.min(fbuf.length-1,Math.floor(2000/bw));let top=-1e9;for(let k=k0;k<k1;k++)top=Math.max(top,fbuf[k]);
+  for(let k=k0;k<k1;k++)if(fbuf[k]>top-45&&fbuf[k]>=fbuf[k-1]&&fbuf[k]>=fbuf[k+1]){const pw=10**(fbuf[k]/10);ch[((Math.round(12*Math.log2(k*bw/440)+69)%12)+12)%12]+=pw}
+  fr.ch=ch;
+  // pitch by autocorrelation, from the lowest note this instrument has to about 1.2 kHz
+  const minLag=Math.floor(sr/1200),maxLag=Math.min(buf.length/2,Math.ceil(sr/(440*2**((TUNING[0]-2-69)/12))));
   const n=buf.length-maxLag;let best=0,bestLag=0,e0=0;
   for(let i=0;i<n;i++)e0+=buf[i]*buf[i];
   const c=new Float32Array(maxLag+1);
   for(let lag=minLag;lag<=maxLag;lag++){let s=0,e1=0;for(let i=0;i<n;i+=2){s+=buf[i]*buf[i+lag];e1+=buf[i+lag]*buf[i+lag]}c[lag]=s/Math.sqrt(e0*e1/2+1e-12)*2}
-  for(let lag=minLag;lag<=maxLag;lag++)if(c[lag]>best){best=c[lag];bestLag=lag}
-  if(best<.7)return;
-  // the first peak close to the best one: avoids picking an octave too low
-  for(let lag=minLag;lag<bestLag;lag++)if(c[lag]>best*.9&&c[lag]>=c[lag-1]&&c[lag]>=c[lag+1]){bestLag=lag;break}
-  const hz=sr/bestLag;heard.push({t:now,m:69+12*Math.log2(hz/440)});
-  if(heard.length>200)heard.splice(0,heard.length-200);
+  // a low note is still alike to itself a few samples on, so start looking only after the match first dips
+  let from=minLag;while(from<maxLag&&c[from]>.3)from++;
+  for(let lag=from;lag<=maxLag;lag++)if(c[lag]>best){best=c[lag];bestLag=lag}
+  if(best>=.7){
+    // the first real peak close to the best one: avoids picking an octave too low
+    for(let lag=from+1;lag<bestLag;lag++)if(c[lag]>best*.9&&c[lag]>c[lag-1]&&c[lag]>=c[lag+1]){bestLag=lag;break}
+    fr.m=69+12*Math.log2(sr/bestLag/440);
+  }
+  heard.push(fr);
+}
+// the energy on some note names, summed over frames, and its share of all the energy
+const chromaOf=fr=>{const a=new Float32Array(12);for(const f of fr)if(f.ch)for(let i=0;i<12;i++)a[i]+=f.ch[i];return a};
+const share=(a,pcs)=>{let on=0,all=0;for(let i=0;i<12;i++){all+=a[i];if(pcs.includes(i))on+=a[i]}return all?on/all:0};
+const onPcs=(a,pcs)=>pcs.reduce((x,i)=>x+a[i],0);
+// how one played thing is checked. it needs a fresh attack (an onset) near its time, and then, in the frames
+// just after that attack (past the first 40 ms, where our own click or drum would be):
+//   a note: the right pitch (or an octave off) in most of the pitched frames
+//   a chord or strum: most of the energy on the chord's notes, and more of it than just before the attack, so a
+//     chord still ringing from before, or the click landing on it, doesn't count
+//   a dead note: the attack is enough
+// returns 'hit', 'wrong' (played, not the right notes), or null (nothing yet)
+function check(e,t,now){
+  const end=t+Math.max(LATE,Math.min(.45,e.d*spb()));
+  // attacks from a little early to a little late, but not into the next note's turn, so its attack isn't taken for this one
+  const oEnd=Math.min(end,t+Math.max(.1,e.d*spb()-EARLY));
+  const onsets=heard.filter(h=>h.onset&&h.t>=t-EARLY&&h.t<=oEnd);
+  let wrong=false;
+  for(const o of onsets){
+    if(e.kind==='dead'){
+      // an attack on top of our own click or drum can't be told from it: leave it unscored instead of guessing
+      if(beatHits.some(b=>o.t>=b-.02&&o.t<=b+.15)){wrong='unsure';continue}
+      return 'hit';
+    }
+    const post=heard.filter(h=>!h.onset&&h.t>=o.t+.04&&h.t<=o.t+.22);
+    if(now<o.t+(e.d*spb()>=.4?.34:.2)&&now<end+.2)continue;   // let the frames after this attack come in first
+    // it has to keep sounding: a drum hit or a click dies away in a moment, a played string rings on
+    const early=heard.filter(h=>!h.onset&&h.t>=o.t+.04&&h.t<=o.t+.14),late=heard.filter(h=>!h.onset&&h.t>=o.t+.22&&h.t<=o.t+.34);
+    const avg=x=>x.reduce((u,f)=>u+f.rms,0)/Math.max(1,x.length);
+    // (not for quick notes, which may be stopped on purpose, as in muting: those still need their pitch held a moment)
+    if(e.d*spb()>=.4&&e.kind!=='dead'&&(!late.length||avg(late)<.35*avg(early)))continue;
+    if(!post.length)continue;
+    const pre=heard.filter(h=>!h.onset&&h.t>=o.t-.16&&h.t<=o.t-.02);
+    if(e.kind==='note'){
+      const want=midiOf(e.notes[0].s,e.notes[0].f),ps=post.filter(h=>h.m!==undefined);
+      const gs=ps.filter(h=>Math.abs(h.m-want)<.6||Math.abs(Math.abs(h.m-want)-12)<.6),good=gs.length>=2&&gs[gs.length-1].t-gs[0].t>=(e.d*spb()>=.4?.08:.03)?gs.length:0;   // the right pitch, held (briefly, for a quick note)
+      const pc=((want%12)+12)%12,rise=onPcs(chromaOf(post),[pc])/post.length>1.3*(pre.length?onPcs(chromaOf(pre),[pc])/pre.length:0);
+      if(good>=2&&good>=ps.length*.5&&rise)return 'hit';
+      // wrong note only for a new note: a steady pitch after the attack whose energy grew, not one still ringing
+      const ms=ps.map(h=>h.m).sort((x,y)=>x-y),mid=ms[ms.length>>1],steady=ps.filter(h=>Math.abs(h.m-mid)<.5);
+      if(steady.length>=3&&steady[steady.length-1].t-steady[0].t>=.08){const mpc=((Math.round(mid)%12)+12)%12;
+        if(onPcs(chromaOf(post),[mpc])/post.length>1.5*(pre.length?onPcs(chromaOf(pre),[mpc])/pre.length:0))wrong=true}
+    }else{
+      const pcs=[...new Set(e.notes.map(n=>((midiOf(n.s,n.f)%12)+12)%12))],a=chromaOf(post);
+      // the same chord strummed again is already ringing, so ask only that the strum made it louder overall
+      const sh=share(a,pcs),need=Math.min(.6,pcs.length/12+.2);
+      const rise=avg(post)>1.0*(pre.length?avg(pre):0);   // a ring left alone only fades
+      if(sh>=need&&rise)return 'hit';
+      // wrong chord only when something new and louder was played, not a ring or a click
+      const tot=x=>x.reduce((u,f)=>u+f.rms,0)/Math.max(1,x.length);
+      if(tot(post)>.01&&tot(post)>1.5*tot(pre)&&sh<pcs.length/12+.1)wrong=true;   // clearly other notes; in between, give the benefit of the doubt
+    }
+  }
+  return wrong==='unsure'?'unsure':wrong?'wrong':null;
 }
 const LATE=.25,EARLY=.12;   // seconds either side of a note that still count
 function judge(){
@@ -435,17 +514,15 @@ function judge(){
     const bar=barAt(bi);if(!bar)continue;
     bar.events.forEach((e,ei)=>{
       if(e.kind==='rest')return;
-      const key=bi+':'+ei;if(results.get(key)==='hit'||results.get(key)==='miss')return;
+      const key=bi+':'+ei;if(results.has(key))return;
       const t=timeOf(bi*4+e.t);if(now<t-EARLY)return;
-      const win=heard.filter(h=>h.t>=t-EARLY&&h.t<=t+Math.max(LATE,Math.min(.45,e.d*spb())));
-      let ok=false;
-      if(e.kind==='note'){const want=midiOf(e.notes[0].s,e.notes[0].f);ok=win.some(h=>h.m!==undefined&&(Math.abs(h.m-want)<.6||Math.abs(Math.abs(h.m-want)-12)<.6))}
-      else ok=win.some(h=>h.onset)||win.filter(h=>h.m!==undefined).length>2;
-      if(ok){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);flash(true,streak>=5?streak+' in a row':'hit')}
-      else if(now>t+LATE+.05){
+      const got=check(e,t,now),end=t+Math.max(LATE,Math.min(.45,e.d*spb()));
+      if(got==='hit'){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);flash(true,streak>=5?streak+' in a row':'hit')}
+      else if(now>end+.25&&got==='unsure')results.set(key,'skip');
+      else if(now>end+.25){   // a little past the window, so the frames after a late attack can still come in
         results.set(key,'miss');misses++;streak=0;
         // a pitch was heard but it wasn't this one: say so, it's a different fix from not playing at all
-        flash(false,e.kind==='note'&&win.some(h=>h.m!==undefined)?'wrong note':'missed');
+        flash(false,got==='wrong'?(e.kind==='note'?'wrong note':e.kind==='dead'?'missed':'wrong chord'):'missed');
       }
     });
   }
@@ -584,5 +661,5 @@ if(!navigator.mediaDevices?.getUserMedia)$('listen').hidden=true;
 
 reset();ui();draw();
 document.fonts?.ready.then(()=>draw());
-window.__tab={flash,hitAt,poofs,get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS};
+window.__tab={verdicts,get bpm(){return bpm},listenTo(node){node=node||out;an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;node.connect(an);buf=new Float32Array(an.fftSize);heard=[];return an},get ctx(){return ctx},pluck:(m,t,d,v)=>pluck(m,t,d,v),click:(t,a)=>click(t,a),get heard(){return heard},flash,hitAt,poofs,get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS};
 })();
