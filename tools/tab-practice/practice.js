@@ -456,6 +456,19 @@ function detect(){
 const chromaOf=fr=>{const a=new Float32Array(12);for(const f of fr)if(f.ch)for(let i=0;i<12;i++)a[i]+=f.ch[i];return a};
 const share=(a,pcs)=>{let on=0,all=0;for(let i=0;i<12;i++){all+=a[i];if(pcs.includes(i))on+=a[i]}return all?on/all:0};
 const onPcs=(a,pcs)=>pcs.reduce((x,i)=>x+a[i],0);
+// what a chord sounds like as note-name energy: each string and its overtones (2nd, 3rd, ... each weaker), the way
+// the mic's chroma sees it, for comparing a strum with chords as they're really played
+function voicingChroma(ms){
+  const a=new Float32Array(12);
+  for(const m of ms)for(let h=1;h<=8;h++){const hz=440*2**((m-69)/12)*h;if(hz<90||hz>2000)continue;a[((Math.round(m+12*Math.log2(h))%12)+12)%12]+=1/(h*h)}
+  return a;
+}
+const cosine=(x,y)=>{let d=0,a=0,b=0;for(let i=0;i<12;i++){d+=x[i]*y[i];a+=x[i]*x[i];b+=y[i]*y[i]}return a&&b?d/Math.sqrt(a*b):0};
+const likeness=(obs,ms)=>cosine(obs,voicingChroma(ms));
+// the chords a strum is compared with: every major and minor chord, in the shape a guitar plays it
+const RIVALS=PC.flatMap(n=>[n,n+'m']);
+const rivalCache={};
+const rivalVoicing=nm=>{if(INST!=='guitar')return null;if(!rivalCache[nm])rivalCache[nm]=chordFrets(nm).map((f,s)=>f<0?null:TUNING[s]+f).filter(x=>x!==null);return rivalCache[nm]};
 // how one played thing is checked. it needs a fresh attack (an onset) near its time, and then, in the frames
 // just after that attack (past the first 40 ms, where our own click or drum would be):
 //   a note: the right pitch (or an octave off) in most of the pitched frames
@@ -494,14 +507,25 @@ function check(e,t,now){
       if(steady.length>=3&&steady[steady.length-1].t-steady[0].t>=.08){const mpc=((Math.round(mid)%12)+12)%12;
         if(onPcs(chromaOf(post),[mpc])/post.length>1.5*(pre.length?onPcs(chromaOf(pre),[mpc])/pre.length:0))wrong=true}
     }else{
-      const pcs=[...new Set(e.notes.map(n=>((midiOf(n.s,n.f)%12)+12)%12))],a=chromaOf(post);
+      // which notes: from 120 ms after the attack, once a drum or click on the same beat has died away (a snare's
+      // hiss would otherwise read as notes), up to the next attack
+      const nextOn=heard.find(h=>h.onset&&h.t>o.t+.05),cEnd=Math.min(o.t+.32,nextOn?nextOn.t:1e9);
+      let cpost=heard.filter(h=>!h.onset&&h.t>=o.t+.12&&h.t<=cEnd);if(cpost.length<2)cpost=post.filter(h=>h.t>=o.t+.08);
+      const pcs=[...new Set(e.notes.map(n=>((midiOf(n.s,n.f)%12)+12)%12))],a=chromaOf(cpost.length?cpost:post);
       // the same chord strummed again is already ringing, so ask only that the strum made it louder overall
       const sh=share(a,pcs),need=Math.min(.6,pcs.length/12+.2);
       const rise=avg(post)>1.0*(pre.length?avg(pre):0);   // a ring left alone only fades
-      if(sh>=need&&rise)return 'hit';
+      // and it has to sound more like this chord than like any other major or minor chord, each as it's really
+      // played: Em and Am share an E, and an A chord is mostly E, so counting notes isn't enough; comparing with
+      // each shape's strings and their overtones is
+      const mine=likeness(a,e.notes.map(n=>midiOf(n.s,n.f)));
+      let rival=-1;
+      for(const nm of RIVALS){const v=rivalVoicing(nm);if(!v)continue;const ps=[...new Set(v.map(m=>m%12))];if(ps.length===pcs.length&&ps.every(x=>pcs.includes(x)))continue;const l=likeness(a,v);if(l>rival)rival=l;}
+      const beaten=rival>mine+.02;
+      if(sh>=need&&rise&&!beaten)return 'hit';
       // wrong chord only when something new and louder was played, not a ring or a click
       const tot=x=>x.reduce((u,f)=>u+f.rms,0)/Math.max(1,x.length);
-      if(tot(post)>.01&&tot(post)>1.5*tot(pre)&&sh<pcs.length/12+.1)wrong=true;   // clearly other notes; in between, give the benefit of the doubt
+      if(tot(post)>.01&&tot(post)>1.5*tot(pre)&&(rival>mine+.05||sh<pcs.length/12+.1))wrong=true;   // another chord clearly fits better, or clearly other notes
     }
   }
   return wrong==='unsure'?'unsure':wrong?'wrong':null;
