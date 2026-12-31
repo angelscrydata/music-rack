@@ -377,7 +377,7 @@ function stop(){
   playing=false;clearInterval(timer);
   if(ctx){const t=ctx.currentTime;out.gain.setTargetAtTime(0,t,.02);fadeT=setTimeout(()=>{if(!playing&&out){out.gain.cancelScheduledValues(ctx.currentTime);out.gain.value=.9}},200)}
   stopListening();firstBeat=prefs.countIn?-4:-1;ui();
-  const total=hits+misses;say(total?`stopped. ${hits} of ${total} notes hit.`:'stopped.');
+  const total=hits+misses;say(total?`stopped. ${hits} of ${total} notes hit`+(best>=3?`, best run ${best} in a row.`:'.'):'stopped.');
 }
 // tempo changes mid-play keep your place
 function setTempo(v){
@@ -390,7 +390,10 @@ function setTempo(v){
 /* ---------- listening: did you play it? ---------- */
 // pitch from the instrument mic (autocorrelation), and note starts (a jump in loudness). each note on the tab
 // gets a short window around its time: a matching pitch in it is a hit; when the window closes without one, a miss
-let mic=null,an=null,buf=null,heard=[],lastRms=0,hits=0,misses=0;
+let mic=null,an=null,buf=null,heard=[],lastRms=0,hits=0,misses=0,streak=0,best=0;
+// the last few verdicts, flashed at the play line: {at (ms), ok, word}
+const flashes=[];
+const flash=(ok,word)=>{flashes.push({at:performance.now(),ok,word});if(flashes.length>4)flashes.shift()};
 async function startListening(){
   if(mic)return;
   try{
@@ -438,14 +441,19 @@ function judge(){
       let ok=false;
       if(e.kind==='note'){const want=midiOf(e.notes[0].s,e.notes[0].f);ok=win.some(h=>h.m!==undefined&&(Math.abs(h.m-want)<.6||Math.abs(Math.abs(h.m-want)-12)<.6))}
       else ok=win.some(h=>h.onset)||win.filter(h=>h.m!==undefined).length>2;
-      if(ok){results.set(key,'hit');hits++}
-      else if(now>t+LATE+.05){results.set(key,'miss');misses++}
+      if(ok){results.set(key,'hit');hits++;streak++;best=Math.max(best,streak);flash(true,streak>=5?streak+' in a row':'hit')}
+      else if(now>t+LATE+.05){
+        results.set(key,'miss');misses++;streak=0;
+        // a pitch was heard but it wasn't this one: say so, it's a different fix from not playing at all
+        flash(false,e.kind==='note'&&win.some(h=>h.m!==undefined)?'wrong note':'missed');
+      }
     });
   }
-  $('score').textContent=hits+misses?`${hits}/${hits+misses}`:'--';
+  $('score').textContent=hits+misses?`${hits}/${hits+misses}`+(streak>=3?` · ${streak} in a row`:''):'--';
 }
 
 /* ---------- drawing ---------- */
+const HIT='#5dff9e',MISS='#ff4d6a';   // green and red, so a hit and a miss can't be mistaken; misses also get a slash
 const cv=$('tab'),g=cv.getContext('2d');
 let W=0,H=0,dpr=1;
 function size(){dpr=devicePixelRatio||1;const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
@@ -474,23 +482,33 @@ function draw(){
       if(e.kind==='rest')return;
       const B=bi*4+e.t,x=xOf(B);if(x<-40||x>W+40)return;
       const res=results.get(bi+':'+ei),past=B<nb-.05,now=Math.abs(B-nb)<.25||(nb>=B&&nb<B+e.d);
-      const col=res==='hit'?'#ffffff':res==='miss'?'#7a4a5e':now?'#ff8fd8':past?'#6d5a75':'#ffe3f6';
+      const col=res==='hit'?HIT:res==='miss'?MISS:now?'#ff8fd8':past?'#6d5a75':'#ffe3f6';
       if(e.label){g.font='600 16px "Chakra Petch", sans-serif';g.fillStyle=past?'#6d5a75':'#d6b3ff';g.fillText(e.label,x,labelY)}
       if(e.kind==='strum'){g.font='22px VT323, monospace';g.fillStyle=col;g.fillText(e.dir==='D'?'↓':'↑',x,arrowY)}
       const showNums=!(e.kind==='strum'&&!e.label);
       for(const n of e.notes){
         const yy=y(n.s),txt=String(n.f);
-        if(!showNums){g.fillStyle=col;g.fillRect(x-1,yy-5,2,10);continue}
+        if(!showNums){g.fillStyle=col;g.fillRect(x-(res?2:1),yy-5,res?4:2,10);continue}
         const fs=Math.round(Math.max(16,Math.min(NS>4?22:24,gap*.95)));g.font=fs+'px VT323, monospace';
         const w=Math.max(14,g.measureText(txt).width+8);
-        g.fillStyle='#120716';g.fillRect(x-w/2,yy-fs/2,w,fs);
+        // a hit fills the box green with dark numbers; a miss is a red outline with a slash through it
+        g.fillStyle=res==='hit'?HIT:'#120716';g.fillRect(x-w/2,yy-fs/2,w,fs);
+        if(res==='miss'){g.strokeStyle=MISS;g.lineWidth=2;g.strokeRect(x-w/2+1,yy-fs/2+1,w-2,fs-2)}
         if(now&&!res){g.shadowColor='#ff3fb8';g.shadowBlur=10}
-        g.fillStyle=col;g.fillText(txt,x,yy+1);g.shadowBlur=0;
+        g.fillStyle=res==='hit'?'#06210f':col;g.fillText(txt,x,yy+1);g.shadowBlur=0;
+        if(res==='miss'){g.beginPath();g.moveTo(x-w/2+3,yy+fs/2-3);g.lineTo(x+w/2-3,yy-fs/2+3);g.stroke()}
       }
     });
   }
-  // the play line
-  g.fillStyle='#ff8fd8';g.shadowColor='#ff3fb8';g.shadowBlur=8;g.fillRect(playX-1,top-14,2,bot-top+28);g.shadowBlur=0;
+  // the play line: it flashes green on a hit and red on a miss
+  const nowMs=performance.now(),last=flashes[flashes.length-1],fl=last&&nowMs-last.at<260?last:null;
+  g.fillStyle=fl?(fl.ok?HIT:MISS):'#ff8fd8';g.shadowColor=fl?(fl.ok?HIT:MISS):'#ff3fb8';g.shadowBlur=fl?18:8;g.fillRect(playX-(fl?2:1),top-14,fl?4:2,bot-top+28);g.shadowBlur=0;
+  // the verdict, in the space left of the play line where notes have already gone by, fading over most of a second
+  if(last&&nowMs-last.at<800&&playX>90){
+    const a=1-(nowMs-last.at)/800,cx=(30+playX)/2,fs=Math.round(Math.min(26,Math.max(18,gap*1.1)));
+    g.globalAlpha=a;g.font=`700 ${fs}px "Chakra Petch", sans-serif`;g.fillStyle=last.ok?HIT:MISS;g.textAlign='center';
+    g.shadowColor=last.ok?HIT:MISS;g.shadowBlur=10;g.fillText(last.word,cx,(top+bot)/2-(1-a)*10);g.shadowBlur=0;g.globalAlpha=1;
+  }
   // string names, over a strip so notes slide under them
   g.fillStyle='#120716';g.fillRect(0,top-14,30,bot-top+28);
   g.font='18px VT323, monospace';g.fillStyle='#8a6f85';g.textAlign='center';
@@ -515,7 +533,7 @@ function ui(){
   $('tempo').value=prefs.bpm;$('bpm').textContent=prefs.bpm+' bpm';
 }
 $('drills').innerHTML=Object.entries(DRILLS).map(([k,d])=>`<button type="button" data-d="${k}">${d.name}</button>`).join('');
-function restart(){const was=playing;if(was)stop();hits=misses=0;reset();firstBeat=prefs.countIn?-4:-1;if(was)start();else draw();ui()}
+function restart(){const was=playing;if(was)stop();hits=misses=streak=best=0;flashes.length=0;reset();firstBeat=prefs.countIn?-4:-1;if(was)start();else draw();ui()}
 $('drills').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.drill=b.dataset.d;save();restart()};
 $('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.level=b.dataset.l;setTempo(LEVELS[prefs.level]);save();restart()};
 if($('key')){
@@ -529,7 +547,7 @@ for(const k of ['countIn','endless'])$(k).onclick=()=>{prefs[k]=!prefs[k];save()
 // hear it and listen take turns: the mic would hear the notes being played and count them as yours
 $('hear').onclick=()=>{prefs.hear=!prefs.hear;if(prefs.hear&&prefs.listen){prefs.listen=false;stopListening();say('hear it is on, so listen is off: the mic would hear the notes too.')}save();ui()};
 $('listen').onclick=async()=>{prefs.listen=!prefs.listen;if(prefs.listen&&prefs.hear){prefs.hear=false}save();ui();if(prefs.listen){if(playing)await startListening();else say('listen is on (hear it is off, so the mic only hears you). press start.')}else{stopListening();say('listen is off.')}};
-$('go').onclick=()=>{if(playing)stop();else{hits=misses=0;start().then(loop)}};
+$('go').onclick=()=>{if(playing)stop();else{hits=misses=streak=best=0;flashes.length=0;start().then(loop)}};
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.code==='Space'){e.preventDefault();$('go').click()}});
 // leaving the unit stops it, so nothing keeps clicking in the background
 addEventListener('pagehide',()=>{if(playing)stop()});
@@ -538,5 +556,5 @@ if(!navigator.mediaDevices?.getUserMedia)$('listen').hidden=true;
 
 reset();ui();draw();
 document.fonts?.ready.then(()=>draw());
-window.__tab={get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS};
+window.__tab={flash,get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS};
 })();
