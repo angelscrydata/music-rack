@@ -441,7 +441,7 @@ function judge(){
       let ok=false;
       if(e.kind==='note'){const want=midiOf(e.notes[0].s,e.notes[0].f);ok=win.some(h=>h.m!==undefined&&(Math.abs(h.m-want)<.6||Math.abs(Math.abs(h.m-want)-12)<.6))}
       else ok=win.some(h=>h.onset)||win.filter(h=>h.m!==undefined).length>2;
-      if(ok){results.set(key,'hit');hits++;streak++;best=Math.max(best,streak);flash(true,streak>=5?streak+' in a row':'hit')}
+      if(ok){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);flash(true,streak>=5?streak+' in a row':'hit')}
       else if(now>t+LATE+.05){
         results.set(key,'miss');misses++;streak=0;
         // a pitch was heard but it wasn't this one: say so, it's a different fix from not playing at all
@@ -453,6 +453,26 @@ function judge(){
 }
 
 /* ---------- drawing ---------- */
+// a hit note pops: it swells and fades in a moment, and a bubble bursts where it was
+const hitAt=new Map(),poofs=[],POP=220,POOF=650;
+function drawPoofs(T,xOf,y){
+  for(let i=poofs.length-1;i>=0;i--){
+    const q=poofs[i],age=T-q.at;if(age>POOF){poofs.splice(i,1);continue}
+    if(q.x===undefined)q.x=xOf(q.B);   // it bursts where the note was, and stays there while the tab moves on
+    const p=age/POOF,ease=1-(1-p)*(1-p);
+    for(const s of q.ss){
+      const cx=q.x,cy=y(s);
+      // the bubble: a ring that swells, with a little shine on it
+      g.globalAlpha=(1-p)*.9;g.strokeStyle=HIT;g.lineWidth=Math.max(.5,2.5*(1-p));
+      g.beginPath();g.arc(cx,cy,9+26*ease,0,6.283);g.stroke();
+      g.globalAlpha=(1-p)*.7;g.fillStyle='#eafff2';g.beginPath();g.arc(cx-(4+9*ease),cy-(4+9*ease),1.5+1.5*(1-p),0,6.283);g.fill();
+      // droplets flung out from it
+      g.fillStyle=HIT;
+      for(let k=0;k<7;k++){const a=q.seed+k*.898,d=10+34*ease;g.globalAlpha=1-p;g.beginPath();g.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d-8*p,2.6*(1-p)+.4,0,6.283);g.fill()}
+    }
+  }
+  g.globalAlpha=1;
+}
 const HIT='#5dff9e',MISS='#ff4d6a';   // green and red, so a hit and a miss can't be mistaken; misses also get a slash
 const cv=$('tab'),g=cv.getContext('2d');
 let W=0,H=0,dpr=1;
@@ -461,6 +481,7 @@ new ResizeObserver(()=>{size();if(!playing)draw()}).observe(cv);
 function draw(){
   if(!W)size();
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const T=performance.now();
   // room above the strings for chord names and strum arrows; less of it when the screen is short
   const tight=H<230,top=tight?46:58,bot=H-(tight?14:22),gap=(bot-top)/(NS-1),y=s=>top+(NS-1-s)*gap,labelY=tight?13:18,arrowY=tight?31:38;
   const ppb=Math.max(64,Math.min(130,W/9)),playX=Math.max(70,W*.2),nb=beatNow();
@@ -486,9 +507,14 @@ function draw(){
       if(e.label){g.font='600 16px "Chakra Petch", sans-serif';g.fillStyle=past?'#6d5a75':'#d6b3ff';g.fillText(e.label,x,labelY)}
       if(e.kind==='strum'){g.font='22px VT323, monospace';g.fillStyle=col;g.fillText(e.dir==='D'?'↓':'↑',x,arrowY)}
       const showNums=!(e.kind==='strum'&&!e.label);
+      // a hit note pops: it swells and fades, then it's gone
+      const popAge=res==='hit'?T-(hitAt.get(bi+':'+ei)??-1e9):0;
+      if(popAge>POP)return;
+      const pp=res==='hit'?popAge/POP:0;
       for(const n of e.notes){
         const yy=y(n.s),txt=String(n.f);
-        if(!showNums){g.fillStyle=col;g.fillRect(x-(res?2:1),yy-5,res?4:2,10);continue}
+        if(pp){g.save();g.translate(x,yy);g.scale(1+pp*.8,1+pp*.8);g.translate(-x,-yy);g.globalAlpha=1-pp}
+        if(!showNums){g.fillStyle=col;g.fillRect(x-(res?2:1),yy-5,res?4:2,10);if(pp)g.restore();continue}
         const fs=Math.round(Math.max(16,Math.min(NS>4?22:24,gap*.95)));g.font=fs+'px VT323, monospace';
         const w=Math.max(14,g.measureText(txt).width+8);
         // a hit fills the box green with dark numbers; a miss is a red outline with a slash through it
@@ -497,9 +523,11 @@ function draw(){
         if(now&&!res){g.shadowColor='#ff3fb8';g.shadowBlur=10}
         g.fillStyle=res==='hit'?'#06210f':col;g.fillText(txt,x,yy+1);g.shadowBlur=0;
         if(res==='miss'){g.beginPath();g.moveTo(x-w/2+3,yy+fs/2-3);g.lineTo(x+w/2-3,yy-fs/2+3);g.stroke()}
+        if(pp)g.restore();
       }
     });
   }
+  drawPoofs(T,xOf,y);
   // the play line: it flashes green on a hit and red on a miss
   const nowMs=performance.now(),last=flashes[flashes.length-1],fl=last&&nowMs-last.at<260?last:null;
   g.fillStyle=fl?(fl.ok?HIT:MISS):'#ff8fd8';g.shadowColor=fl?(fl.ok?HIT:MISS):'#ff3fb8';g.shadowBlur=fl?18:8;g.fillRect(playX-(fl?2:1),top-14,fl?4:2,bot-top+28);g.shadowBlur=0;
@@ -533,7 +561,7 @@ function ui(){
   $('tempo').value=prefs.bpm;$('bpm').textContent=prefs.bpm+' bpm';
 }
 $('drills').innerHTML=Object.entries(DRILLS).map(([k,d])=>`<button type="button" data-d="${k}">${d.name}</button>`).join('');
-function restart(){const was=playing;if(was)stop();hits=misses=streak=best=0;flashes.length=0;reset();firstBeat=prefs.countIn?-4:-1;if(was)start();else draw();ui()}
+function restart(){const was=playing;if(was)stop();hits=misses=streak=best=0;flashes.length=0;poofs.length=0;hitAt.clear();reset();firstBeat=prefs.countIn?-4:-1;if(was)start();else draw();ui()}
 $('drills').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.drill=b.dataset.d;save();restart()};
 $('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.level=b.dataset.l;setTempo(LEVELS[prefs.level]);save();restart()};
 if($('key')){
@@ -547,7 +575,7 @@ for(const k of ['countIn','endless'])$(k).onclick=()=>{prefs[k]=!prefs[k];save()
 // hear it and listen take turns: the mic would hear the notes being played and count them as yours
 $('hear').onclick=()=>{prefs.hear=!prefs.hear;if(prefs.hear&&prefs.listen){prefs.listen=false;stopListening();say('hear it is on, so listen is off: the mic would hear the notes too.')}save();ui()};
 $('listen').onclick=async()=>{prefs.listen=!prefs.listen;if(prefs.listen&&prefs.hear){prefs.hear=false}save();ui();if(prefs.listen){if(playing)await startListening();else say('listen is on (hear it is off, so the mic only hears you). press start.')}else{stopListening();say('listen is off.')}};
-$('go').onclick=()=>{if(playing)stop();else{hits=misses=streak=best=0;flashes.length=0;start().then(loop)}};
+$('go').onclick=()=>{if(playing)stop();else{hits=misses=streak=best=0;flashes.length=0;poofs.length=0;hitAt.clear();start().then(loop)}};
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.code==='Space'){e.preventDefault();$('go').click()}});
 // leaving the unit stops it, so nothing keeps clicking in the background
 addEventListener('pagehide',()=>{if(playing)stop()});
@@ -556,5 +584,5 @@ if(!navigator.mediaDevices?.getUserMedia)$('listen').hidden=true;
 
 reset();ui();draw();
 document.fonts?.ready.then(()=>draw());
-window.__tab={flash,get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS};
+window.__tab={flash,hitAt,poofs,get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS};
 })();

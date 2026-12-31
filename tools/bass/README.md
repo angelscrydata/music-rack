@@ -12,7 +12,7 @@ The tab scrolls right to left past a pink line. Play each note as it reaches the
 - **beat**: a click, a simple drum beat, or nothing.
 - **count in**: four clicks before it starts.
 - **hear it**: plays the notes along with you, so you know how they should sound.
-- **listen**: uses the instrument mic (the **instr** job in the rack's mixer) to check each note. A hit turns the note green and flashes the play line green; a miss gets a red box with a slash, a red flash, and a word saying whether it was missed or a wrong note. The score counts them, with your run of hits in a row. Single notes are checked by pitch; chords, strums and dead notes by when you hit them. Turning listen on turns hear it off, and the other way round, so the mic only hears you.
+- **listen**: uses the instrument mic (the **instr** job in the rack's mixer) to check each note. A hit pops the note in a green bubble and flashes the play line green; a miss gets a red box with a slash, a red flash, and a word saying whether it was missed or a wrong note. The score counts them, with your run of hits in a row. Single notes are checked by pitch; chords, strums and dead notes by when you hit them. Turning listen on turns hear it off, and the other way round, so the mic only hears you.
 - **endless**: on, it keeps making new bars. Off, it repeats four bars so you can drill them.
 
 Space starts and stops. Its sound goes through the rack's mixer (it has a level there) but stays out of recordings, like the other practice units.
