@@ -300,7 +300,7 @@ function reset(){
 const barAt=i=>{if(i<0)return null;if(!prefs.endless)return bars[i%4];while(bars.length<=i)bars.push(gen());return bars[i]};
 
 /* ---------- audio ---------- */
-let fadeT=0,ctx=null,out=null,noise=null,playing=false,t0=0,b0=0,bpm=prefs.bpm,schedBeat=0,schedBar=0,schedEv=0,timer=0,firstBeat=0;
+let fadeT=0,ctx=null,out=null,noise=null,playing=false,t0=0,b0=0,bpm=prefs.bpm,schedBeat=0,schedBar=0,schedEv=0,timer=0,firstBeat=0,cueAt=0;   // cueAt: the beat the playing starts from (after a count-in), 0 or where a double-click jumped to
 const spb=()=>60/bpm;
 const beatNow=()=>playing?b0+(ctx.currentTime-t0)/spb():-1.5;   // stopped: the first notes wait just past the line
 const timeOf=b=>t0+(b-b0)*spb();
@@ -350,7 +350,7 @@ function schedule(){
   // the beat: count-in clicks, then the click or the drums, in half-beat steps
   while(timeOf(schedBeat)<horizon){
     const t=timeOf(schedBeat),whole=Number.isInteger(schedBeat);
-    if(schedBeat<0){if(whole&&prefs.countIn)click(t,schedBeat===firstBeat)}   // no count-in: one quiet beat to get ready
+    if(schedBeat<cueAt){if(whole&&prefs.countIn)click(t,schedBeat===firstBeat)}   // no count-in: one quiet beat to get ready
     else if(prefs.beat==='click'){if(whole)click(t,schedBeat%4===0)}
     else if(prefs.beat==='drums')drums(t,Math.round(schedBeat*2));
     schedBeat+=.5;
@@ -369,7 +369,7 @@ async function start(){
   // stop fades the sound out; starting again right away (switching drill or level mid-play) must bring it back
   clearTimeout(fadeT);out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(.9,ctx.currentTime);
   reset();bpm=prefs.bpm;
-  firstBeat=prefs.countIn?-4:-1;b0=firstBeat;t0=ctx.currentTime+.12;schedBeat=firstBeat;schedBar=0;schedEv=0;
+  cueAt=0;firstBeat=prefs.countIn?-4:-1;b0=firstBeat;t0=ctx.currentTime+.12;schedBeat=firstBeat;schedBar=0;schedEv=0;
   playing=true;timer=setInterval(schedule,25);schedule();
   say(prefs.countIn?'count in: 4 3 2 1, then play from the line.':'play from the line.');
   if(prefs.listen)await startListening();
@@ -380,6 +380,19 @@ function stop(){
   if(ctx){const t=ctx.currentTime;out.gain.setTargetAtTime(0,t,.02);fadeT=setTimeout(()=>{if(!playing&&out){out.gain.cancelScheduledValues(ctx.currentTime);out.gain.value=.9}},200)}
   stopListening();firstBeat=prefs.countIn?-4:-1;ui();
   const total=hits+misses;say(total?`stopped. ${hits} of ${total} notes hit`+(best>=3?`, best run ${best} in a row.`:'.'):'stopped.');
+}
+// double-click the tab to go back (or ahead) to the start of that bar: a count-in, then play it again.
+// notes from there on are cleared so they can be hit again
+async function seekBar(bar){
+  bar=Math.max(0,bar);
+  if(!playing){hits=misses=streak=best=0;flashes.length=0;poofs.length=0;hitAt.clear();await start();loop()}
+  cueAt=bar*4;firstBeat=cueAt-(prefs.countIn?4:1);b0=firstBeat;t0=ctx.currentTime+.2;schedBeat=firstBeat;schedBar=bar;schedEv=0;
+  // silence anything already scheduled past now, then bring the sound back
+  out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(0,ctx.currentTime);out.gain.setValueAtTime(.9,ctx.currentTime+.17);   // past what was already queued (.15 s ahead)
+  for(const k of [...results.keys()])if(+k.split(':')[0]>=bar){results.delete(k);hitAt.delete(k)}
+  for(let i=poofs.length-1;i>=0;i--)if(poofs[i].B>=cueAt)poofs.splice(i,1);
+  streak=0;heard=[];
+  say(`back to bar ${bar+1}`+(prefs.countIn?': count in 4 3 2 1.':'.'));
 }
 // tempo changes mid-play keep your place
 function setTempo(v){
@@ -475,13 +488,14 @@ const rivalVoicing=nm=>{if(INST!=='guitar')return null;if(!rivalCache[nm])rivalC
 //   a chord or strum: most of the energy on the chord's notes, and more of it than just before the attack, so a
 //     chord still ringing from before, or the click landing on it, doesn't count
 //   a dead note: the attack is enough
-// returns 'hit', 'wrong' (played, not the right notes), or null (nothing yet)
+// returns 'hit', 'wrong' (played, clearly not the right notes), 'unsure' (something played, can't tell: not scored),
+// or null (nothing new heard yet: a miss once the window closes)
 function check(e,t,now){
   const end=t+Math.max(LATE,Math.min(.45,e.d*spb()));
   // attacks from a little early to a little late, but not into the next note's turn, so its attack isn't taken for this one
   const oEnd=Math.min(end,t+Math.max(.1,e.d*spb()-EARLY));
   const onsets=heard.filter(h=>h.onset&&h.t>=t-EARLY&&h.t<=oEnd);
-  let wrong=false;
+  let wrong=false,unsure=false;
   for(const o of onsets){
     if(e.kind==='dead'){
       // an attack on top of our own click or drum can't be told from it: leave it unscored instead of guessing
@@ -496,6 +510,9 @@ function check(e,t,now){
     // (not for quick notes, which may be stopped on purpose, as in muting: those still need their pitch held a moment)
     if(e.d*spb()>=.4&&e.kind!=='dead'&&(!late.length||avg(late)<.35*avg(early)))continue;
     if(!post.length)continue;
+    // something of yours was played here (it rang on, so not our click or drum): if it's neither clearly right nor
+    // clearly wrong, it isn't scored at all rather than guessed at
+    unsure=true;
     const pre=heard.filter(h=>!h.onset&&h.t>=o.t-.16&&h.t<=o.t-.02);
     if(e.kind==='note'){
       const want=midiOf(e.notes[0].s,e.notes[0].f),ps=post.filter(h=>h.m!==undefined);
@@ -523,12 +540,14 @@ function check(e,t,now){
       for(const nm of RIVALS){const v=rivalVoicing(nm);if(!v)continue;const ps=[...new Set(v.map(m=>m%12))];if(ps.length===pcs.length&&ps.every(x=>pcs.includes(x)))continue;const l=likeness(a,v);if(l>rival)rival=l;}
       const beaten=rival>mine+.02;
       if(sh>=need&&rise&&!beaten)return 'hit';
-      // wrong chord only when something new and louder was played, not a ring or a click
-      const tot=x=>x.reduce((u,f)=>u+f.rms,0)/Math.max(1,x.length);
-      if(tot(post)>.01&&tot(post)>1.5*tot(pre)&&(rival>mine+.05||sh<pcs.length/12+.1))wrong=true;   // another chord clearly fits better, or clearly other notes
+      // wrong chord only when it's sure: a clear strum, well above the room's own noise and louder than just before,
+      // that sounds like a real chord, and a different chord clearly wins. noise, talking or a bump is just missed
+      const room=heard.filter(h=>!h.onset&&h.t>=o.t-2&&h.t<=o.t-.02).map(h=>h.rms).sort((x,y)=>x-y),floor=room.length?room[Math.floor(room.length*.2)]:0;
+      const loud=avg(cpost.length?cpost:post),clear=loud>.02&&loud>4*floor&&avg(post)>2*(pre.length?avg(pre):0);
+      if(clear&&rival>.85&&rival>mine+.12&&sh<need)wrong=true;   // and too little of it on this chord's notes
     }
   }
-  return wrong==='unsure'?'unsure':wrong?'wrong':null;
+  return wrong===true?'wrong':wrong==='unsure'||unsure?'unsure':null;
 }
 const LATE=.25,EARLY=.12;   // seconds either side of a note that still count
 function judge(){
@@ -538,7 +557,7 @@ function judge(){
     const bar=barAt(bi);if(!bar)continue;
     bar.events.forEach((e,ei)=>{
       if(e.kind==='rest')return;
-      const key=bi+':'+ei;if(results.has(key))return;
+      const key=bi+':'+ei;if(results.has(key)||bi*4+e.t<cueAt)return;   // notes before a jump back aren't scored
       const t=timeOf(bi*4+e.t);if(now<t-EARLY)return;
       const got=check(e,t,now),end=t+Math.max(LATE,Math.min(.45,e.d*spb()));
       if(got==='hit'){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);flash(true,streak>=5?streak+' in a row':'hit')}
@@ -579,6 +598,11 @@ const cv=$('tab'),g=cv.getContext('2d');
 let W=0,H=0,dpr=1;
 function size(){dpr=devicePixelRatio||1;const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
 new ResizeObserver(()=>{size();if(!playing)draw()}).observe(cv);
+cv.addEventListener('dblclick',e=>{
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,ppb=Math.max(64,Math.min(130,W/9)),playX=Math.max(70,W*.2);
+  // before the count-in ends the line sits before bar 1; anything left of it goes to bar 1
+  seekBar(Math.floor(Math.max(0,beatNow()+(x-playX)/ppb)/4));
+});
 function draw(){
   if(!W)size();
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
@@ -643,7 +667,7 @@ function draw(){
   g.font='18px VT323, monospace';g.fillStyle='#8a6f85';g.textAlign='center';
   for(let s=0;s<NS;s++)g.fillText(NAMES[s],15,y(s)+1);
   // count-in
-  if(playing&&nb<0){g.font='700 64px "Chakra Petch", sans-serif';g.fillStyle='#ffe3f6';g.shadowColor='#ff3fb8';g.shadowBlur=18;g.fillText(String(Math.ceil(-nb)),W/2,H/2);g.shadowBlur=0}
+  if(playing&&nb<cueAt&&prefs.countIn||playing&&nb<0){g.font='700 64px "Chakra Petch", sans-serif';g.fillStyle='#ffe3f6';g.shadowColor='#ff3fb8';g.shadowBlur=18;g.fillText(String(Math.ceil(cueAt-nb)),W/2,H/2);g.shadowBlur=0}
   $('barN').textContent=nb<0?'--':String(Math.floor(nb/4)+1);
 }
 function loop(){if(!playing){draw();return}detect();judge();draw();requestAnimationFrame(loop)}
