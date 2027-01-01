@@ -13,9 +13,13 @@ Pick a beat and hit **play** (<kbd>space</kbd>). In music rack it keeps playing 
 
 ## Beats
 
-Real drum loops: rock, pop, old school, boom bap, lofi, funky lofi, funk, shuffle, jazzy, house, trap, samba reggae and reggae, plus a **metronome** and a **3/4 click**. Each loop was recorded at its own tempo, and picking one sets the tempo to match. Moving the tempo speeds the loop up or slows it down, which shifts its pitch a little.
+Pick a beat to start from: a **metronome**, a **3/4 click**, kick + clap, lofi, boom bap, trap, house, pop, rock, half time, ballad, one drop, shuffle or a 3/4 waltz. Then change it on the grid: each click on a cell goes hit → soft hit → off. Soft hits are the quiet ghost notes that make a beat breathe. Changes are kept for each beat, and **reset** puts it back. Each beat was made for a tempo; when yours is different, **use** sets it.
 
-**build a beat…** (<kbd>B</kbd>) opens a grid to make your own from real drum hits. Start from one of the beats in it, then click any cell to add or take out a hit. Changes are kept for each beat, and **reset** puts it back. **swing** pushes every second eighth note late, for a shuffle or hip hop feel.
+- **kit**: **808**, the classic drum machine, made in the browser the way the original made its sounds; **studio**, real drum hits; or **lofi**, the same hits darker and dustier. Picking a beat brings the kit it was made for.
+- **swing** pushes every second sixteenth late (or every second eighth, if the beat has no sixteenths), for a hip hop or shuffle feel.
+- **feel**: at 0 every hit lands exactly on the grid at the same loudness. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.
+- **+ row** adds a row that plays a soundboard sound (up to three): drag a sound from the soundboard onto it, or pick one from its list.
+- **my beats**: five slots for your own. Press **save…** then a slot (or shift-click a slot) to keep the beat as it is now, with its kit, swing, feel and tempo. Click a slot to load it.
 
 ## Chords
 
@@ -23,7 +27,7 @@ Pick a key and a progression: I V vi IV, vi IV I V, I vi IV V, i VI III VII, i V
 
 ## Soundboard
 
-Twelve one-off sounds, played the moment you hit them: click or use <kbd>1</kbd> to <kbd>0</kbd>, <kbd>-</kbd> and <kbd>=</kbd>. They're clips from [freesound.org](https://freesound.org), all CC0 (free to use for anything), like the loops and drum hits below:
+Twelve one-off sounds, played the moment you hit them: click or use <kbd>1</kbd> to <kbd>0</kbd>, <kbd>-</kbd> and <kbd>=</kbd>. They're clips from [freesound.org](https://freesound.org), all CC0 (free to use for anything), like the drum hits below:
 
 - **air horn**: [Airhorn](https://freesound.org/people/jacksonacademyashmore/sounds/414208/) by jacksonacademyashmore
 - **crash**: [Cymbal.aif](https://freesound.org/people/irjames/sounds/78513/) by irjames
@@ -38,23 +42,9 @@ Twelve one-off sounds, played the moment you hit them: click or use <kbd>1</kbd>
 - **siren**: [Acme Siren.wav](https://freesound.org/people/applauseav/sounds/331610/) by applauseav
 - **riser**: [Riser sound effect short.wav](https://freesound.org/people/syntheffects/sounds/685256/) by syntheffects
 
-## Loops
-
-- **rock**: [rock1_intro_140bpm.wav](https://freesound.org/people/Bsantos/sounds/41282/) by Bsantos (140 bpm)
-- **pop**: [Drum Loop With Open High Hat 100bpm](https://freesound.org/people/Robo9418/sounds/863447/) by Robo9418 (100 bpm)
-- **old school**: [80's Old School Rap Drum Loop](https://freesound.org/people/SwagMasterLord/sounds/372069/) by SwagMasterLord (90 bpm)
-- **boom bap**: [BoomBap Drums 90 BPM.wav](https://freesound.org/people/holizna/sounds/629139/) by holizna (90 bpm)
-- **lofi**: [Lofi Drum Loop 70 BPM.wav](https://freesound.org/people/holizna/sounds/629140/) by holizna (70 bpm)
-- **funky lofi**: [Funky Lofi Drum Loop 88 BPM.wav](https://freesound.org/people/holizna/sounds/629137/) by holizna (88 bpm)
-- **funk**: [Trip Acoustic Beat.wav](https://freesound.org/people/Scydan/sounds/385676/) by Scydan (90 bpm)
-- **shuffle**: [Funk Shuffle D.wav](https://freesound.org/people/Scydan/sounds/347713/) by Scydan (90 bpm)
-- **jazzy**: [Jazzy Beat 75bpm](https://freesound.org/people/Scydan/sounds/252453/) by Scydan (75 bpm)
-- **house**: [house drumloop 1.wav](https://freesound.org/people/OttoRecV8/sounds/169938/) by OttoRecV8 (120 bpm)
-- **trap**: [Trap Beat 130bpm](https://freesound.org/people/Scydan/sounds/252451/) by Scydan (130 bpm)
-- **samba reggae**: [B.Ron_Loop_Drums_Funk_Samba-Reggae_110bpm_4bars](https://freesound.org/people/b.ron/sounds/875129/) by b.ron (110 bpm)
-- **reggae**: [Tattoo Beatz - Reggae Beat 110 BPM.wav](https://freesound.org/people/Tattoo_Beatz/sounds/631481/) by Tattoo_Beatz (110 bpm)
-
 ## Drum hits
+
+The studio and lofi kits, and the click:
 
 - **click**: [Metronome.wav](https://freesound.org/people/Druminfected/sounds/250552/) by Druminfected
 - **click accent**: [MetronomeUp.wav](https://freesound.org/people/Druminfected/sounds/250551/) by Druminfected

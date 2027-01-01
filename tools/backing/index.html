@@ -133,18 +133,29 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .cell.now{outline:1px solid #ffffff88;outline-offset:-1px}
 .cell.x.now{background:#fff;box-shadow:0 0 10px #ff8fd8}
 .cell:hover{background:#3a2442}
+.xl{display:flex;gap:2px}.xl select{font-size:16px;min-height:26px;padding:0 18px 0 4px;background-position:right 4px center}
+.xdel{min-height:26px;padding:0 6px;font:18px/1 VT323,monospace;color:#8a6f85;background:#1a0b1f;border-width:1px}
+.grow:has(.xl){grid-template-columns:118px repeat(var(--n),minmax(0,1fr))}
+.grid:has(.xl) .grow{grid-template-columns:118px repeat(var(--n),minmax(0,1fr))}
+.addrow{display:flex!important;gap:10px;align-items:center;padding:4px 0}
+.addrow .eng{color:#6a4f66;text-shadow:none}
+.drop{outline:2px dashed var(--sun);outline-offset:2px;background:#2a153044}
+.pad[draggable]{cursor:grab}
 .chordrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .chordrow select{width:auto;min-width:110px}
 #prog{display:flex;gap:3px;flex:1}
 #prog span{flex:1;text-align:center;padding:5px 0;font:20px/1 VT323,monospace;color:#c3a0d2;background:#1a0b1f;border:1px solid #2a1530}
 #prog span.now{background:var(--sun);color:#1a0414}
-#loops{display:flex;gap:4px;flex-wrap:wrap}
-#loops .sm{min-width:74px}
-.linfo{font:20px/1.1 VT323,monospace;color:#c3a0d2;padding:6px 10px;background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000}
-.linfo a{color:#c3a0d2}
-dialog.bb{width:min(920px,94vw);padding:16px;color:inherit;background:linear-gradient(180deg,#221b25,#141016);border:1px solid;border-color:#3c3242 #060407 #060407 #3c3242;box-shadow:0 20px 60px #000c}
-dialog.bb::backdrop{background:#0008}
-dialog.bb .machine{gap:10px}
+.linfo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:20px/1.1 VT323,monospace;color:#c3a0d2;padding:6px 10px;background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000}
+.linfo .sm{min-height:26px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px}
+.ctl .knob{grid-template-columns:48px minmax(0,1fr) 40px}
+.slots{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#slots{display:flex;gap:4px;flex-wrap:wrap}
+#slots .sm{min-width:64px}
+#slots .sm.empty{color:#6a4f66}
+.saving #slots .sm{outline:1px dashed var(--sun);outline-offset:1px}
+.cell.x.soft{background:#7d4f72}
 /* soundboard */
 .board .mhd{margin-bottom:10px}
 #pads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
@@ -186,21 +197,30 @@ dialog.bb .machine{gap:10px}
      <details class="how"><summary>tips</summary>
       <div class="tips">
        <p><b>what it's for</b>something to sing over: a click, a drum beat, and chords in a key if you want them. Start it, then go to the mic channel or vocoder: it keeps playing.</p>
-       <p><b>beats</b>real drum loops, each recorded at its own tempo. Moving the tempo speeds the loop up or slows it down, which shifts its pitch a little; picking a loop again puts its own tempo back.</p>
-       <p><b>build a beat</b>opens a grid to make your own from real drum hits. Click any cell to add or take out a hit; <i>reset</i> puts the beat back. Changes are kept for each beat.</p>
+       <p><b>beats</b>start from one of the beats, then click the grid to change it. Each click goes hit → soft hit → off; soft hits are the quiet ghost notes that make a beat breathe. <i>reset</i> puts the beat back.</p>
+       <p><b>my beats</b>five slots for your own. Press <i>save…</i> then a slot (or shift-click a slot) to keep the beat as it is now, with its kit, swing, feel and tempo; click a slot to load it.</p>
+       <p><b>kit</b><i>808</i> is the classic drum machine, made in the browser the way the original made its sounds. <i>studio</i> is real drum hits. <i>lofi</i> is the same hits, darker and dustier.</p>
+       <p><b>feel</b>0 plays exactly on the grid. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.</p>
        <p><b>chords</b>pick a key and a progression, one chord a bar, as a soft pad or keys with a bass note. <i>off</i> for drums alone.</p>
-       <p><b>swing</b>(in build a beat) pushes every second eighth note late, for a shuffle or hip hop feel.</p>
-       <p><b>soundboard</b>one-off sounds, played the moment you hit them: click or use the keys shown. They're free-to-use (CC0) clips from freesound.org, like the loops and drum hits.</p>
+       <p><b>swing</b>pushes every second sixteenth (or eighth, if the beat has no sixteenths) late, for a hip hop or shuffle feel.</p>
+       <p><b>soundboard</b>one-off sounds, played the moment you hit them: click or use the keys shown. They're free-to-use (CC0) clips from freesound.org, like the studio drum hits.</p>
        <p><b>recording</b>in the rack it records on its own track in the mixer, with your mic on another.</p>
-       <p><b>keys</b><kbd>space</kbd> play · <kbd>B</kbd> build a beat · <kbd>T</kbd> tap tempo · <kbd>1</kbd>–<kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> soundboard</p>
+       <p><b>keys</b><kbd>space</kbd> play · <kbd>T</kbd> tap tempo · <kbd>1</kbd>–<kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> soundboard</p>
       </div>
      </details>
     </div>
    </div>
 
-   <div class="plate machine">
-    <div class="mhd"><h2>beat</h2></div>
-    <div id="loops"></div>
+   <div class="plate machine" id="machine">
+    <div class="mhd"><h2>beat</h2><span class="eng">pick one, then click cells to change it</span><span class="sp" style="flex:1"></span><button class="sm" id="reset" title="put this beat back the way it was">reset</button></div>
+    <div id="styles"></div>
+    <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button></div>
+    <div class="grid" id="grid"></div>
+    <div class="ctl">
+     <div class="knob"><span class="eng">kit</span><select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option></select><span></span></div>
+     <div class="knob"><span class="eng">swing</span><input type="range" id="swing" min="0" max="100" value="0" aria-label="swing"><output id="swingv">0%</output></div>
+     <div class="knob"><span class="eng">feel</span><input type="range" id="feel" min="0" max="100" value="50" aria-label="feel: how loose and human it plays"><output id="feelv">50</output></div>
+    </div>
     <div class="linfo" id="linfo"></div>
     <div class="chordrow">
      <span class="eng">chords</span>
@@ -211,15 +231,6 @@ dialog.bb .machine{gap:10px}
     <div class="chordrow"><span class="eng">now</span><div id="prog"></div></div>
    </div>
   </section>
-
-  <dialog class="bb" id="bb" aria-label="build a beat">
-   <div class="machine">
-    <div class="mhd"><h2>build a beat</h2><span class="eng">start from one, click cells to change it</span><span class="sp" style="flex:1"></span><button class="sm" id="reset" title="put this beat back the way it was">reset</button><button class="sm" id="bbclose">done</button></div>
-    <div id="styles" style="display:flex;gap:4px;flex-wrap:wrap"></div>
-    <div class="grid" id="grid"></div>
-    <div class="knob"><span class="eng">swing</span><input type="range" id="swing" min="0" max="100" value="0" aria-label="swing"><output id="swingv">0%</output></div>
-   </div>
-  </dialog>
 
   <section class="plate board">
    <div class="mhd"><h2>soundboard</h2><span class="eng">one-off sounds, right away · clips from freesound.org (CC0)</span></div>
@@ -237,30 +248,29 @@ const R=window.rackMic||null;
 const say=t=>{$('status').textContent=t};
 
 /* ---------- beats ---------- */
-// steps per bar: 16 (sixteenth notes in 4/4) or 12 (eighth-note triplets... here: sixteenths in 3/4).
-// rows: which sounds; each pattern lists the steps a sound hits on, with soft hits (ghosts) after a '.'
-const ROWS=[['click','click'],['kick','kick'],['snare','snare'],['clap','clap'],['rim','rim'],['hat','hat'],['open','open hat'],['shaker','shaker']];
+// each beat: one string per sound, one character per step: x a hit, o a soft hit (a ghost note), - nothing.
+// 16 steps is sixteenth notes in 4/4; 12 steps with per:4 is sixteenths in 3/4; 12 with per:3 is triplets in 4/4.
+// kit and bpm are what each beat was made for; picking a beat brings its kit and swing, and offers its tempo
+const ROWS=[['kick','kick'],['snare','snare'],['clap','clap'],['rim','rim'],['hat','hat'],['open','open hat'],['shaker','shaker'],['click','click']];
 const BEATS={
-  metronome:{name:'metronome',steps:16,per:4,rows:{click:[0,4,8,12]}},
-  rock:{name:'rock',steps:16,per:4,rows:{kick:[0,8,10],snare:[4,12],hat:[0,2,4,6,8,10,12,14]}},
-  pop:{name:'four on the floor',steps:16,per:4,rows:{kick:[0,4,8,12],clap:[4,12],hat:[0,4,8,12],open:[2,6,10,14]}},
-  hiphop:{name:'boom bap',steps:16,per:4,swing:35,rows:{kick:[0,7,10],snare:[4,12],hat:[0,2,4,6,8,10,12,14]}},
-  ballad:{name:'ballad',steps:16,per:4,rows:{kick:[0,10],rim:[8],hat:[0,4,8,12],shaker:[2,6,10,14]}},
-  shuffle:{name:'shuffle',steps:16,per:4,swing:65,rows:{kick:[0,8],snare:[4,12],hat:[0,2,4,6,8,10,12,14]}},
-  bossa:{name:'bossa',steps:16,per:4,rows:{kick:[0,3,4,7,8,11,12,15],rim:[0,3,6,10,13],shaker:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}},
-  halftime:{name:'half time',steps:16,per:4,rows:{kick:[0,3,14],snare:[8],hat:[0,2,4,6,8,10,12,14],open:[]}},
-  waltz:{name:'waltz (3/4)',steps:12,per:4,rows:{kick:[0],rim:[4,8],hat:[0,2,4,6,8,10]}},
-  click34:{name:'click 3/4',steps:12,per:4,rows:{click:[0,4,8]}},
+  metronome:{name:'metronome',steps:16,per:4,rows:{click:'x---x---x---x---'}},
+  click34:{name:'click 3/4',steps:12,per:4,rows:{click:'x---x---x---'}},
+  minimal:{name:'kick + clap',kit:'808',bpm:95,steps:16,per:4,rows:{kick:'x-------x-------',clap:'----x-------x---'}},
+  lofi:{name:'lofi',kit:'lofi',bpm:78,swing:45,steps:16,per:4,rows:{kick:'x------x--x-----',snare:'----x-------x---',hat:'x-o-x-o-x-o-x-o-'}},
+  boombap:{name:'boom bap',kit:'studio',bpm:90,swing:55,steps:16,per:4,rows:{kick:'x-------x-x-----',snare:'----x-------x--o',hat:'x-o-x-o-x-o-x-o-'}},
+  trap:{name:'trap',kit:'808',bpm:140,steps:16,per:4,rows:{kick:'x------x-x------',clap:'--------x-------',hat:'x-x-x-x-x-x-xoxo'}},
+  house:{name:'house',kit:'808',bpm:122,steps:16,per:4,rows:{kick:'x---x---x---x---',clap:'----x-------x---',open:'--x---x---x---x-'}},
+  pop:{name:'pop',kit:'studio',bpm:100,steps:16,per:4,rows:{kick:'x-------x-x-----',clap:'----x-------x---',hat:'x---x---x---x---',shaker:'--o---o---o---o-'}},
+  rock:{name:'rock',kit:'studio',bpm:110,steps:16,per:4,rows:{kick:'x-------x-x-----',snare:'----x-------x---',hat:'x-o-x-o-x-o-x-o-'}},
+  halftime:{name:'half time',kit:'studio',bpm:75,steps:16,per:4,rows:{kick:'x-----x-------o-',snare:'--------x-------',hat:'x---x---x---x---'}},
+  ballad:{name:'ballad',kit:'studio',bpm:70,steps:16,per:4,rows:{kick:'x---------x-----',rim:'----x-------x---',shaker:'--o---o---o---o-'}},
+  onedrop:{name:'one drop',kit:'studio',bpm:76,steps:16,per:4,rows:{kick:'--------x-------',rim:'--------x-------',hat:'--x---x---x---x-'}},
+  shuffle:{name:'shuffle',kit:'studio',bpm:90,steps:12,per:3,rows:{kick:'x-----x-----',snare:'---x-----x--',hat:'x-ox-ox-ox-o'}},
+  waltz:{name:'waltz (3/4)',kit:'studio',bpm:90,steps:12,per:4,rows:{kick:'x-----------',rim:'----x---x---',hat:'x---x---x---'}},
 };
-// soft hits: hats and shakers off the beat sit back a little
-const soft=(row,i,per)=>(row==='hat'||row==='shaker')&&i%per!==0;
-
-// real drum loops (CC0, from freesound.org: see the README): file, name, the tempo it was played at, how many bars
-const LOOPS=[['rock','rock',140,4],['pop','pop',100,8],['old-school','old school',90,4],['boom-bap','boom bap',90,8],['lofi','lofi',70,4],
-  ['funky-lofi','funky lofi',88,8],['funk','funk',90,4],['shuffle','shuffle',90,4],['jazzy','jazzy',75,5],['house','house',120,4],
-  ['trap','trap',130,2],['samba-reggae','samba reggae',110,4],['reggae','reggae',110,16]];
-const LOOPBY={rock:'Bsantos',pop:'Robo9418','old-school':'SwagMasterLord','boom-bap':'holizna',lofi:'holizna','funky-lofi':'holizna',funk:'Scydan',shuffle:'Scydan',jazzy:'Scydan',house:'OttoRecV8',trap:'Scydan','samba-reggae':'b.ron',reggae:'Tattoo_Beatz'};
-// the grid's sounds: real one-shot hits
+const KITNAME={'808':'808',studio:'studio',lofi:'lofi'};
+const NSLOT=5;
+// the grid's sampled sounds: real one-shot hits (the studio and lofi kits, and the click)
 const HITFILE={click:'click',accent:'click-accent',kick:'kick',snare:'snare',clap:'clap',rim:'rim',hat:'hat',open:'open-hat',shaker:'shaker'};
 
 /* ---------- chords ---------- */
@@ -288,38 +298,67 @@ const PADKEYS=['1','2','3','4','5','6','7','8','9','0','-','='];
 
 /* ---------- saved settings ---------- */
 const KEY='backing-prefs';
-let prefs={src:'loop',loop:'boom-bap',beat:'rock',bpm:90,swing:0,vDrums:80,vChords:55,vPads:70,key:0,prog:'off',sound:'pad',edits:{}};
+let prefs={beat:'lofi',kit:'lofi',bpm:78,swing:45,feel:50,vDrums:80,vChords:55,vPads:70,key:0,prog:'off',sound:'pad',pats:{},slots:[]};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-if(!BEATS[prefs.beat])prefs.beat='rock';if(!LOOPS.some(l=>l[0]===prefs.loop))prefs.loop='boom-bap';if(prefs.src!=='grid')prefs.src='loop';
-const curLoop=()=>LOOPS.find(l=>l[0]===prefs.loop);if(!PROGS[prefs.prog])prefs.prog='off';
+// (older versions kept drum loops and edits in another shape: those go)
+delete prefs.src;delete prefs.loop;delete prefs.edits;
+if(!prefs.pats||typeof prefs.pats!=='object')prefs.pats={};
+if(!Array.isArray(prefs.slots))prefs.slots=[];
+const isSlot=k=>/^slot[0-9]$/.test(k);
+if(!(BEATS[prefs.beat]||(isSlot(prefs.beat)&&prefs.slots[+prefs.beat.slice(4)])))prefs.beat='lofi';
+if(!KITNAME[prefs.kit])prefs.kit='lofi';if(!PROGS[prefs.prog])prefs.prog='off';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
-// the beat as it is now: the preset, with your clicks on the grid
-function pattern(){
-  const B=BEATS[prefs.beat],ed=prefs.edits[prefs.beat];
-  if(ed)return {steps:B.steps,per:B.per,rows:ed};
-  return {steps:B.steps,per:B.per,rows:Object.fromEntries(ROWS.map(([r])=>[r,[...(B.rows[r]||[])]]))};
+// a beat as saved: a preset, or one of your slots
+function base(k=prefs.beat){
+  if(isSlot(k)){const S=prefs.slots[+k.slice(4)];return {name:'my beat '+(+k.slice(4)+1),...S}}
+  return BEATS[k];
 }
+// the beat as it is now: the saved one, with your clicks on the grid.
+// extra rows (up to three) each play a soundboard sound: {k: which sound, s: its steps}
+const fit=(v,n)=>((v||'')+'-'.repeat(n)).slice(0,n);
+function pattern(){
+  const B=base(),ed=prefs.pats[prefs.beat]||{},rows={};
+  for(const [r] of ROWS)rows[r]=fit((ed.rows&&ed.rows[r])||B.rows[r],B.steps);
+  const extra=(ed.extra||B.extra||[]).slice(0,3).map(x=>({k:PADS.some(p=>p[0]===x.k)?x.k:'',s:fit(x.s,B.steps)}));
+  return {steps:B.steps,per:B.per,rows,extra};
+}
+// change the beat: f gets a copy of it to change, and the copy is kept as your edit
+function edit(f){const P=pattern(),c={rows:{...P.rows},extra:P.extra.map(x=>({...x}))};f(c);prefs.pats[prefs.beat]=c;save()}
 
 /* ---------- audio ---------- */
-let ctx=null,master=null,busD=null,busC=null,busP=null,noise=null;
+let ctx=null,master=null,busD=null,busC=null,busP=null,noise=null,room=null,curve=null;
 function audio(){
   if(ctx)return;
   ctx=new AudioContext({latencyHint:'interactive'});
   // a gentle limiter at the end, so a loud pad on top of the beat doesn't clip
   const lim=ctx.createDynamicsCompressor();lim.threshold.value=-8;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.2;
   master=ctx.createGain();master.gain.value=.9;master.connect(lim);lim.connect(R?R.out(ctx):ctx.destination);
+  noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  // a small room for the drums: a short burst of noise dying away, a touch darker as it goes
+  const n=Math.floor(ctx.sampleRate*.9),pre=Math.floor(ctx.sampleRate*.008);room=ctx.createBuffer(2,n,ctx.sampleRate);
+  for(let c=0;c<2;c++){const r=room.getChannelData(c);let lp=0;for(let i=pre;i<n;i++){const t=(i-pre)/ctx.sampleRate,k=.5+.45*Math.exp(-t/.25);lp+=k*((Math.random()*2-1)-lp);r[i]=lp*Math.exp(-t/.16)}}
+  // soft saturation, the warmth of tape or a mixer pushed a little
+  curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(1.6*x)/Math.tanh(1.6)}
   busP=ctx.createGain();busP.connect(master);newRun();
   setTimeout(()=>{Object.values(HITFILE).forEach(f=>loadBuf('hits/'+f));PADS.forEach(([k])=>loadClip(k))},0);
-  noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 }
 // drums and chords go through an output made fresh for each play, so stop can fade out and drop
-// anything already queued (the rest of a chord, the last bar of a loop) without touching the soundboard
+// anything already queued (the rest of a chord) without touching the soundboard.
+// the drums get what a producer would put on them: a little room, a darker tone for lofi, some warmth and glue
 let run=null;
 function newRun(){
   if(run){const old=run;old.gain.setTargetAtTime(0,ctx.currentTime,.03);setTimeout(()=>old.disconnect(),400)}
-  run=ctx.createGain();run.connect(master);busD=ctx.createGain();busC=ctx.createGain();busD.connect(run);busC.connect(run);levels();
+  run=ctx.createGain();run.connect(master);
+  const dry=ctx.createGain(),rev=ctx.createConvolver(),tone=ctx.createBiquadFilter(),drive=ctx.createGain(),sh=ctx.createWaveShaper(),comp=ctx.createDynamicsCompressor();
+  rev.buffer=room;tone.type='lowpass';tone.Q.value=.5;sh.curve=curve;sh.oversample='2x';
+  comp.threshold.value=-18;comp.knee.value=8;comp.ratio.value=3;comp.attack.value=.012;comp.release.value=.16;
+  const makeup=ctx.createGain();makeup.gain.value=1.8;
+  busD=ctx.createGain();busC=ctx.createGain();
+  dry.connect(tone);rev.connect(tone);tone.connect(drive).connect(sh).connect(comp).connect(makeup).connect(busD).connect(run);busC.connect(run);
+  Object.assign(run,{dry,rev,tone,drive});kitFx();levels();
 }
-function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1;busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads)}
+function kitFx(){if(!run)return;const lo=prefs.kit==='lofi';run.tone.frequency.value=lo?3200:18000;run.drive.gain.value=lo?1.8:1}
+function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1*(prefs.kit==='lofi'?.75:prefs.kit==='808'?.7:1);busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads)}
 function env(g,t,a,peak,len){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+len)}
 function osc(type,f,t,len,vol,out,f2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,.002,vol,len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.05);return o}
 function hiss(t,len,type,freq,vol,out,q=1,a=.001){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;env(g,t,a,vol,len);s.connect(f).connect(g).connect(out);s.start(t,Math.random()*1.5);s.stop(t+a+len+.05);return {f,g}}
@@ -335,28 +374,56 @@ function loadBuf(path){
   }).catch(e=>{delete bufs[path];throw e});
   return bufs[path];
 }
-// one hit of the grid, from the real sample; a closed hat chokes an open one, like on a real kit
-let openSrc=null;
+// how much of each sound goes to the room: snares and claps more, kicks and hats barely
+const SEND={kick:.05,snare:.3,clap:.4,rim:.3,hat:.06,open:.12,shaker:.1,click:0};
+function out(node,row){node.connect(run.dry);if(SEND[row]){const s=ctx.createGain();s.gain.value=SEND[row];node.connect(s).connect(run.rev)}}
+// one hit. the click is always the sample; the rest comes from the kit. a closed hat chokes an open one, like on a real kit
+let openG=null;
 function hit(row,t,v=1,accent=false){
+  t=Math.max(t,ctx.currentTime);
+  if(row==='hat'&&openG){try{openG.gain.cancelScheduledValues(t);openG.gain.setTargetAtTime(0,t,.008)}catch(e){}openG=null}
+  if(row!=='click'&&prefs.kit==='808')return e808(row,t,v);
   const o=ready['hits/'+HITFILE[row==='click'&&accent?'accent':row]];if(!o)return;
-  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;g.gain.value=Math.min(6,.7/o.pk)*v*(row==='click'?.8:1);
-  s.connect(g).connect(busD);s.start(t,o.start);
-  if(row==='hat'&&openSrc){try{openSrc.g.gain.setTargetAtTime(0,t,.01)}catch(e){}}
-  if(row==='open')openSrc={s,g};
+  const f=prefs.feel/100,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;
+  // no two hits quite alike: a hair of pitch drift, like a drummer never hitting the same spot twice. lofi is tuned down, dusty
+  s.playbackRate.value=(row==='click'?1:(prefs.kit==='lofi'?.89:1)*(1+(Math.random()-.5)*.03*f));
+  g.gain.value=Math.min(6,.7/o.pk)*v*(row==='click'?.8:1);
+  s.connect(g);out(g,row);s.start(t,o.start);
+  if(row==='open')openG=g;
 }
-const DRUM=new Proxy({},{get:(_,row)=>(t,x)=>row==='click'?hit('click',t,1,x):hit(row,t,x??1)});
-// one bar of the loop, played at the tempo you've set; bars overlap by 20 ms with a crossfade so the joins don't click
-let lastLoop=null;
-function loopBar(t,barN){
-  const L=curLoop(),o=ready['loops/'+L[0]];if(!o)return;
-  const rate=prefs.bpm/L[2],barB=240/L[2],bars=Math.max(1,Math.min(L[3],Math.floor((o.buf.duration-o.start)/barB+.02)));
-  const off=o.start+(barN%bars)*barB,X=.02,pre=Math.min(X,off/rate),barT=240/prefs.bpm;
-  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;s.playbackRate.value=rate;
-  const lvl=Math.min(4,.2/o.rms,.9/o.pk);
-  g.gain.setValueAtTime(0,t-pre);g.gain.linearRampToValueAtTime(lvl,t);
-  g.gain.setValueAtTime(lvl,t+barT-X);g.gain.linearRampToValueAtTime(0,t+barT);
-  s.connect(g).connect(busD);s.start(t-pre,off-pre*rate);s.stop(t+barT+.05);
-  lastLoop={s,g,t0:t,barT};
+// the 808, made the way the original makes its sounds: tuned oscillators and filtered noise
+const HATF=[2,3,4.16,5.43,6.79,8.21].map(k=>k*40);
+function e808(row,t,v){
+  const g=ctx.createGain();out(g,row);const dr=1+(Math.random()-.5)*.02*prefs.feel/100;
+  if(row==='kick'){
+    // a sine that drops in pitch and rings out: the boom
+    const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(155*dr,t);o.frequency.exponentialRampToValueAtTime(49*dr,t+.09);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.75*v,t+.003);g.gain.setTargetAtTime(0,t+.05,.16);o.connect(g);o.start(t);o.stop(t+1.2);
+    hiss(t,.01,'highpass',2500,.12*v,g);
+  }else if(row==='snare'){
+    osc('triangle',190*dr,t,.11,.45*v,g,165*dr);osc('sine',330*dr,t,.07,.25*v,g);
+    hiss(t,.19,'highpass',1600,.55*v,g,.7);
+  }else if(row==='clap'){
+    // a few quick slaps of noise, then the tail
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=noise;f.type='bandpass';f.frequency.value=1150;f.Q.value=1.1;
+    g.gain.setValueAtTime(0,t);for(let k=0;k<3;k++){const tk=t+k*.011;g.gain.setValueAtTime(.9*v,tk);g.gain.exponentialRampToValueAtTime(.12*v,tk+.01)}
+    g.gain.setValueAtTime(.75*v,t+.034);g.gain.exponentialRampToValueAtTime(.0005,t+.26);
+    s.connect(f).connect(g);s.start(t,Math.random());s.stop(t+.3);
+  }else if(row==='hat'||row==='open'){
+    // six square waves at odd ratios, through a high band: the metallic shimmer
+    const bp=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter(),e=ctx.createGain(),len=row==='open'?.38:.045;
+    bp.type='bandpass';bp.frequency.value=10000;bp.Q.value=.8;hp.type='highpass';hp.frequency.value=7000;
+    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.45*v,t+.001);e.gain.exponentialRampToValueAtTime(.0005,t+len);
+    for(const fr of HATF){const o=ctx.createOscillator();o.type='square';o.frequency.value=fr*dr;o.connect(bp);o.start(t);o.stop(t+len+.05)}
+    bp.connect(hp).connect(e).connect(g);g.gain.value=1;if(row==='open')openG=e;
+    return;
+  }else if(row==='rim'){
+    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=2;bp.connect(g);
+    osc('triangle',1700*dr,t,.028,.7*v,bp);osc('sine',480*dr,t,.04,.5*v,bp);
+  }else if(row==='shaker'){
+    hiss(t,.07,'bandpass',7200,.5*v,g,1,.012);
+  }
+  g.gain.value=g.gain.value||1;
 }
 // chords: one voice per note, a bass note under it
 function chordAt(t,len,notes){
@@ -385,11 +452,11 @@ function chordAt(t,len,notes){
     env(g,t+b*per,.008,.2,Math.min(len,per*(s==='pad'?4:2))*.9);o.connect(lp).connect(g).connect(busC);o.start(t+b*per);o.stop(t+b*per+len+.1)}
 }
 // soundboard: real clips (CC0, from freesound.org: see the README), loaded once, each evened out to about the same loudness
-const clips={};
+const clips={},clipReady={};
 function loadClip(k){
   if(!clips[k])clips[k]=fetch(`sounds/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(buf=>{
     let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]))}
-    return {buf,gain:Math.min(4,.8/(pk||1))};
+    return clipReady[k]={buf,gain:Math.min(4,.8/(pk||1))};
   }).catch(e=>{delete clips[k];throw e});
   return clips[k];
 }
@@ -398,22 +465,37 @@ async function playClip(k){
   catch(e){say("couldn't load that sound.")}
 }
 
+// a soundboard sound as part of the beat: it goes with the drums, so stop cuts it off too
+function clipHit(k,t,v=1){const o=clipReady[k];if(!o)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;g.gain.value=o.gain*v*.8;s.connect(g);out(g,'clip');s.start(Math.max(t,ctx.currentTime))}
+
 /* ---------- the clock ---------- */
 // a lookahead scheduler: every 25 ms, queue whatever falls in the next 120 ms on the audio clock
-let playing=false,t0=0,step=0,nextT=0,timer=0,bar=0,tapT=[];
-const stepLen=()=>60/prefs.bpm/4;
-function swingOf(){return (prefs.swing/100)*.66}   // 100% swing: the off eighth lands a triplet late, and a bit more
+let playing=false,step=0,nextT=0,timer=0,bar=0,tapT=[];
+const stepLen=()=>60/prefs.bpm/4*(pattern().per===3?4/3:1);
+const VEL={x:1,o:.4};
+// swing: the second sixteenth of each pair comes late; a beat with no sixteenths swings its eighths instead
+function swingAt(P,i){
+  if(!prefs.swing||P.per===3)return 0;
+  const six=Object.values(P.rows).concat(P.extra.map(x=>x.s)).some(s=>[...s].some((c,k)=>c!=='-'&&k%2));
+  const amt=prefs.swing/100*.5*stepLen();
+  return six?(i%2?amt:0):(i%4===2?amt*2:0);
+}
+// feel: a person never lands exactly on the grid or hits exactly as hard twice; the snare and clap sit back a touch
+function humanize(row,v){
+  const f=prefs.feel/100,r=()=>(Math.random()+Math.random()-1);
+  return {dt:f*(r()*.009+(row==='snare'||row==='clap'?.007:0)),v:v*(1+r()*.18*f)};
+}
 function schedule(){
   if(!playing)return;
-  const P=prefs.src==='loop'?{steps:16,per:4,rows:{}}:pattern(),horizon=ctx.currentTime+.12;
+  const P=pattern(),horizon=ctx.currentTime+.12;
   while(nextT<horizon){
     const i=step%P.steps;
     if(i===0)bar=Math.floor(step/P.steps);
-    // swing: the second sixteenth-pair of each beat (steps 2, 6, 10, 14) comes late
-    const late=(prefs.src==='grid'&&i%4===2)?swingOf()*stepLen()*2*.5:0,t=nextT+late;
-    if(prefs.src==='loop'&&i===0)loopBar(nextT,bar);
-    for(const [r] of ROWS){const hits=P.rows[r]||[];if(!hits.includes(i))continue;
-      if(r==='click')DRUM.click(t,i===0);else DRUM[r](t,soft(r,i,P.per)?.55:1)}
+    const t=nextT+swingAt(P,i);
+    for(const [r] of ROWS){const c=P.rows[r][i];if(c==='-')continue;
+      if(r==='click'){hit('click',t,VEL[c]||1,i===0);continue}
+      const h=humanize(r,VEL[c]||1);hit(r,t+h.dt,Math.min(1.2,h.v))}
+    for(const x of P.extra){const c=x.s[i];if(c!=='-'&&x.k){const h=humanize('',VEL[c]||1);clipHit(x.k,t+h.dt,h.v)}}
     // chords: a new one at the top of every bar
     if(i===0&&prefs.prog!=='off'){const pr=PROGS[prefs.prog],b=pr.bars[bar%pr.bars.length];chordAt(nextT,P.steps*stepLen(),chordNotes(prefs.key,b))}
     queue.push({t:nextT,i,bar});
@@ -421,23 +503,22 @@ function schedule(){
   }
 }
 const queue=[];
-const srcName=()=>prefs.src==='loop'?curLoop()[1]:BEATS[prefs.beat].name;
 let starting=false;
 async function start(){
   if(starting)return;audio();ctx.resume();
   // wait for the sounds this beat needs, the first time
   starting=true;say('loading…');
-  try{await (prefs.src==='loop'?loadBuf('loops/'+prefs.loop):Promise.all(Object.values(HITFILE).map(f=>loadBuf('hits/'+f))))}
+  try{await Promise.all(Object.values(HITFILE).map(f=>loadBuf('hits/'+f)).concat(pattern().extra.filter(x=>x.k).map(x=>loadClip(x.k))))}
   catch(e){starting=false;say("couldn't load the drums. Check the connection and try again.");return}
   starting=false;
   playing=true;step=0;bar=0;nextT=ctx.currentTime+.08;queue.length=0;
   timer=setInterval(schedule,25);schedule();ui();report();requestAnimationFrame(loop);
-  say(PROGS[prefs.prog].bars.length?`playing: ${srcName()}, ${PROGS[prefs.prog].name} in ${NOTE[prefs.key]}.`:`playing: ${srcName()}.`);
+  say(PROGS[prefs.prog].bars.length?`playing: ${base().name}, ${PROGS[prefs.prog].name} in ${NOTE[prefs.key]}.`:`playing: ${base().name}.`);
 }
 function stop(){
   playing=false;clearInterval(timer);
   // fade out whatever's still ringing, then bring the level back for next time
-  if(ctx){newRun();openSrc=null;lastLoop=null}
+  if(ctx){newRun();openG=null}
   ui();report();draw(-1,-1);say('stopped.');
 }
 // inside music rack: tell it when it's playing, so its LED blinks while you're on another unit
@@ -452,30 +533,36 @@ function loop(){
   requestAnimationFrame(loop);
 }
 function draw(i,b){
-  const P=prefs.src==='loop'?{steps:16,per:4}:pattern();
-  document.querySelectorAll('.cell').forEach(c=>c.classList.toggle('now',prefs.src==='grid'&&+c.dataset.i===i));
+  const P=pattern();
+  document.querySelectorAll('.cell').forEach(c=>c.classList.toggle('now',+c.dataset.i===i));
   const beat=i<0?-1:Math.floor(i/P.per);
   [...$('beats').children].forEach((x,k)=>{x.classList.toggle('on',k===beat);x.classList.toggle('one',k===0)});
   $('ledRun').classList.toggle('on',playing);$('ledOne').classList.toggle('on',i===0);
   $('barv').textContent=b<0?'bar --':'bar '+(b+1);
   const pr=PROGS[prefs.prog];[...$('prog').children].forEach((x,k)=>x.classList.toggle('now',b>=0&&pr.bars.length&&k===b%pr.bars.length));
 }
+const cells=(s,row,label,P)=>[...s].map((c,i)=>`<button class="cell${i%P.per===0?' b':''}${c!=='-'?' x':''}${c==='o'?' soft':''}" data-r="${row}" data-i="${i}" aria-label="${label} step ${i+1}: ${c==='x'?'hit':c==='o'?'soft hit':'off'}"></button>`).join('');
 function grid(){
   const P=pattern();
-  $('grid').style.setProperty('--n',P.steps);
-  // rows a beat doesn't use stay out of the way, but the click row is always there to add
-  $('grid').innerHTML=ROWS.filter(([r])=>r==='click'||(P.rows[r]||[]).length||BEATS[prefs.beat].rows[r]||['kick','snare','hat'].includes(r)).map(([r,label])=>`<div class="grow" style="--n:${P.steps}"><span>${label}</span>`+
-    [...Array(P.steps)].map((_,i)=>{const x=(P.rows[r]||[]).includes(i);return `<button class="cell${i%P.per===0?' b':''}${x?' x':''}${x&&soft(r,i,P.per)?' soft':''}" data-r="${r}" data-i="${i}" aria-label="${label} step ${i+1}" aria-pressed="${x}"></button>`}).join('')+'</div>').join('');
-  $('beats').innerHTML='<i></i>'.repeat(prefs.src==='loop'?4:P.steps/P.per);
+  const padOpts=k=>`<option value="">drop a sound…</option>`+PADS.map(([p,n])=>`<option value="${p}"${p===k?' selected':''}>${n}</option>`).join('');
+  $('grid').innerHTML=ROWS.map(([r,label])=>`<div class="grow" style="--n:${P.steps}"><span>${label}</span>${cells(P.rows[r],r,label,P)}</div>`).join('')+
+    P.extra.map((x,j)=>`<div class="grow xrow" style="--n:${P.steps}" data-x="${j}"><span class="xl"><select data-x="${j}" aria-label="sound for extra row ${j+1}">${padOpts(x.k)}</select><button class="xdel" data-x="${j}" title="take this row out" aria-label="take out extra row ${j+1}">×</button></span>${cells(x.s,'x'+j,x.k||'extra row '+(j+1),P)}</div>`).join('')+
+    (P.extra.length<3?`<div class="grow addrow" style="--n:${P.steps}"><button class="sm" id="addrow" title="a row that plays a soundboard sound: drag a sound from the soundboard onto it">+ row</button><span class="eng">drag a soundboard sound here to put it in the beat</span></div>`:'');
+  $('beats').innerHTML='<i></i>'.repeat(P.steps/P.per);
 }
-function loopsUi(){
-  const L=curLoop();
-  document.querySelectorAll('#loops button').forEach(b=>{const on=b.dataset.l?prefs.src==='loop'&&b.dataset.l===prefs.loop:b.dataset.g?prefs.src==='grid'&&b.dataset.g===prefs.beat:prefs.src==='grid'&&!['metronome','click34'].includes(prefs.beat);
-    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  const bb=document.querySelector('#loops [data-bb]');bb.textContent=prefs.src==='grid'&&!['metronome','click34'].includes(prefs.beat)?'my beat: '+BEATS[prefs.beat].name+' ✎':'build a beat…';
-  $('linfo').innerHTML=prefs.src==='loop'
-    ?`${L[1]} · played at ${L[2]} bpm${prefs.bpm!==L[2]?` (now ${prefs.bpm}, pitch ${prefs.bpm>L[2]?'up':'down'} a little)`:''} · ${L[3]} bars · by ${LOOPBY[L[0]]}, freesound.org`
-    :`${BEATS[prefs.beat].name} · ${prefs.bpm} bpm · real drum hits, freesound.org`;
+function stylesUi(){
+  document.querySelectorAll('#styles button').forEach(b=>{const on=b.dataset.b===prefs.beat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('slots').innerHTML=[...Array(NSLOT)].map((_,n)=>{const S=prefs.slots[n],on=prefs.beat==='slot'+n;
+    return `<button class="sm${S?'':' empty'}${on?' on':''}" data-s="${n}" aria-pressed="${on}" title="${S?'load my beat '+(n+1)+' (shift-click to save over it)':'empty: press save… then this, or shift-click it, to keep the beat here'}">${n+1}${S?'':' ·'}</button>`}).join('');
+  $('saveb').classList.toggle('on',saving);$('machine').classList.toggle('saving',saving);
+}
+function infoUi(){
+  const B=base(),edited=!!prefs.pats[prefs.beat];
+  let h=`${B.name}${edited?' (changed)':''}`;
+  if(prefs.beat!=='metronome'&&prefs.beat!=='click34')h+=` · ${KITNAME[prefs.kit]} kit`;
+  if(B.bpm)h+=prefs.bpm===B.bpm?` · ${B.bpm} bpm`:` · made for ${B.bpm} bpm <button class="sm" id="usebpm">use ${B.bpm}</button>`;
+  h+=` · click a cell: hit → soft → off`;
+  $('linfo').innerHTML=h;
 }
 function progUi(){
   const pr=PROGS[prefs.prog];
@@ -483,40 +570,58 @@ function progUi(){
 }
 function ui(){
   $('go').classList.toggle('on',playing);$('go').textContent=playing?'stop':'play';
-  document.querySelectorAll('#styles button').forEach(b=>{const on=b.dataset.b===prefs.beat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('bpmv').textContent=prefs.bpm;$('tempo').value=prefs.bpm;$('tempov').textContent=prefs.bpm;
-  $('swing').value=prefs.swing;$('swingv').textContent=prefs.swing+'%';
+  $('swing').value=prefs.swing;$('swingv').textContent=prefs.swing+'%';$('feel').value=prefs.feel;$('feelv').textContent=prefs.feel;$('kit').value=prefs.kit;
   for(const k of ['vDrums','vChords','vPads']){$(k).value=prefs[k];$(k+'v').textContent=prefs[k]}
   $('key').value=prefs.key;$('progsel').value=prefs.prog;$('sound').value=prefs.sound;
-  $('reset').disabled=!prefs.edits[prefs.beat];
-  $('swing').disabled=prefs.src!=='grid';
-  loopsUi();
+  $('reset').disabled=!prefs.pats[prefs.beat];
+  stylesUi();infoUi();
 }
 
 /* ---------- controls ---------- */
 $('styles').innerHTML=Object.entries(BEATS).map(([k,b])=>`<button class="sm" data-b="${k}">${b.name}</button>`).join('');
-// switching beats mid-play: the new one starts on the next step, from its own first step
-function useGrid(beat){const was=prefs.src;prefs.src='grid';if(beat){prefs.beat=beat;prefs.swing=BEATS[beat].swing||0}if(was!=='grid'||beat)restartBar();
-  audio();Promise.all(Object.values(HITFILE).map(f=>loadBuf('hits/'+f))).catch(()=>{});save();grid();ui()}
-function useLoop(k){prefs.src='loop';prefs.loop=k;prefs.bpm=curLoop()[2];audio();loadBuf('loops/'+k).catch(()=>say("couldn't load that loop."));
-  if(lastLoop&&playing){try{lastLoop.g.gain.setTargetAtTime(0,ctx.currentTime,.02)}catch(e){}}
-  restartBar();save();grid();ui()}
-function restartBar(){if(playing)step=0}
-$('loops').innerHTML=`<button class="sm" data-g="metronome">metronome</button><button class="sm" data-g="click34">click 3/4</button>`+
-  LOOPS.map(([k,n])=>`<button class="sm" data-l="${k}">${n}</button>`).join('')+`<button class="sm" data-bb="1" title="make your own beat from real drum hits (B)">build a beat…</button>`;
-$('loops').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.l)useLoop(b.dataset.l);else if(b.dataset.g)useGrid(b.dataset.g);else openBB()};
-function openBB(){if(['metronome','click34'].includes(prefs.beat)||prefs.src!=='grid')useGrid(['metronome','click34'].includes(prefs.beat)?'rock':prefs.beat);else useGrid();$('bb').showModal()}
-$('bbclose').onclick=()=>$('bb').close();
-// a beat that swings brings its swing with it
-$('styles').onclick=e=>{const b=e.target.closest('button');if(b)useGrid(b.dataset.b)};
-$('grid').onclick=e=>{const c=e.target.closest('.cell');if(!c)return;const P=pattern(),r=c.dataset.r,i=+c.dataset.i;
-  const rows=Object.fromEntries(Object.entries(P.rows).map(([k,v])=>[k,[...v]]));rows[r]=rows[r]||[];
-  const k=rows[r].indexOf(i);if(k>=0)rows[r].splice(k,1);else{rows[r].push(i);rows[r].sort((a,b)=>a-b);if(!playing){audio();ctx.resume();loadBuf('hits/'+HITFILE[r==='click'&&i===0?'accent':r]).then(()=>r==='click'?DRUM.click(ctx.currentTime,i===0):DRUM[r](ctx.currentTime,1)).catch(()=>{})}}
-  prefs.edits[prefs.beat]=rows;prefs.src='grid';save();grid();ui()};
-$('reset').onclick=()=>{delete prefs.edits[prefs.beat];save();grid();ui()};
+// switching beats mid-play: the new one starts on its first step. a beat brings its kit and swing with it
+function useBeat(k){
+  prefs.beat=k;const B=base();if(B.kit)prefs.kit=B.kit;prefs.swing=B.swing||0;if(B.feel!=null)prefs.feel=B.feel;
+  if(isSlot(k)&&B.bpm)prefs.bpm=B.bpm;   // your own beats come back at the tempo you saved them at
+  if(playing)step=0;kitFx();levels();save();grid();ui();
+  if(ctx)pattern().extra.forEach(x=>x.k&&loadClip(x.k).catch(()=>{}));
+}
+$('styles').onclick=e=>{const b=e.target.closest('button');if(b){saving=false;useBeat(b.dataset.b)}};
+// my beats: five slots. save… then a slot (or shift-click) keeps the beat as it is now; a click loads one
+let saving=false;
+$('saveb').onclick=()=>{saving=!saving;stylesUi();say(saving?'pick a slot to save this beat in.':'')};
+$('slots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.s;
+  if(saving||e.shiftKey||!prefs.slots[n]){
+    if(!saving&&!e.shiftKey&&!prefs.slots[n]){say('that slot is empty: press save… first, or shift-click it, to keep this beat there.');return}
+    const P=pattern();prefs.slots[n]={steps:P.steps,per:P.per,rows:P.rows,extra:P.extra,kit:prefs.kit,bpm:prefs.bpm,swing:prefs.swing,feel:prefs.feel};
+    delete prefs.pats['slot'+n];saving=false;if(prefs.beat!=='slot'+n){delete prefs.pats[prefs.beat];prefs.beat='slot'+n}
+    save();grid();ui();say(`saved in slot ${n+1}.`);
+  }else{useBeat('slot'+n);say(`loaded my beat ${n+1}.`)}
+};
+// a cell goes hit → soft hit → off; a new hit plays, so you hear what you added
+const NEXT={'-':'x',x:'o',o:'-'};
+$('grid').onclick=e=>{
+  if(e.target.id==='addrow'){edit(c=>c.extra.push({k:'',s:''}));grid();ui();return}
+  const del=e.target.closest('.xdel');if(del){edit(c=>c.extra.splice(+del.dataset.x,1));grid();ui();return}
+  const cell=e.target.closest('.cell');if(!cell)return;
+  const r=cell.dataset.r,i=+cell.dataset.i,xj=r[0]==='x'&&r!=='x'?+r.slice(1):-1;let nc;
+  edit(c=>{const s=xj>=0?c.extra[xj].s:c.rows[r];nc=NEXT[s[i]]||'x';const ns=s.slice(0,i)+nc+s.slice(i+1);if(xj>=0)c.extra[xj].s=ns;else c.rows[r]=ns});
+  if(!playing&&nc!=='-'){audio();ctx.resume();const v=VEL[nc];
+    if(xj>=0){const k=pattern().extra[xj].k;if(k)loadClip(k).then(()=>clipHit(k,ctx.currentTime,v)).catch(()=>{})}
+    else loadBuf('hits/'+HITFILE[r==='click'&&i===0?'accent':r]).then(()=>hit(r,ctx.currentTime,v,i===0)).catch(()=>{})}
+  grid();ui();
+};
+$('grid').onchange=e=>{const s=e.target.closest('select[data-x]');if(!s)return;setExtra(+s.dataset.x,s.value)};
+function setExtra(j,k){edit(c=>{if(j>=c.extra.length)c.extra.push({k,s:''});else c.extra[j].k=k});if(k){audio();loadClip(k).catch(()=>{})}grid();ui()}
+// drag a soundboard sound onto an extra row (or onto + row, to make one)
+$('grid').addEventListener('dragover',e=>{const row=e.target.closest('.xrow,.addrow');if(row&&e.dataTransfer.types.includes('text/x-pad')){e.preventDefault();row.classList.add('drop')}});
+$('grid').addEventListener('dragleave',e=>{const row=e.target.closest('.xrow,.addrow');if(row)row.classList.remove('drop')});
+$('grid').addEventListener('drop',e=>{const row=e.target.closest('.xrow,.addrow');const k=e.dataTransfer.getData('text/x-pad');if(!row||!k)return;e.preventDefault();
+  setExtra(row.classList.contains('xrow')?+row.dataset.x:pattern().extra.length,k);say(`${PADS.find(p=>p[0]===k)[1]} is in the beat now: click its cells.`)});
+$('reset').onclick=()=>{delete prefs.pats[prefs.beat];save();grid();ui()};
+$('linfo').onclick=e=>{if(e.target.id==='usebpm')setBpm(base().bpm)};
 const setBpm=v=>{prefs.bpm=Math.max(40,Math.min(220,Math.round(v)));save();ui()};
-// (the loop's current bar keeps its speed; the next bar, a fraction of a second away, picks up the new tempo)
 $('tempo').oninput=e=>setBpm(+e.target.value);
 $('slower').onclick=()=>setBpm(prefs.bpm-5);$('faster').onclick=()=>setBpm(prefs.bpm+5);
 $('half').onclick=()=>setBpm(prefs.bpm/2);$('dbl').onclick=()=>setBpm(prefs.bpm*2);
@@ -524,6 +629,8 @@ function tap(){const n=performance.now();tapT=tapT.filter(x=>n-x<2500);tapT.push
   if(tapT.length>=3){const gaps=tapT.slice(1).map((x,i)=>x-tapT[i]),avg=gaps.reduce((a,b)=>a+b)/gaps.length;setBpm(60000/avg);say(`tapped ${prefs.bpm} bpm.`)}else say('keep tapping…')}
 $('tap').onclick=tap;
 $('swing').oninput=e=>{prefs.swing=+e.target.value;save();ui()};
+$('feel').oninput=e=>{prefs.feel=+e.target.value;save();ui()};
+$('kit').onchange=e=>{prefs.kit=e.target.value;kitFx();levels();save();ui()};
 for(const k of ['vDrums','vChords','vPads'])$(k).oninput=e=>{prefs[k]=+e.target.value;save();levels();ui()};
 $('key').innerHTML=NOTE.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
 $('progsel').innerHTML=Object.entries(PROGS).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
@@ -531,21 +638,22 @@ $('key').onchange=e=>{prefs.key=+e.target.value;save();progUi();ui()};
 $('progsel').onchange=e=>{prefs.prog=e.target.value;save();progUi();ui()};
 $('sound').onchange=e=>{prefs.sound=e.target.value;save()};
 $('go').onclick=()=>playing?stop():start();
-$('pads').innerHTML=PADS.map(([k,n],i)=>`<button class="pad" data-p="${k}"><b>${n}</b><kbd>${PADKEYS[i]}</kbd></button>`).join('');
+$('pads').innerHTML=PADS.map(([k,n],i)=>`<button class="pad" data-p="${k}" draggable="true" title="click to play; drag onto the beat's + row to put it in the beat"><b>${n}</b><kbd>${PADKEYS[i]}</kbd></button>`).join('');
+$('pads').addEventListener('dragstart',e=>{const b=e.target.closest('.pad');if(!b)return;e.dataTransfer.setData('text/x-pad',b.dataset.p);e.dataTransfer.effectAllowed='copy';audio();loadClip(b.dataset.p).catch(()=>{})});
 function pad(k){audio();ctx.resume();playClip(k);const b=document.querySelector(`.pad[data-p="${k}"]`);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),200)}
 $('pads').onclick=e=>{const b=e.target.closest('.pad');if(b)pad(b.dataset.p)};
 addEventListener('keydown',e=>{
   if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.code==='Space'){e.preventDefault();$('go').click()}
   else if(e.key==='t'||e.key==='T')tap();
-  else if(e.key==='b'||e.key==='B'){if($('bb').open)$('bb').close();else openBB()}
+  else if(e.key==='Escape'&&saving){saving=false;stylesUi();say('')}
   else{const i=PADKEYS.indexOf(e.key);if(i>=0)pad(PADS[i][0])}
 });
 // leaving the page stops it; hiding it (another unit in the rack) doesn't, so you can sing over it
 addEventListener('pagehide',()=>{if(playing)stop()});
 
 grid();progUi();ui();
-window.__bk={ready,bufs,get src(){return prefs.src},get ctx(){return ctx},get playing(){return playing},prefs,pattern,get step(){return step}};
+window.__bk={ready,bufs,get ctx(){return ctx},get playing(){return playing},prefs,pattern,base,get step(){return step},hit,useBeat};
 }
 </script>
 </body>
