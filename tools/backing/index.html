@@ -392,7 +392,7 @@ function loadBuf(path){
 // how much of each sound goes to the room: snares and claps more, kicks and hats barely
 const SEND={kick:.05,snare:.3,clap:.4,rim:.3,hat:.06,open:.12,shaker:.1,click:0};
 // a soft hit (a ghost note) is quieter and duller, like a stick barely touching the drum
-function out(node,row,v=1){if(v<.6){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.3;node.connect(lp);node=lp}
+function out(node,row,v=1){if(v<.6){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4000;lp.Q.value=.3;node.connect(lp);node=lp}
   node.connect(run.dry);if(SEND[row]){const s=ctx.createGain();s.gain.value=SEND[row]*(prefs.kit==='lofi'?.3:1);node.connect(s).connect(run.rev)}}
 // one hit. the click is always the sample; the rest comes from the kit. a closed hat chokes an open one, like on a real kit
 let openG=null;
@@ -508,7 +508,7 @@ function clipHit(k,t,v=1){const o=clipReady[k];if(!o)return;const s=ctx.createBu
 // a lookahead scheduler: every 25 ms, queue whatever falls in the next 120 ms on the audio clock
 let playing=false,step=0,nextT=0,timer=0,bar=0,tapT=[];
 const stepLen=()=>60/prefs.bpm/4*(pattern().per===3?4/3:1);
-const VEL={x:1,o:.2};   // a soft hit: about a quarter as loud, which the drums' compressor still leaves clearly quieter
+const VEL={x:1,o:.3};   // a soft hit: about a third as loud: clearly quieter, still easy to hear
 // swing: the second sixteenth of each pair comes late; a beat with no sixteenths swings its eighths instead
 function swingAt(P,i){
   if(!prefs.swing||P.per===3)return 0;
