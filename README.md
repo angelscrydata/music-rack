@@ -6,7 +6,7 @@ Browser music tools in one rack. Pick a unit on the left and goof off with it. E
 
 ## The units
 
-- **key finder** `kf-01`: play a song out loud (or load a file) and it tells you the key, plus the guitar chords that fit. [More](tools/key-finder/README.md)
+- **key finder** `kf-01`: play a song out loud (or load a file) and it tells you the key, plus the guitar chords that fit, with a timeline of its sections when the key changes. [More](tools/key-finder/README.md)
 - **pitch map** `pm-01`: sing into your mic and watch your pitch draw itself on a scrolling piano roll. Tuner, drone, exercises, ear training, range test. [More](tools/pitch-map/README.md)
 - **guitar** `gp-01`: tab scrolls past a line in time with a click or drums: chord changes, spider, scales, string skipping, strumming. [More](tools/guitar/README.md)
 - **bass** `bp-01`: the same for bass: root fifth octave, walking lines, scales, string crossing, muting. [More](tools/bass/README.md)

@@ -215,7 +215,7 @@ select:hover{background-color:#241029}
       <p><b>colours</b> white = dead on (within 10¢) · pink = close (within 25¢) · violet = off. 100¢ = one semitone.</p>
       <p><b>lanes</b> pink-tinted lanes are in your key, the violet lane is its home note.</p>
       <p><b>headphones</b> for drone and guide tones, so the mic only hears you.</p>
-      <p><b>note names</b>click one to hear it, double-click to drone it.</p>
+      <p><b>note names</b>click one to hear it, double-click to drone it. while a drone plays, click any note name to stop it.</p>
       <p><b>keys</b> <span class="k">space</span> listen · <span class="k">D</span> drone · <span class="k">R</span> record · <span class="k">M</span> match · <span class="k">F</span> exercises</p>
      </div></details>
     </div>
@@ -663,9 +663,12 @@ let deafUntil=0,viewT=null,panned=false,lastTn=0,lastLh=20,lastTop=70,hoverK=nul
 // the note names down the left are keys: click one to hear it, double-click to drone it
 const keyAt=e=>e.offsetX<LBL?Math.round(lastTop-e.offsetY/lastLh):null;
 function unpan(){viewT=null;panned=false;$('now').hidden=true}
-{let d=null,backT=0;
+{let d=null,backT=0,offK=null,offT=0;
  cv.addEventListener('pointerdown',e=>{if(e.button)return;clearTimeout(backT);
-   const k=keyAt(e);if(k!=null){if(!drone){pluck(k,ac().currentTime+.01,1,.18);if(mt||ex&&!ex.over)deafUntil=performance.now()/1000+1.15}flashK=k;flashT=performance.now()/1000;return}   // in a game the mic would hear that note and count it, so it stops listening while it plays
+   const k=keyAt(e);if(k!=null){
+     // while a drone plays, one click on any note name stops it
+     if(drone){offK=drone.m===k?k:null;offT=performance.now();droneOff();status('drone off.');return}   // (double-clicking another note still moves the drone there)
+     {pluck(k,ac().currentTime+.01,1,.18);if(mt||ex&&!ex.over)deafUntil=performance.now()/1000+1.15}flashK=k;flashT=performance.now()/1000;return}   // in a game the mic would hear that note and count it, so it stops listening while it plays
    cv.setPointerCapture(e.pointerId);cv.classList.add('drag');
    d={x:e.clientX,y:e.clientY,t:viewT??lastTn,vc}});
  cv.addEventListener('pointermove',e=>{if(!d){hoverK=keyAt(e);cv.classList.toggle('key',hoverK!=null);return}const dx=e.clientX-d.x,dy=e.clientY-d.y;
@@ -679,6 +682,7 @@ function unpan(){viewT=null;panned=false;$('now').hidden=true}
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('pointerleave',()=>{hoverK=null;cv.classList.remove('key')});
  cv.addEventListener('dblclick',e=>{const k=keyAt(e);if(k==null)return unpan();
+   if(offK===k&&performance.now()-offT<600)return;   // this double-click's first click just stopped the drone on this note: leave it off
    hush();if(drone&&drone.m===k){droneOff();status('drone off.')}else droneOn(k)});
  $('now').onclick=unpan;}
 const devCol=a=>a<=10?'#fff1fa':a<=25?'#ff8fd8':'#9a7ab8';

@@ -118,6 +118,22 @@ button:focus-visible,.lbl:focus-within{outline:2px solid var(--sun);outline-offs
 .cap{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:6px;border-top:1px solid #ffffff0d}
 .cap span:last-child{color:var(--sun)}.cap em{font-style:normal;color:#d6b3ff}
 
+/* key timeline: one band per section, as wide as it lasts */
+.tlp .hd{display:flex;justify-content:space-between;align-items:center;gap:6px 20px;flex-wrap:wrap;margin-bottom:10px}
+.tlp h2{font-size:clamp(20px,2.4vw,26px)}
+.tl{display:flex;gap:3px;padding:3px;background:#050306;border:1px solid #000;box-shadow:inset 0 2px 10px #000}
+.tl button{min-width:0;min-height:54px;padding:6px 8px;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:2px;overflow:hidden;
+  background:linear-gradient(180deg,hsl(var(--h) 45% 30%),hsl(var(--h) 40% 17%));border-color:hsl(var(--h) 50% 48%) #050306 #050306 hsl(var(--h) 50% 48%)}
+.tl button:hover{background:linear-gradient(180deg,hsl(var(--h) 50% 36%),hsl(var(--h) 45% 21%))}
+.tl button b{font:700 20px/1 "Chakra Petch",sans-serif;color:#fff;white-space:nowrap}
+.tl button span{font:16px/1 VT323,monospace;color:#ffffffaa}
+.tl button.on{outline:2px solid var(--sun);outline-offset:-2px;box-shadow:inset 0 0 18px #ff3fb866}
+.tl button.now{position:relative}
+.tl button.now::after{content:"";position:absolute;right:3px;top:3px;bottom:3px;width:3px;background:var(--sun);box-shadow:0 0 6px var(--hot);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){.tl button.now::after{animation:none}}
+.tlax{display:flex;justify-content:space-between;margin-top:6px}
+
 /* chord pads */
 .chords .hd{display:flex;justify-content:space-between;align-items:center;gap:6px 20px;flex-wrap:wrap;margin-bottom:10px}
 .chords h2{font-size:clamp(20px,2.4vw,26px)}
@@ -193,6 +209,11 @@ button:focus-visible,.lbl:focus-within{outline:2px solid var(--sun);outline-offs
     </div>
    </section>
   </div>
+  <section class="plate tlp" id="tlp" hidden>
+   <div class="hd"><h2>key timeline</h2><span class="eng" id="tlhint">tap a section to see its key and chords</span></div>
+   <div class="tl" id="tl"></div>
+   <div class="tlax eng" id="tlax"></div>
+  </section>
   <section class="plate chords">
    <div class="hd"><h2 id="chtitle">chords</h2><div class="hdr"><span class="eng">outlined = most used · tap to hear</span>
     <details class="how"><summary>how to read</summary><div class="tips eng">
@@ -345,9 +366,72 @@ function chromaFrom(frames){
   let cs=0,sn=0;
   for(const fr of fs)for(const p of fr){const a=2*Math.PI*(p.m-Math.round(p.m));cs+=p.w*Math.cos(a);sn+=p.w*Math.sin(a)}
   const off=Math.atan2(sn,cs)/(2*Math.PI);
+  return {chroma:bins(frames,off,hk),cents:Math.round(off*100),off,hk};
+}
+// note-name energy of some frames, with the tuning and overtone clean-up worked out over the whole recording
+function bins(frames,off,hk){
   const c=new Array(12).fill(0);
-  for(const fr of fs)for(const p of fr){const pc=((Math.round(p.m-off)%12)+12)%12;c[pc]+=p.w*(p.m<55?1.5:1)}
-  return {chroma:c,cents:Math.round(off*100),off};
+  for(const fr of frames)for(const p of (hk>0?deharm(fr,hk):fr)){const pc=((Math.round(p.m-off)%12)+12)%12;c[pc]+=p.w*(p.m<55?1.5:1)}
+  return c;
+}
+
+/* ---------- key changes: sections ---------- */
+// the recording is cut into 2-second windows. each window is scored against all 24 keys using the ~10 seconds
+// around it, then the likeliest path through the keys is found, with a cost for every change, so a passing
+// chord or a borrowed note doesn't count as a new key but a real modulation (say 8 seconds or more) does.
+// each section's key is then settled the same way as a whole song's (chord moves pick between relative keys)
+const SECW=2,SWITCH=7,MINSEC=4;
+function keyTimeline(frames,off,hk,win){
+  if(!frames.length)return [];
+  const nw=Math.floor(frames[frames.length-1].t/SECW)+1,wins=[...Array(nw)].map(()=>[]);
+  for(const f of frames)wins[Math.min(nw-1,Math.max(0,Math.floor(f.t/SECW)))].push(f);
+  const ch=wins.map(w=>w.length?bins(w,off,hk):null);
+  const em=ch.map((_,w)=>{
+    const c=new Array(12).fill(0);let any=false;
+    for(let j=Math.max(0,w-2);j<=Math.min(nw-1,w+2);j++)if(ch[j]){any=true;for(let i=0;i<12;i++)c[i]+=ch[j][i]}
+    if(!any)return null;
+    const e=new Array(24);
+    for(let t=0;t<12;t++){const rot=c.map((_,i)=>c[(i+t)%12]);e[t*2]=10*corr(rot,PMAJ);e[t*2+1]=10*corr(rot,PMIN)}
+    return e;
+  });
+  // best path (Viterbi): score so far in each key, and where it came from
+  let sc=new Array(24).fill(0);const back=[];
+  for(let w=0;w<nw;w++){
+    const e=em[w],nx=new Array(24),bk=new Array(24);
+    let bi=0;for(let i=1;i<24;i++)if(sc[i]>sc[bi])bi=i;
+    for(let i=0;i<24;i++){const stay=sc[i],move=sc[bi]-SWITCH;if(stay>=move){nx[i]=stay;bk[i]=i}else{nx[i]=move;bk[i]=bi}if(e)nx[i]+=e[i]}
+    sc=nx;back.push(bk);
+  }
+  let cur=0;for(let i=1;i<24;i++)if(sc[i]>sc[cur])cur=i;
+  const path=new Array(nw);for(let w=nw-1;w>=0;w--){path[w]=cur;cur=back[w][cur]}
+  // runs of one key; a run too short to be a section joins its neighbour
+  let runs=[];for(let w=0;w<nw;w++){const l=runs[runs.length-1];if(l&&l.k===path[w])l.to=w+1;else runs.push({k:path[w],from:w,to:w+1})}
+  for(;;){
+    let mi=-1;runs.forEach((x,i)=>{if(runs.length>1&&x.to-x.from<MINSEC&&(mi<0||x.to-x.from<runs[mi].to-runs[mi].from))mi=i});
+    if(mi<0)break;
+    const x=runs[mi],into=mi>0?runs[mi-1]:runs[mi+1];into.from=Math.min(into.from,x.from);into.to=Math.max(into.to,x.to);runs.splice(mi,1);
+  }
+  // the 10-second view blurs where a change happens: move each boundary to where the 2-second windows on
+  // either side fit their own keys best
+  const one=ch.map(c=>{if(!c)return null;const e=new Array(24);for(let t=0;t<12;t++){const rot=c.map((_,i)=>c[(i+t)%12]);e[t*2]=corr(rot,PMAJ);e[t*2+1]=corr(rot,PMIN)}return e});
+  for(let i=1;i<runs.length;i++){
+    const A_=runs[i-1],B_=runs[i];let best=B_.from,bs=-1e9;
+    for(let b=Math.max(A_.from+1,B_.from-3);b<=Math.min(B_.to-1,B_.from+3);b++){
+      let sc=0;for(let w=Math.max(A_.from,b-4);w<Math.min(B_.to,b+4);w++)if(one[w])sc+=w<b?one[w][A_.k]:one[w][B_.k];
+      if(sc>bs){bs=sc;best=b}
+    }
+    A_.to=B_.from=best;
+  }
+  // settle each section's key from all its frames, then join neighbours that come out the same
+  const secs=[];
+  for(const x of runs){
+    const fs=frames.filter(f=>f.t>=x.from*SECW&&f.t<x.to*SECW);if(!fs.length)continue;
+    const d=decide(bins(fs,off,hk),fs,off,win),l=secs[secs.length-1];
+    if(l&&same(l.k,d.k)){l.to=x.to*SECW;l.frames=l.frames.concat(fs)}
+    else secs.push({k:d.k,from:x.from*SECW,to:x.to*SECW,frames:fs});
+  }
+  if(secs.length)secs[secs.length-1].to=Math.max(secs[secs.length-1].from,frames[frames.length-1].t);
+  return secs;
 }
 async function analyseBuffer(buf,label){
   const sr=buf.sampleRate,len=buf.length,chs=buf.numberOfChannels;
@@ -361,13 +445,14 @@ async function analyseBuffer(buf,label){
   $('bar').style.display='block';
   for(let fi=0,s=0;s+N<=n;fi++,s+=H){
     let e=0;for(let i=0;i<N;i++){const v=x[s+i];re[i]=v*win[i];im[i]=0;e+=v*v}
-    if(e/N>1e-7){fft(re,im);for(let k=0;k<N/2;k++)mag[k]=Math.hypot(re[k],im[k]);frames.push(peaks(mag,nsr/N))}
+    if(e/N>1e-7){fft(re,im);for(let k=0;k<N/2;k++)mag[k]=Math.hypot(re[k],im[k]);const p=peaks(mag,nsr/N);p.t=s/nsr;frames.push(p)}
     if(fi%150===0){$('barfill').style.width=(100*fi/total).toFixed(0)+'%';status('reading… '+Math.round(100*fi/total)+'%');await new Promise(r=>setTimeout(r))}
   }
   $('bar').style.display='none';
   if(!frames.length){status('that file is silent.');return}
-  const {chroma,cents,off}=chromaFrom(frames);
-  show(chroma,label,cents,len/sr,frames,off,3);status('done.');
+  const {cents,off,hk}=chromaFrom(frames);
+  pickSec=null;A={frames,off,hk,cents,label,secs:len/sr,win:3,live:false};update();
+  status(lastSecs.length>1?`done. ${lastSecs.length} sections: tap one on the timeline to see its key.`:'done.');
 }
 
 /* ---------- render ---------- */
@@ -425,9 +510,9 @@ function idle(){
   $('chtitle').textContent='chords';$('grid').innerHTML='';$('padmsg').hidden=false;
   $('heard').textContent='--:--';$('tune').textContent='--';setLock(0);
   homePick=null;lastShow=null;$('home').innerHTML='';
+  A=null;pickSec=null;lastSecs=[];$('tlp').hidden=true;
 }
-function show(chroma,label,cents,secs,frames,off,win){
-  lastShow=[chroma,label,cents,secs,frames,off,win];
+function decide(chroma,frames,off,win){
   const ks=findKey(chroma);
   let k=ks[0],second=ks[1];
   const runs=frames?chordRuns(frames,off||0,win||5):[];
@@ -439,6 +524,11 @@ function show(chroma,label,cents,secs,frames,off,win){
     const strong=gap<.2&&evS.w-evK.w>=3, weak=gap<.06&&evS.score>evK.score*1.25+.5;
     if(strong||weak){[k,second]=[second,k];[evK,evS]=[evS,evK];byChords=true}
   }
+  return {k,second,evK,evS,byChords,runs};
+}
+function show(chroma,label,cents,secs,frames,off,win){
+  lastShow=[chroma,label,cents,secs,frames,off,win];
+  let {k,second,evK,evS,byChords,runs}=decide(chroma,frames,off,win);
   const picked=homePick&&(same(homePick,k)||same(homePick,relOf(k)));
   if(homePick&&!picked)homePick=null;
   if(picked&&!same(homePick,k)){[k,second]=[second,k];[evK,evS]=[evS,evK]}
@@ -474,6 +564,39 @@ function show(chroma,label,cents,secs,frames,off,win){
   $('grid').innerHTML=list.map((c,i)=>`<button class="ch${c.star?' star':''}" data-i="${i}"><div class="top"><span class="num">${c.num}</span><span class="tag">${c.star?'most used':c.tag}</span></div><div class="nm">${c.nm}</div>${diagram(c.s)}</button>`).join('');
   $('grid').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;playChord(list[b.dataset.i].s.f);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),180)};
 }
+
+/* ---------- what's shown: the whole thing, or one section ---------- */
+// A: the recording so far. pickSec: a section tapped on the timeline (null: follow along)
+let A=null,pickSec=null,lastSecs=[];
+const keyShort=k=>spellScale(k.tonic,k.mode)[0]+(k.mode==='minor'?'m':'');
+// violet to pink: keys a fifth apart get neighbouring shades; a minor key takes its relative major's shade
+const keyHue=k=>{const t=k.mode==='minor'?(k.tonic+3)%12:k.tonic;return 250+((t*7)%12)*10};
+function update(){
+  if(!A||!A.frames.length)return;
+  const secs=keyTimeline(A.frames,A.off,A.hk,A.win);lastSecs=secs;
+  if(pickSec!=null&&pickSec>=secs.length)pickSec=null;
+  let fs,label;
+  if(pickSec!=null){const x=secs[pickSec];fs=x.frames;label=`section ${pickSec+1} of ${secs.length} · ${mmss(x.from)}–${mmss(x.to)}`}
+  else if(secs.length<2){fs=A.frames;label=A.label}
+  else if(A.live){const x=secs[secs.length-1];fs=x.frames;label=`live · now, since ${mmss(x.from)}`}
+  else{
+    // a file: the key it spends the most time in
+    const time={};for(const x of secs){const id=keyShort(x.k);time[id]=(time[id]||0)+x.to-x.from}
+    const top=Object.keys(time).sort((a,b)=>time[b]-time[a])[0];
+    fs=secs.filter(x=>keyShort(x.k)===top).flatMap(x=>x.frames);label=A.label+' · main key';
+  }
+  show(bins(fs,A.off,A.hk),label,A.cents,A.secs,fs,A.off,A.win);
+  drawTimeline(secs);
+}
+function drawTimeline(secs){
+  const end=secs.length?secs[secs.length-1].to:0;
+  $('tlp').hidden=!secs.length;if(!secs.length)return;
+  $('tl').innerHTML=secs.map((x,i)=>{const h=keyHue(x.k),on=pickSec===i;
+    return `<button style="flex:${Math.max(.5,x.to-x.from)} 1 0;--h:${h}" class="${on?'on':''}${A.live&&i===secs.length-1?' now':''}" data-i="${i}" aria-pressed="${on}" title="${spellScale(x.k.tonic,x.k.mode)[0]} ${x.k.mode} · ${mmss(x.from)}–${mmss(x.to)}"><b>${keyShort(x.k)}</b><span>${mmss(x.from)}</span></button>`}).join('');
+  $('tlax').innerHTML=`<span>00:00</span><span>${secs.length>1?secs.length+' sections':'one key so far'}</span><span>${mmss(end)}</span>`;
+  $('tlhint').textContent=pickSec!=null?'showing one section · tap it again to follow along':'tap a section to see its key and chords';
+}
+$('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;pickSec=pickSec===i?null:i;homePick=null;update()};
 
 /* ---------- file input + drag/drop ---------- */
 async function handleFile(f){
@@ -526,14 +649,14 @@ function startLive(ctx,src,stream){
       an.getFloatFrequencyData(db);
       for(let i=0;i<db.length;i++)mag[i]=db[i]>-100?10**(db[i]/20):0;
       const p=peaks(mag,binHz);
-      if(p.length){L.frames.push(p);L.voiced++}
+      if(p.length){p.t=L.voiced/10;L.frames.push(p);L.voiced++}
     }
     const secs=Math.round(L.voiced/10);
     $('heard').textContent=mmss(L.voiced/10);
     if(L.voiced>=WARM&&L.voiced%10===0){
-      const {chroma,cents,off}=chromaFrom(L.frames);
-      show(chroma,'live',cents,0,L.frames,off,5);
-      status(secs<20?'first guess. keep it playing — it locks in around 20–30s.':'locked in. stop whenever, or start over for the next song.');
+      const {cents,off,hk}=chromaFrom(L.frames);
+      A={frames:L.frames,off,hk,cents,label:'live',secs:0,win:5,live:true};update();
+      status(lastSecs.length>1?`key change: now in ${keyShort(lastSecs[lastSecs.length-1].k)}. the timeline shows each section.`:secs<20?'first guess. keep it playing — it locks in around 20–30s.':'locked in. stop whenever, or start over for the next song.');
     }else if(L.voiced<WARM){
       status(Date.now()-t0>6000&&L.voiced<5?'can\'t hear much. turn it up or get closer to the speaker.':'listening…');
     }
@@ -551,6 +674,7 @@ function stopLive(msg){
   L.ctx.close();
   $('mic').textContent='listen';$('mic').classList.remove('on');$('ledmic').classList.remove('on');$('ledsig').classList.remove('on');
   $('reset').hidden=true;setLevel(0);
+  if(A&&A.live){A.live=false;drawTimeline(lastSecs)}
   status(msg||(L.voiced>=WARM?'stopped. that\'s your key.':'stopped before it heard enough.'));
 }
 async function startMic(){

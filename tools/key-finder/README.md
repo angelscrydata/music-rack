@@ -25,13 +25,14 @@ It works on any music: singing, piano, a full band. Only the chord diagrams are 
 - **home**: every major key shares its notes with a minor key (G major and E minor use the same notes). If the song feels like it "lands" on the other one, tap it to switch. The chords update too.
 - **note level**: how much of each note it heard. Pink bars are notes in the key, and the violet bar is the home note.
 - **tuning**: how far the recording sits from standard tuning, in cents (100 cents = one semitone). Small numbers are normal.
+- **key timeline**: the recording so far as a strip of sections, one per key, each as wide as it lasts. A song that changes key shows a section for each part. While listening, the big key readout follows the section you're in now. For a file, it shows the key the song spends the most time in. Tap a section to see its key, notes and chords. Tap it again to go back.
 - **chords**: the chords that belong to the key, as diagrams. Outlined pads are the ones most songs in that key use. Press **how to read** for a quick guide to the diagrams and the roman numerals (I, IV, V…).
 
 ## Tips
 
 - **Louder and fuller is better.** Laptop speakers and phone speakers lose the bass, which makes keys harder to tell apart. Real speakers or headphones held close to the mic work best.
 - **"close call" usually means major vs minor.** The chords on screen are the same either way. Play along and use **home** to pick the one that feels like where the song rests.
-- **Songs that change key** partway through give a blend of both. Play just one section.
+- **Songs that change key** get a section on the timeline for each key. A change needs about 8 seconds in the new key to count, so a passing chord from outside the key doesn't start a new section.
 - The microphone needs a desktop browser (Chrome, Firefox, Safari or Edge) on an `https://` address or `localhost`.
 
 ## Run it on your own computer
@@ -51,6 +52,8 @@ This tool is `index.html` in this folder. The rack's `server.js`, at the top of 
 ## How it works
 
 It takes short slices of the audio, finds the strongest pitches in each, and adds them up into a 12-note profile: how much C, C♯, D… it heard. That profile is compared with the typical note pattern of all 24 major and minor keys (the Krumhansl–Kessler profiles), and the closest match wins. When the top two are a major key and its relative minor, it also looks at which chord the music keeps resolving to. When the audio has little bass, it corrects for overtones, which would otherwise pull the answer a fifth too high.
+
+For key changes, it cuts the audio into 2-second windows and scores each one against all 24 keys, using the 10 seconds around it. It then finds the likeliest run of keys through the song, with a cost for each change, so only a real modulation starts a new section. Each boundary is then moved to where the windows on either side best fit their own keys, and each section's key is settled the same way as a whole song's.
 
 ---
 
