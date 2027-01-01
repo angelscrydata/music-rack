@@ -183,7 +183,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
        <p><b>beats</b>pick one at the top of the grid. Click any cell to add or take out a hit; <i>reset</i> puts the beat back. Changes are kept for each beat.</p>
        <p><b>chords</b>pick a key and a progression, one chord a bar, as a soft pad or keys with a bass note. <i>off</i> for drums alone.</p>
        <p><b>swing</b>pushes every second eighth note late, for a shuffle or hip hop feel.</p>
-       <p><b>soundboard</b>one-off sounds, played the moment you hit them: click or use the keys shown.</p>
+       <p><b>soundboard</b>one-off sounds, played the moment you hit them: click or use the keys shown. They're free-to-use (CC0) clips from freesound.org.</p>
        <p><b>recording</b>in the rack it records on its own track in the mixer, with your mic on another.</p>
        <p><b>keys</b><kbd>space</kbd> play · <kbd>T</kbd> tap tempo · <kbd>1</kbd>–<kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> soundboard</p>
       </div>
@@ -205,7 +205,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
   </section>
 
   <section class="plate board">
-   <div class="mhd"><h2>soundboard</h2><span class="eng">one-off sounds, right away</span></div>
+   <div class="mhd"><h2>soundboard</h2><span class="eng">one-off sounds, right away · clips from freesound.org (CC0)</span></div>
    <div id="pads"></div>
   </section>
 
@@ -283,6 +283,7 @@ function audio(){
   const lim=ctx.createDynamicsCompressor();lim.threshold.value=-8;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.2;
   master=ctx.createGain();master.gain.value=.9;master.connect(lim);lim.connect(R?R.out(ctx):ctx.destination);
   busD=ctx.createGain();busC=ctx.createGain();busP=ctx.createGain();[busD,busC,busP].forEach(b=>b.connect(master));levels();
+  setTimeout(()=>PADS.forEach(([k])=>loadClip(k)),0);
   noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 }
 function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1;busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads)}
@@ -325,29 +326,19 @@ function chordAt(t,len,notes){
   for(let b=0;b*per<len-.01;b+=(s==='pad'?99:2)){const g=ctx.createGain(),o=ctx.createOscillator(),lp=ctx.createBiquadFilter();o.type='triangle';o.frequency.value=hz;lp.type='lowpass';lp.frequency.value=500;
     env(g,t+b*per,.008,.2,Math.min(len,per*(s==='pad'?4:2))*.9);o.connect(lp).connect(g).connect(busC);o.start(t+b*per);o.stop(t+b*per+len+.1)}
 }
-// soundboard: each one built from oscillators and noise
-const PAD={
-  horn:t=>{for(const [f,d] of [[466,0],[470,4]]){const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(f*.92,t);o.frequency.linearRampToValueAtTime(f,t+.06);o.detune.value=d;lp.type='lowpass';lp.frequency.value=2600;
-    for(const [s,e] of [[0,.22],[.3,.52],[.6,1.3]]){g.gain.setValueAtTime(0,t+s);g.gain.linearRampToValueAtTime(.12,t+s+.02);g.gain.setValueAtTime(.12,t+e-.04);g.gain.linearRampToValueAtTime(0,t+e)}
-    o.connect(lp).connect(g).connect(busP);o.start(t);o.stop(t+1.35)}},
-  crash:t=>{hiss(t,2.2,'highpass',4500,.35,busP,.5);hiss(t,1.2,'bandpass',9000,.2,busP,.8)},
-  tss:t=>{DRUMP.snare(t);DRUMP.kick(t+.16);DRUMP.snare(t+.32);hiss(t+.48,1.4,'highpass',6000,.3,busP,.6)},
-  scratch:t=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type='bandpass';f.Q.value=4;
-    [[0,600],[.09,2400],[.16,500],[.24,2600],[.33,700]].forEach(([d,hz])=>f.frequency.linearRampToValueAtTime(hz,t+d));g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.02);g.gain.setValueAtTime(.5,t+.3);g.gain.linearRampToValueAtTime(0,t+.38);
-    s.connect(f).connect(g).connect(busP);s.start(t);s.stop(t+.4)},
-  laser:t=>{for(let i=0;i<3;i++)osc('square',2400,t+i*.13,.12,.1,busP,180)},
-  cowbell:t=>{osc('square',560,t,.35,.12,busP);osc('square',845,t,.35,.1,busP)},
-  whoosh:t=>{const {f}=hiss(t,.9,'bandpass',300,.45,busP,1.5,.5);f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(5000,t+.7);f.frequency.exponentialRampToValueAtTime(900,t+1.3)},
-  drop:t=>{osc('sine',120,t,1.6,.8,busP,30);osc('sine',240,t,.4,.15,busP,60)},
-  claps:t=>{for(let i=0;i<70;i++){const tt=t+Math.random()*2.2;hiss(tt,.03,'bandpass',900+Math.random()*1600,.12*(1-(tt-t)/2.6),busP,1.2)}},
-  gong:t=>{for(const [f,v] of [[98,.3],[147,.15],[223,.12],[311,.08],[419,.05]])osc('sine',f*(1+Math.random()*.004),t,4,v,busP)},
-  siren:t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';for(let i=0;i<4;i++){o.frequency.setValueAtTime(650,t+i*.5);o.frequency.linearRampToValueAtTime(1050,t+i*.5+.25);o.frequency.linearRampToValueAtTime(650,t+i*.5+.5)}
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.setValueAtTime(.12,t+1.9);g.gain.linearRampToValueAtTime(0,t+2);o.connect(g).connect(busP);o.start(t);o.stop(t+2.05)},
-  rise:t=>{const {f,g}=hiss(t,2,'bandpass',400,.0005,busP,2);g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(.01,t);g.gain.exponentialRampToValueAtTime(.4,t+1.9);g.gain.linearRampToValueAtTime(0,t+2);
-    f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(7000,t+2)},
-};
-// drum sounds for the soundboard, through the pads' level instead of the drums'
-const DRUMP={kick:t=>{osc('sine',160,t,.32,.9,busP,42)},snare:t=>{hiss(t,.17,'bandpass',1900,.5,busP,.7);osc('triangle',200,t,.09,.3,busP,150)}};
+// soundboard: real clips (CC0, from freesound.org: see the README), loaded once, each evened out to about the same loudness
+const clips={};
+function loadClip(k){
+  if(!clips[k])clips[k]=fetch(`sounds/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(buf=>{
+    let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]))}
+    return {buf,gain:Math.min(4,.8/(pk||1))};
+  }).catch(e=>{delete clips[k];throw e});
+  return clips[k];
+}
+async function playClip(k){
+  try{const {buf,gain}=await loadClip(k),s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=gain;s.connect(g).connect(busP);s.start()}
+  catch(e){say("couldn't load that sound.")}
+}
 
 /* ---------- the clock ---------- */
 // a lookahead scheduler: every 25 ms, queue whatever falls in the next 120 ms on the audio clock
@@ -453,7 +444,7 @@ $('progsel').onchange=e=>{prefs.prog=e.target.value;save();progUi();ui()};
 $('sound').onchange=e=>{prefs.sound=e.target.value;save()};
 $('go').onclick=()=>playing?stop():start();
 $('pads').innerHTML=PADS.map(([k,n],i)=>`<button class="pad" data-p="${k}"><b>${n}</b><kbd>${PADKEYS[i]}</kbd></button>`).join('');
-function pad(k){audio();ctx.resume();PAD[k](ctx.currentTime+.01);const b=document.querySelector(`.pad[data-p="${k}"]`);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),200)}
+function pad(k){audio();ctx.resume();playClip(k);const b=document.querySelector(`.pad[data-p="${k}"]`);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),200)}
 $('pads').onclick=e=>{const b=e.target.closest('.pad');if(b)pad(b.dataset.p)};
 addEventListener('keydown',e=>{
   if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
