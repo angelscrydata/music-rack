@@ -217,6 +217,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
        <p><b>feel</b>0 plays exactly on the grid. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.</p>
        <p><b>chords</b>pick a key and a progression, one chord a bar, as a soft pad or keys with a bass note. <i>off</i> for drums alone.</p>
        <p><b>swing</b>pushes every second sixteenth (or eighth, if the beat has no sixteenths) late, for a hip hop or shuffle feel.</p>
+       <p><b>reverse cymbal</b>swells up to a hit. While the beat plays it's stretched a touch so the hit lands on a beat: hit it on the soundboard and it lands on the next beat it can reach; in a beat row it starts on its cell and lands a whole number of beats later (about as many as it naturally lasts).</p>
        <p><b>soundboard</b>one-off sounds, played the moment you hit them: click or use the keys shown. They're free-to-use (CC0) clips from freesound.org, like the studio drum hits.</p>
        <p><b>recording</b>in the rack it records on its own track in the mixer, with your mic on another.</p>
        <p><b>keys</b><kbd>space</kbd> play · <kbd>T</kbd> tap tempo · <kbd>1</kbd>–<kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> soundboard</p>
@@ -509,17 +510,34 @@ function loadClip(k){
     // where the sound really starts: skip the silence at the front, so it lands right when you hit it (or on its step)
     let first=0;const th=pk*.005;   // low, so a swell like the riser keeps its quiet start
     find:for(let i=0;i<buf.length;i++)for(let c=0;c<buf.numberOfChannels;c++)if(Math.abs(buf.getChannelData(c)[i])>th){first=i;break find}
-    return clipReady[k]={buf,gain:Math.min(4,.8/(pk||1)),start:Math.max(0,first/buf.sampleRate-.003)};
+    // and where it ends: for a swell (the reverse cymbal) that's the sharp cut-off at the top, the moment that should land on a beat
+    let last=buf.length-1;const th2=pk*.05;find2:for(let i=buf.length-1;i>0;i--)for(let c=0;c<buf.numberOfChannels;c++)if(Math.abs(buf.getChannelData(c)[i])>th2){last=i;break find2}
+    return clipReady[k]={buf,gain:Math.min(4,.8/(pk||1)),start:Math.max(0,first/buf.sampleRate-.003),end:last/buf.sampleRate};
   }).catch(e=>{delete clips[k];throw e});
   return clips[k];
 }
+// swells build up to a point: played over the beat, they're sped up or slowed down a touch (a few percent, so they sound
+// the same) so that point lands exactly on a beat
+const SWELL={revcym:1};
+// hit on the soundboard while the beat plays: it starts now and peaks on the nearest beat it can reach
+function swellRate(o){
+  if(!playing||!SWELL)return 1;
+  const P=pattern(),L=stepLen(),nat=o.end-o.start,now=ctx.currentTime;let best=1,err=1e9;
+  for(let m=0;m<P.steps*16;m++){if(((step+m)%P.steps)%P.per)continue;const d=nextT+m*L-now;if(d<=0)continue;
+    const e=Math.abs(d-nat);if(e<err){err=e;best=nat/d}if(d>nat*1.3)break}
+  return Math.min(1.3,Math.max(.77,best));
+}
 async function playClip(k){
-  try{const {buf,gain,start}=await loadClip(k),s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=gain;s.connect(g).connect(busP);s.start(0,start)}
+  try{const o=await loadClip(k),{buf,gain,start}=o,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=gain;
+    if(SWELL[k])s.playbackRate.value=swellRate(o);
+    s.connect(g).connect(busP);s.start(0,start)}
   catch(e){say("couldn't load that sound.")}
 }
 
 // a soundboard sound as part of the beat: it goes with the drums, so stop cuts it off too
-function clipHit(k,t,v=1){const o=clipReady[k];if(!o)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;g.gain.value=o.gain*v*.8;s.connect(g);out(g,'clip',v);s.start(Math.max(t,ctx.currentTime),o.start)}
+// in a beat row, a swell starts on its cell and peaks a whole number of beats later
+function clipHit(k,t,v=1){const o=clipReady[k];if(!o)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;
+  if(SWELL[k]){const beat=stepLen()*pattern().per,nat=o.end-o.start,n=Math.max(1,Math.round(nat/beat));s.playbackRate.value=nat/(n*beat)}g.gain.value=o.gain*v*.8;s.connect(g);out(g,'clip',v);s.start(Math.max(t,ctx.currentTime),o.start)}
 
 /* ---------- the clock ---------- */
 // a lookahead scheduler: every 25 ms, queue whatever falls in the next 120 ms on the audio clock
@@ -548,7 +566,7 @@ function schedule(){
     for(const [r] of ROWS){const c=P.rows[r][i];if(c==='-')continue;
       if(r==='click'){hit('click',t,VEL[c]||1,i===0);continue}
       const h=humanize(r,VEL[c]||1);hit(r,t+h.dt,Math.min(1.2,h.v))}
-    for(const x of P.extra){const c=x.s[i];if(c!=='-'&&x.k){const h=humanize('',VEL[c]||1);clipHit(x.k,t+h.dt,h.v)}}
+    for(const x of P.extra){const c=x.s[i];if(c!=='-'&&x.k){const h=humanize('',VEL[c]||1);if(SWELL[x.k])clipHit(x.k,nextT,VEL[c]||1);else clipHit(x.k,t+h.dt,h.v)}}
     // chords: a new one at the top of every bar
     if(i===0&&prefs.prog!=='off'){const pr=PROGS[prefs.prog],b=pr.bars[bar%pr.bars.length];chordAt(nextT,P.steps*stepLen(),chordNotes(prefs.key,b))}
     queue.push({t:nextT,i,bar});
@@ -731,7 +749,7 @@ addEventListener('keydown',e=>{
 addEventListener('pagehide',()=>{if(playing)stop()});
 
 grid();progUi();ui();
-window.__bk={ready,bufs,get ctx(){return ctx},get playing(){return playing},prefs,pattern,base,get step(){return step},hit,useBeat};
+window.__bk={ready,bufs,get ctx(){return ctx},get playing(){return playing},prefs,pattern,base,get step(){return step},get nextT(){return nextT},hit,useBeat};
 }
 </script>
 </body>
