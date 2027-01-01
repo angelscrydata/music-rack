@@ -127,7 +127,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 #styles{flex:1;display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:#4a2d52 #0b080c;scroll-snap-type:x proximity}
 #styles::-webkit-scrollbar{height:6px}#styles::-webkit-scrollbar-track{background:#0b080c}#styles::-webkit-scrollbar-thumb{background:#4a2d52}
 #styles .sm{flex:none;white-space:nowrap;scroll-snap-align:start}
-.rwrap{position:relative;flex:none;align-self:flex-start}
+.rwrap{position:relative;flex:none}
 .rq{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;font:15px/1 VT323,monospace;color:#150d24;background:#b79cf0;border-radius:50%}
 #reset:disabled .rq{opacity:1}
 .rtip{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:6;width:min(300px,70vw);padding:10px 12px;font:15px/1.35 "Chakra Petch",sans-serif;color:#e6dcf5;
@@ -211,9 +211,9 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
      <details class="how"><summary>tips</summary>
       <div class="tips">
        <p><b>what it's for</b>something to sing over: a click, a drum beat, and chords in a key if you want them. Start it, then go to the mic channel or vocoder: it keeps playing.</p>
-       <p><b>beats</b>start from one of the beats, then click the grid to change it. Each click goes hit → soft hit → off; soft hits are the quiet ghost notes that make a beat breathe. <i>reset to default</i>, at the end of the row of beats, puts it back the way it came, with its own kit and swing.</p>
+       <p><b>beats</b>start from one of the beats, then click the grid to change it. Each click goes hit → soft hit → off; soft hits are the quiet ghost notes that make a beat breathe. <i>reset to default</i>, at the right of my beats, puts it back the way it came, with its own kit and swing.</p>
        <p><b>my beats</b>five slots for your own. Press <i>save…</i> then a slot (or shift-click a slot) to keep the beat as it is now, with its kit, swing, feel and tempo; click a slot to load it.</p>
-       <p><b>kit</b><i>808</i> is the classic drum machine, made in the browser the way the original made its sounds. <i>studio</i> is real drum hits. <i>lofi</i> is the same hits tuned down, cut short and muffled, with vinyl crackle under them.</p>
+       <p><b>kit</b><i>basic</i> is the plain drums from guitar and bass practice. <i>808</i> is the classic drum machine, made in the browser the way the original made its sounds. <i>studio</i> is real drum hits. <i>lofi</i> is the same hits tuned down, cut short and muffled, with vinyl crackle under them.</p>
        <p><b>feel</b>0 plays exactly on the grid. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.</p>
        <p><b>chords</b>pick a key and a progression, one chord a bar, as a soft pad or keys with a bass note. <i>off</i> for drums alone.</p>
        <p><b>swing</b>pushes every second sixteenth (or eighth, if the beat has no sixteenths) late, for a hip hop or shuffle feel.</p>
@@ -227,11 +227,11 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 
    <div class="plate machine" id="machine">
     <div class="mhd"><h2>beat</h2><span class="eng">pick one, then click cells to change it</span></div>
-    <div class="presets"><div id="styles" role="group" aria-label="beat to start from"></div><span class="rwrap"><button class="sm" id="reset" aria-describedby="rtip"><span id="rlabel">reset</span><span class="rq" aria-hidden="true">?</span></button><span class="rtip" id="rtip" role="tooltip"></span></span></div>
-    <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button></div>
+    <div class="presets"><div id="styles" role="group" aria-label="beat to start from"></div></div>
+    <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button><span class="sp" style="flex:1"></span><span class="rwrap"><button class="sm" id="reset" aria-describedby="rtip"><span id="rlabel">reset</span><span class="rq" aria-hidden="true">?</span></button><span class="rtip" id="rtip" role="tooltip"></span></span></div>
     <div class="grid" id="grid"></div>
     <div class="ctl">
-     <div class="knob"><span class="eng">kit</span><select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option></select><span></span></div>
+     <div class="knob"><span class="eng">kit</span><select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option><option value="basic">basic</option></select><span></span></div>
      <div class="knob"><span class="eng">swing</span><input type="range" id="swing" min="0" max="100" value="0" aria-label="swing"><output id="swingv">0%</output></div>
      <div class="knob"><span class="eng">feel</span><input type="range" id="feel" min="0" max="100" value="50" aria-label="feel: how loose and human it plays"><output id="feelv">50</output></div>
     </div>
@@ -269,6 +269,7 @@ const ROWS=[['kick','kick'],['snare','snare'],['clap','clap'],['rim','rim'],['ha
 const BEATS={
   metronome:{name:'metronome',steps:16,per:4,rows:{click:'x---x---x---x---'}},
   click34:{name:'click 3/4',steps:12,per:4,rows:{click:'x---x---x---'}},
+  simple:{name:'simple',kit:'basic',bpm:80,steps:16,per:4,rows:{kick:'x-------x-------',snare:'----x-------x---',hat:'x-x-x-x-x-x-x-x-'}},
   minimal:{name:'kick + clap',kit:'808',bpm:95,steps:16,per:4,rows:{kick:'x-------x-------',clap:'----x-------x---'}},
   lofi:{name:'lofi',kit:'lofi',bpm:78,swing:45,steps:16,per:4,rows:{kick:'x------x--x-----',snare:'----x-------x---',hat:'x-o-x-o-x-o-x-o-'}},
   boombap:{name:'boom bap',kit:'studio',bpm:90,swing:55,steps:16,per:4,rows:{kick:'x-------x-x-----',snare:'----x-------x--o',hat:'x-o-x-o-x-o-x-o-'}},
@@ -282,7 +283,7 @@ const BEATS={
   shuffle:{name:'shuffle',kit:'studio',bpm:90,steps:12,per:3,rows:{kick:'x-----x-----',snare:'---x-----x--',hat:'x-ox-ox-ox-o'}},
   waltz:{name:'waltz (3/4)',kit:'studio',bpm:90,steps:12,per:4,rows:{kick:'x-----------',rim:'----x---x---',hat:'x---x---x---'}},
 };
-const KITNAME={'808':'808',studio:'studio',lofi:'lofi'};
+const KITNAME={'808':'808',studio:'studio',lofi:'lofi',basic:'basic'};
 const NSLOT=5;
 // the grid's sampled sounds: real one-shot hits (the studio and lofi kits, and the click)
 const HITFILE={click:'click',accent:'click-accent',kick:'kick',snare:'snare',clap:'clap',rim:'rim',hat:'hat',open:'open-hat',shaker:'shaker'};
@@ -373,7 +374,7 @@ function newRun(){
 }
 function kitFx(){if(!run)return;const lo=prefs.kit==='lofi';run.tone.frequency.value=lo?2400:18000;run.drive.gain.value=lo?2:1;
   if(lo&&playing&&!run.crack)run.crack=crackle();else if(run.crack&&!(lo&&playing)){try{run.crack.stop()}catch(e){}run.crack=null}}
-function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1*(prefs.kit==='lofi'?.75:prefs.kit==='808'?.7:1);busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads)}
+function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1*(prefs.kit==='lofi'?.75:prefs.kit==='808'?.7:prefs.kit==='basic'?1.6:1);busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads)}
 function env(g,t,a,peak,len){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+len)}
 function osc(type,f,t,len,vol,out,f2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,.002,vol,len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.05);return o}
 function hiss(t,len,type,freq,vol,out,q=1,a=.001){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;env(g,t,a,vol,len);s.connect(f).connect(g).connect(out);s.start(t,Math.random()*1.5);s.stop(t+a+len+.05);return {f,g}}
@@ -400,6 +401,7 @@ function hit(row,t,v=1,accent=false){
   t=Math.max(t,ctx.currentTime);
   if(row==='hat'&&openG){try{openG.gain.cancelScheduledValues(t);openG.gain.setTargetAtTime(0,t,.008)}catch(e){}openG=null}
   if(row!=='click'&&prefs.kit==='808')return e808(row,t,v);
+  if(row!=='click'&&prefs.kit==='basic')return eBasic(row,t,v);
   const o=ready['hits/'+HITFILE[row==='click'&&accent?'accent':row]];if(!o)return;
   const f=prefs.feel/100,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;
   // no two hits quite alike: a hair of pitch drift, like a drummer never hitting the same spot twice. lofi is tuned down, dusty
@@ -423,6 +425,21 @@ function crackle(){
       for(let j=0;j<120;j++)d[at+j]+=a*Math.exp(-j/18)*(j%2?-.6:1)}}
   const s=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=crackBuf;s.loop=true;
   bp.type='bandpass';bp.frequency.value=2200;bp.Q.value=.4;g.gain.value=.5;s.connect(bp).connect(g).connect(busD);s.start();return s;
+}
+// basic: the plain drums from guitar and bass practice: a short thump, a snap of noise, a tick of hat
+function eBasic(row,t,v){
+  const g=ctx.createGain();out(g,row,v);
+  const burst=(len,type,freq,vol,q=1)=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),e=ctx.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;
+    e.gain.setValueAtTime(vol*v,t);e.gain.exponentialRampToValueAtTime(.0005,t+len);s.connect(f).connect(e).connect(g);s.start(t,Math.random()*.5);s.stop(t+len+.02)};
+  const tone=(from,to,len,vol,type='sine')=>{const o=ctx.createOscillator(),e=ctx.createGain();o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
+    e.gain.setValueAtTime(vol*v,t);e.gain.exponentialRampToValueAtTime(.0005,t+len);o.connect(e).connect(g);o.start(t);o.stop(t+len+.02)};
+  if(row==='kick')tone(130,45,.16,.7);
+  else if(row==='snare'){burst(.16,'bandpass',1900,.32,.8);tone(190,160,.08,.18,'triangle')}
+  else if(row==='hat')burst(.04,'highpass',7500,.08);
+  else if(row==='open'){burst(.28,'highpass',7000,.07);openG=g}
+  else if(row==='clap')burst(.12,'bandpass',1300,.34,.9);
+  else if(row==='rim')tone(1700,1500,.03,.25,'triangle');
+  else if(row==='shaker')burst(.06,'bandpass',7000,.12);
 }
 // the 808, made the way the original makes its sounds: tuned oscillators and filtered noise
 const HATF=[2,3,4.16,5.43,6.79,8.21].map(k=>k*40);
@@ -632,7 +649,7 @@ function ui(){
   // the hover text says what it does here: a built-in beat goes back to how it came, one of yours to how you saved it
   const sl=isSlot(prefs.beat)?+prefs.beat.slice(4)+1:0;
   $('rtip').innerHTML=`<b>on a built-in beat</b> (rock, lofi…): brings back its hits as they came, with its own kit and swing.<br><b>on one of your saved beats</b>: puts it back the way you last saved it, with its kit, swing, feel and tempo.<br>`+
-    (changed?(sl?`Now: back to slot ${sl} as saved.`:`Now: back to ${base().name} as it came.`):`Nothing to reset yet: change the beat first.`);
+    (changed?`<b>right now</b>: it undoes your changes to ${sl?'my beat '+sl:base().name}.`:`Nothing to reset yet: change the beat first.`);
   stylesUi();infoUi();report();
 }
 
