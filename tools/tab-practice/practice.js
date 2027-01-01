@@ -553,7 +553,8 @@ function check(e,t,now){
 }
 // why each attempt came out as it did, kept for tuning (window.__tab.attempts)
 const why=new Map(),attempts=[];
-const logAttempt=(e,v)=>{attempts.push({v,kind:e.kind,...(why.get(e)||{})});why.delete(e);if(attempts.length>200)attempts.shift()};
+// with when it was (seconds since start) and the attacks heard near it (seconds from the note's time: minus is early)
+const logAttempt=(e,v,t)=>{attempts.push({v,kind:e.kind,at:+(t-t0).toFixed(1),ons:heard.filter(h=>h.onset&&Math.abs(h.t-t)<.6).map(h=>+(h.t-t).toFixed(2)),...(why.get(e)||{})});why.delete(e);if(attempts.length>200)attempts.shift()};
 const LATE=.25,EARLY=.12;   // seconds either side of a note that still count
 function judge(){
   if(!an||!playing)return;
@@ -565,10 +566,10 @@ function judge(){
       const key=bi+':'+ei;if(results.has(key)||bi*4+e.t<cueAt)return;   // notes before a jump back aren't scored
       const t=timeOf(bi*4+e.t);if(now<t-EARLY)return;
       const got=check(e,t,now),end=t+Math.max(LATE,Math.min(.45,e.d*spb()));
-      if(got==='hit'){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);logAttempt(e,'hit');flash(true,streak>=5?streak+' in a row':'hit')}
-      else if(now>end+.25&&got==='unsure'){results.set(key,'skip');logAttempt(e,'skip')}
+      if(got==='hit'){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);logAttempt(e,'hit',t);flash(true,streak>=5?streak+' in a row':'hit')}
+      else if(now>end+.25&&got==='unsure'){results.set(key,'skip');logAttempt(e,'skip',t)}
       else if(now>end+.25){   // a little past the window, so the frames after a late attack can still come in
-        results.set(key,'miss');misses++;streak=0;logAttempt(e,got==='wrong'?'wrong':'miss');
+        results.set(key,'miss');misses++;streak=0;logAttempt(e,got==='wrong'?'wrong':'miss',t);
         // a pitch was heard but it wasn't this one: say so, it's a different fix from not playing at all
         flash(false,got==='wrong'?(e.kind==='note'?'wrong note':e.kind==='dead'?'missed':'wrong chord'):'missed');
       }
