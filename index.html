@@ -31,7 +31,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 
 /* the rack: header, units down the left, the chosen tool on the right */
 .rack{height:100%;min-height:560px;max-width:1480px;margin:0 auto;padding:clamp(8px,1.2vw,14px) max(1.6vw,10px);
-  display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+  display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px}
 .head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 22px}
 .head h1{font-size:20px;display:flex;align-items:baseline;gap:10px}
 .head h1 .px{color:var(--sun);text-shadow:0 0 6px #ff3fb888}
@@ -66,7 +66,27 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 @keyframes live{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.unit.live::before,.unit.rec::before{animation:none!important}}
 
-.tx{grid-column:1/-1;padding:2px 0 0;text-align:center}
+.tx{grid-column:1/-1;grid-row:4;padding:2px 0 0;text-align:center}
+/* now playing: a strip under the unit showing what backing is playing, so you can follow the chords from the vocoder */
+.nowbar{grid-column:2;grid-row:3;display:flex;align-items:center;gap:12px;padding:6px 12px;min-height:44px;
+  background:linear-gradient(180deg,#1a151c,#0f0b11);border:1px solid #2e2632;box-shadow:inset 0 1px 0 #ffffff14,0 8px 20px #0008}
+.nowbar .nbgo{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:0 10px;font:20px/1 VT323,monospace;color:#ff9ee0;background:#1a0b1f;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f;white-space:nowrap}
+.nowbar .nbgo::before{content:"";width:8px;height:8px;background:#2a2230}
+.nowbar.on .nbgo::before{background:var(--sun);box-shadow:0 0 6px var(--hot)}
+.nowbar .nbgo:hover,.nowbar .nbopen:hover{background:#241029;color:#ffe3f6}
+.nowbar .nbgo:focus-visible,.nowbar .nbopen:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.nowbar .nbname{font:20px/1 VT323,monospace;color:#c3a0d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.nbgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,8px);gap:2px;flex:0 1 auto;min-width:150px;padding:4px;background:#050306}
+.nbgrid i{width:clamp(7px,.8vw,13px);background:#1d1720}
+.nbgrid i.b{background:#271e2b}
+.nbgrid i.x{background:#c06aa6}.nbgrid i.o{background:#6a4262}
+.nbgrid i.now{background:#4a3a52}.nbgrid i.x.now{background:#fff;box-shadow:0 0 6px #ff8fd8}.nbgrid i.o.now{background:#e0b0d4}
+.nbchords{display:flex;gap:3px;flex:1;min-width:0;overflow:hidden}
+.nbchords span{flex:1;min-width:34px;max-width:80px;text-align:center;padding:4px 0;font:20px/1 VT323,monospace;color:#c3a0d2;background:#1a0b1f;border:1px solid #2a1530}
+.nbchords span.now{background:var(--sun);color:#1a0414;box-shadow:0 0 10px #ff3fb866}
+.nbchords .none{flex:none;background:none;border:0;color:#5a4f5e;padding:4px 0;max-width:none}
+.nowbar .nbopen{all:unset;box-sizing:border-box;cursor:pointer;font:18px/1 VT323,monospace;color:#8a6f85;padding:4px 6px;white-space:nowrap}
+@media(max-width:900px){.nowbar .nbname{display:none}}
 .tx span{font:13px/1.4 "Courier New",Courier,monospace;letter-spacing:.16em;color:#5a4f5e}
 .tx a{color:#8d7f96;text-decoration:underline;text-decoration-color:#8d7f9655;text-underline-offset:3px;text-decoration-thickness:1px;transition:color .15s}
 .tx a:hover{color:var(--sun);text-decoration-color:var(--sun)}
@@ -87,6 +107,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
   .unit{flex:1}.unit .nm{display:block}
   .unit{grid-template-columns:8px auto;gap:8px;justify-content:center}.unit .tag{display:none}
   .stage{height:max(640px,85vh)}
+  .nowbar,.tx{grid-column:1/-1;grid-row:auto}.nbgrid{display:none}
   .stage iframe{position:static;height:100%}
 }
 
@@ -103,7 +124,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 .rack.mixing{grid-template-columns:200px minmax(0,1fr) 350px;max-width:1860px}
 /* it runs from the top of the header to the bottom of the unit, and the header stops short of it */
 .rack.mixing>.head,.rack.mixing>.tx{grid-column:1/3}
-.mx{grid-column:3;grid-row:1/3;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
+.mx{grid-column:3;grid-row:1/4;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;
   scrollbar-width:thin;scrollbar-color:#4a2d52 transparent}
 @media(max-width:1300px){.rack.mixing{grid-template-columns:86px minmax(0,1fr) 320px}}
 /* phones: no room for a column, so it slides over the unit */
@@ -168,6 +189,13 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
   <span class="more">more units soon</span>
  </nav>
  <main class="stage" id="stage"></main>
+ <div class="nowbar" id="nowbar" hidden role="region" aria-label="now playing in backing">
+  <button class="nbgo" id="nbgo" title="start or stop backing">backing</button>
+  <span class="nbname" id="nbname"></span>
+  <div class="nbgrid" id="nbgrid" aria-hidden="true"></div>
+  <div class="nbchords" id="nbchords"></div>
+  <button class="nbopen" id="nbopen" title="go to backing">open ›</button>
+ </div>
  <aside class="plate mx" id="mixer" hidden aria-label="mixer">
   <div class="mxhd"><h2>mixer</h2><button id="mxclose" aria-label="close the mixer">close ✕</button></div>
   <section>
@@ -244,16 +272,47 @@ function show(id){
   document.querySelectorAll('.unit').forEach(b=>{const on=b.dataset.id===t.id;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   if(location.hash.slice(1)!==t.id)history.replaceState(null,'','#'+t.id);
   try{localStorage.setItem('music-rack',t.id)}catch(e){}
+  if(typeof nbUi==='function')nbUi();
 }
 document.querySelectorAll('.unit').forEach(b=>b.onclick=()=>show(b.dataset.id));
 // a kept tool reports {unit, live, rec} so its LED can show it's still going
 addEventListener('message',e=>{
   if(e.origin!==location.origin||!e.data||!e.data.unit)return;
+  if(e.data.unit==='backing')nowMsg(e.data);
   const b=document.querySelector(`.unit[data-id="${e.data.unit}"]`);if(!b)return;
   b.classList.toggle('live',!!e.data.live);b.classList.toggle('rec',!!e.data.rec);
   const t=TOOLS.find(x=>x.id===e.data.unit);
   b.title=`${t.name}: ${e.data.rec?'recording':e.data.live?'live':t.blurb}`;
 });
+// now playing: once backing has played, a bar under the unit shows its beat and chords from any other unit.
+// backing sends what it's playing, and each step a moment before it sounds; the bar lights it on time
+const nb=$('nowbar');let nbNow=null,nbLive=false,nbShown='',nbTimers=new Set();
+function nowMsg(d){
+  nbLive=!!d.live;
+  if(d.step){const {i,bar}=d.step,wait=d.step.at-performance.timeOrigin-performance.now();
+    const id=setTimeout(()=>{nbTimers.delete(id);if(nbLive)nbLight(i,bar)},Math.max(0,wait));nbTimers.add(id);return}
+  if(d.now){nbNow=d.now;
+    $('nbname').textContent=`${d.now.name} · ${d.now.bpm} bpm`+(d.now.key?` · ${d.now.key}`:'');
+    $('nbgrid').style.gridTemplateColumns='';
+    $('nbgrid').innerHTML=[...Array(d.now.steps)].map((_,i)=>d.now.lanes.slice().reverse().map((l,k)=>`<i data-i="${i}" class="${l[i]==='-'?'':l[i]}${i%d.now.per===0?' b':''}"></i>`).join('')).join('');
+    $('nbchords').innerHTML=d.now.chords.length?d.now.chords.map((c,k)=>`<span data-k="${k}">${c}</span>`).join(''):'<span class="none">drums only, no chords</span>';
+    nbShown='';}
+  if(!nbLive){nbTimers.forEach(clearTimeout);nbTimers.clear()}
+  nbUi();
+}
+function nbUi(){
+  nb.hidden=!(nbNow&&nbNow.played)||cur==='backing';
+  nb.classList.toggle('on',nbLive);$('nbgo').textContent=nbLive?'stop backing':'play backing';
+  if(!nbLive)nbLight(-1,-1);
+}
+function nbLight(i,bar){
+  const key=i+'/'+bar;if(key===nbShown)return;nbShown=key;
+  document.querySelectorAll('#nbgrid i').forEach(c=>c.classList.toggle('now',+c.dataset.i===i));
+  const n=nbNow?nbNow.chords.length:0;
+  document.querySelectorAll('#nbchords span[data-k]').forEach(c=>c.classList.toggle('now',bar>=0&&n>0&&+c.dataset.k===bar%n));
+}
+$('nbgo').onclick=()=>{try{frames.backing.contentWindow.postMessage({backing:'toggle'},location.origin)}catch(e){}};
+$('nbopen').onclick=()=>show('backing');
 // on phones the tool is taller than the screen: grow the frame to fit it, so the page scrolls once instead of a box inside a box
 const phone=matchMedia('(max-width:760px)');let ro=null;
 function fit(){

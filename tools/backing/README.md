@@ -13,7 +13,7 @@ Pick a beat and hit **play** (<kbd>space</kbd>). In music rack it keeps playing 
 
 ## Beats
 
-Pick a beat to start from in the **beat** list: a **metronome**, a **3/4 click**, kick + clap, lofi, boom bap, trap, house, pop, rock, half time, ballad, one drop, shuffle or a 3/4 waltz. Then change it on the grid: each click on a cell goes hit → soft hit → off. Soft hits are the quiet ghost notes that make a beat breathe. Changes are kept for each beat. **reset to default**, next to the list, puts the beat back the way it came, with its own kit and swing (or one of yours back the way you saved it). Each beat was made for a tempo; when yours is different, **use** sets it.
+Pick a beat to start from in the row of beats (it scrolls sideways): a **metronome**, a **3/4 click**, kick + clap, lofi, boom bap, trap, house, pop, rock, half time, ballad, one drop, shuffle or a 3/4 waltz. Then change it on the grid: each click on a cell goes hit → soft hit → off. Soft hits are the quiet ghost notes that make a beat breathe. Changes are kept for each beat. **reset to default**, at the end of the row, puts the beat back the way it came, with its own kit and swing (or one of yours back the way you saved it). Each beat was made for a tempo; when yours is different, **use** sets it.
 
 - **kit**: **808**, the classic drum machine, made in the browser the way the original made its sounds; **studio**, real drum hits; or **lofi**, the same hits tuned down, cut short and muffled, with vinyl crackle under them. Picking a beat brings the kit it was made for.
 - **swing** pushes every second sixteenth late (or every second eighth, if the beat has no sixteenths), for a hip hop or shuffle feel.
@@ -58,4 +58,4 @@ The studio and lofi kits, and the click:
 
 ## Inside music rack
 
-Its light in the list blinks while it plays, its fader in the mixer sets how loud it is, and the mixer's recorder gives it its own track in each take, next to your mic.
+From any other unit, the rack's **now playing** bar shows the beat and chords as they play, and can start or stop it. Its light in the list blinks while it plays, its fader in the mixer sets how loud it is, and the mixer's recorder gives it its own track in each take, next to your mic.
