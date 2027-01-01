@@ -567,7 +567,7 @@ function judge(){
       const t=timeOf(bi*4+e.t);if(now<t-EARLY)return;
       const got=check(e,t,now),end=t+Math.max(LATE,Math.min(.45,e.d*spb()));
       if(got==='hit'){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);logAttempt(e,'hit',t);flash(true,streak>=5?streak+' in a row':'hit')}
-      else if(now>end+.25&&got==='unsure'){results.set(key,'skip');logAttempt(e,'skip',t)}
+      else if(now>end+.25&&got==='unsure'){results.set(key,'skip');streak=0;logAttempt(e,'skip',t)}   // not scored, but the run of hits is over
       else if(now>end+.25){   // a little past the window, so the frames after a late attack can still come in
         results.set(key,'miss');misses++;streak=0;logAttempt(e,got==='wrong'?'wrong':'miss',t);
         // a pitch was heard but it wasn't this one: say so, it's a different fix from not playing at all
