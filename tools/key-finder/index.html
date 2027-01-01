@@ -118,21 +118,18 @@ button:focus-visible,.lbl:focus-within{outline:2px solid var(--sun);outline-offs
 .cap{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:6px;border-top:1px solid #ffffff0d}
 .cap span:last-child{color:var(--sun)}.cap em{font-style:normal;color:#d6b3ff}
 
-/* key timeline: one band per section, as wide as it lasts */
-.tlp .hd{display:flex;justify-content:space-between;align-items:center;gap:6px 20px;flex-wrap:wrap;margin-bottom:10px}
-.tlp h2{font-size:clamp(20px,2.4vw,26px)}
-.tl{display:flex;gap:3px;padding:3px;background:#050306;border:1px solid #000;box-shadow:inset 0 2px 10px #000}
-.tl button{min-width:0;min-height:54px;padding:6px 8px;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:2px;overflow:hidden;
-  background:linear-gradient(180deg,hsl(var(--h) 45% 30%),hsl(var(--h) 40% 17%));border-color:hsl(var(--h) 50% 48%) #050306 #050306 hsl(var(--h) 50% 48%)}
-.tl button:hover{background:linear-gradient(180deg,hsl(var(--h) 50% 36%),hsl(var(--h) 45% 21%))}
-.tl button b{font:700 20px/1 "Chakra Petch",sans-serif;color:#fff;white-space:nowrap}
-.tl button span{font:16px/1 VT323,monospace;color:#ffffffaa}
-.tl button.on{outline:2px solid var(--sun);outline-offset:-2px;box-shadow:inset 0 0 18px #ff3fb866}
+/* key timeline, in the deck: one band per section, as wide as it lasts */
+.tlp{display:grid;gap:4px}
+.tl{display:flex;gap:2px;padding:2px;background:#050306;border:1px solid #000;box-shadow:inset 0 1px 6px #000}
+.tl button{min-width:0;min-height:30px;padding:0 8px;justify-content:flex-start;overflow:hidden;font:20px/1 VT323,monospace;color:#fff;
+  background:hsl(var(--h) 40% 24%);border:0;box-shadow:inset 0 1px 0 hsl(var(--h) 50% 40%)}
+.tl button:hover{background:hsl(var(--h) 45% 30%)}
+.tl button.on{outline:2px solid var(--sun);outline-offset:-2px}
 .tl button.now{position:relative}
-.tl button.now::after{content:"";position:absolute;right:3px;top:3px;bottom:3px;width:3px;background:var(--sun);box-shadow:0 0 6px var(--hot);animation:blink 1s steps(2) infinite}
+.tl button.now::after{content:"";position:absolute;right:2px;top:3px;bottom:3px;width:2px;background:var(--sun);box-shadow:0 0 6px var(--hot);animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){.tl button.now::after{animation:none}}
-.tlax{display:flex;justify-content:space-between;margin-top:6px}
+.tlax{display:flex;justify-content:space-between;gap:8px;font-size:13px}
 
 /* chord pads */
 .chords .hd{display:flex;justify-content:space-between;align-items:center;gap:6px 20px;flex-wrap:wrap;margin-bottom:10px}
@@ -185,6 +182,11 @@ button:focus-visible,.lbl:focus-within{outline:2px solid var(--sun);outline-offs
      <div><span class="eng">lock</span><b id="lock" class="cells"><i></i><i></i><i></i><i></i><i></i></b></div>
      <div><span class="eng">tuning</span><b id="tune" class="px">--</b></div>
     </div>
+    <div class="tlp" id="tlp" hidden>
+     <div class="tlax eng"><span>key timeline</span><span id="tlhint"></span></div>
+     <div class="tl" id="tl"></div>
+     <div class="tlax eng" id="tlax"></div>
+    </div>
     <div class="row">
      <button id="reset" hidden>start over</button>
      <button id="demo">play example</button>
@@ -209,11 +211,6 @@ button:focus-visible,.lbl:focus-within{outline:2px solid var(--sun);outline-offs
     </div>
    </section>
   </div>
-  <section class="plate tlp" id="tlp" hidden>
-   <div class="hd"><h2>key timeline</h2><span class="eng" id="tlhint">tap a section to see its key and chords</span></div>
-   <div class="tl" id="tl"></div>
-   <div class="tlax eng" id="tlax"></div>
-  </section>
   <section class="plate chords">
    <div class="hd"><h2 id="chtitle">chords</h2><div class="hdr"><span class="eng">outlined = most used · tap to hear</span>
     <details class="how"><summary>how to read</summary><div class="tips eng">
@@ -594,9 +591,9 @@ function drawTimeline(secs){
   const end=secs.length?secs[secs.length-1].to:0;
   $('tlp').hidden=!secs.length;if(!secs.length)return;
   $('tl').innerHTML=secs.map((x,i)=>{const h=keyHue(x.k),on=pickSec===i;
-    return `<button style="flex:${Math.max(.5,x.to-x.from)} 1 0;--h:${h}" class="${on?'on':''}${A.live&&i===secs.length-1?' now':''}" data-i="${i}" aria-pressed="${on}" title="${spellScale(x.k.tonic,x.k.mode)[0]} ${x.k.mode} · ${mmss(x.from)}–${mmss(x.to)}"><b>${keyShort(x.k)}</b><span>${mmss(x.from)}</span></button>`}).join('');
-  $('tlax').innerHTML=`<span>00:00</span><span>${secs.length>1?secs.length+' sections':'one key so far'}</span><span>${mmss(end)}</span>`;
-  $('tlhint').textContent=pickSec!=null?'showing one section · tap it again to follow along':'tap a section to see its key and chords';
+    return `<button style="flex:${Math.max(.5,x.to-x.from)} 1 0;--h:${h}" class="${on?'on':''}${A.live&&i===secs.length-1?' now':''}" data-i="${i}" aria-pressed="${on}" title="${spellScale(x.k.tonic,x.k.mode)[0]} ${x.k.mode} · ${mmss(x.from)}–${mmss(x.to)}">${keyShort(x.k)}</button>`}).join('');
+  $('tlax').innerHTML=`<span>00:00</span><span>${mmss(end)}</span>`;
+  $('tlhint').textContent=pickSec!=null?'tap again to follow along':secs.length>1?'tap a section':'';
 }
 $('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;pickSec=pickSec===i?null:i;homePick=null;update()};
 

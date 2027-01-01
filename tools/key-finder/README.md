@@ -25,7 +25,7 @@ It works on any music: singing, piano, a full band. Only the chord diagrams are 
 - **home**: every major key shares its notes with a minor key (G major and E minor use the same notes). If the song feels like it "lands" on the other one, tap it to switch. The chords update too.
 - **note level**: how much of each note it heard. Pink bars are notes in the key, and the violet bar is the home note.
 - **tuning**: how far the recording sits from standard tuning, in cents (100 cents = one semitone). Small numbers are normal.
-- **key timeline**: the recording so far as a strip of sections, one per key, each as wide as it lasts. A song that changes key shows a section for each part. While listening, the big key readout follows the section you're in now. For a file, it shows the key the song spends the most time in. Tap a section to see its key, notes and chords. Tap it again to go back.
+- **key timeline**: under the readouts on the left, the recording so far as a strip of sections, one per key, each as wide as it lasts. A song that changes key shows a section for each part. While listening, the big key readout follows the section you're in now. For a file, it shows the key the song spends the most time in. Tap a section to see its key, notes and chords. Tap it again to go back.
 - **chords**: the chords that belong to the key, as diagrams. Outlined pads are the ones most songs in that key use. Press **how to read** for a quick guide to the diagrams and the roman numerals (I, IV, V…).
 
 ## Tips
