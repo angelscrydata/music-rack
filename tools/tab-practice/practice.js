@@ -530,25 +530,30 @@ function check(e,t,now){
       let cpost=heard.filter(h=>!h.onset&&h.t>=o.t+.12&&h.t<=cEnd);if(cpost.length<2)cpost=post.filter(h=>h.t>=o.t+.08);
       const pcs=[...new Set(e.notes.map(n=>((midiOf(n.s,n.f)%12)+12)%12))],a=chromaOf(cpost.length?cpost:post);
       // the same chord strummed again is already ringing, so ask only that the strum made it louder overall
-      const sh=share(a,pcs),need=Math.min(.6,pcs.length/12+.2);
+      const sh=share(a,pcs),need=Math.min(.55,pcs.length/12+.15);
       const rise=avg(post)>1.0*(pre.length?avg(pre):0);   // a ring left alone only fades
       // and it has to sound more like this chord than like any other major or minor chord, each as it's really
       // played: Em and Am share an E, and an A chord is mostly E, so counting notes isn't enough; comparing with
       // each shape's strings and their overtones is
       const mine=likeness(a,e.notes.map(n=>midiOf(n.s,n.f)));
-      let rival=-1;
-      for(const nm of RIVALS){const v=rivalVoicing(nm);if(!v)continue;const ps=[...new Set(v.map(m=>m%12))];if(ps.length===pcs.length&&ps.every(x=>pcs.includes(x)))continue;const l=likeness(a,v);if(l>rival)rival=l;}
-      const beaten=rival>mine+.02;
+      let rival=-1,rivalNm='';
+      for(const nm of RIVALS){const v=rivalVoicing(nm);if(!v)continue;const ps=[...new Set(v.map(m=>m%12))];if(ps.length===pcs.length&&ps.every(x=>pcs.includes(x)))continue;const l=likeness(a,v);if(l>rival){rival=l;rivalNm=nm}}
+      // a real guitar through a mic never matches the model exactly, so only a chord that fits clearly better beats it
+      const beaten=rival>mine+.06;
       if(sh>=need&&rise&&!beaten)return 'hit';
       // wrong chord only when it's sure: a clear strum, well above the room's own noise and louder than just before,
       // that sounds like a real chord, and a different chord clearly wins. noise, talking or a bump is just missed
       const room=heard.filter(h=>!h.onset&&h.t>=o.t-2&&h.t<=o.t-.02).map(h=>h.rms).sort((x,y)=>x-y),floor=room.length?room[Math.floor(room.length*.2)]:0;
       const loud=avg(cpost.length?cpost:post),clear=loud>.02&&loud>4*floor&&avg(post)>2*(pre.length?avg(pre):0);
       if(clear&&rival>.85&&rival>mine+.12&&sh<need)wrong=true;   // and too little of it on this chord's notes
+      why.set(e,{label:e.label,sh:+sh.toFixed(2),need:+need.toFixed(2),rise:+(avg(post)/(pre.length?avg(pre):1e-6)).toFixed(2),mine:+mine.toFixed(2),rival:+rival.toFixed(2),rivalNm,loud:+loud.toFixed(3),floor:+floor.toFixed(3)});
     }
   }
   return wrong===true?'wrong':wrong==='unsure'||unsure?'unsure':null;
 }
+// why each attempt came out as it did, kept for tuning (window.__tab.attempts)
+const why=new Map(),attempts=[];
+const logAttempt=(e,v)=>{attempts.push({v,kind:e.kind,...(why.get(e)||{})});why.delete(e);if(attempts.length>200)attempts.shift()};
 const LATE=.25,EARLY=.12;   // seconds either side of a note that still count
 function judge(){
   if(!an||!playing)return;
@@ -560,10 +565,10 @@ function judge(){
       const key=bi+':'+ei;if(results.has(key)||bi*4+e.t<cueAt)return;   // notes before a jump back aren't scored
       const t=timeOf(bi*4+e.t);if(now<t-EARLY)return;
       const got=check(e,t,now),end=t+Math.max(LATE,Math.min(.45,e.d*spb()));
-      if(got==='hit'){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);flash(true,streak>=5?streak+' in a row':'hit')}
-      else if(now>end+.25&&got==='unsure')results.set(key,'skip');
+      if(got==='hit'){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);logAttempt(e,'hit');flash(true,streak>=5?streak+' in a row':'hit')}
+      else if(now>end+.25&&got==='unsure'){results.set(key,'skip');logAttempt(e,'skip')}
       else if(now>end+.25){   // a little past the window, so the frames after a late attack can still come in
-        results.set(key,'miss');misses++;streak=0;
+        results.set(key,'miss');misses++;streak=0;logAttempt(e,got==='wrong'?'wrong':'miss');
         // a pitch was heard but it wasn't this one: say so, it's a different fix from not playing at all
         flash(false,got==='wrong'?(e.kind==='note'?'wrong note':e.kind==='dead'?'missed':'wrong chord'):'missed');
       }
@@ -709,5 +714,5 @@ if(!navigator.mediaDevices?.getUserMedia)$('listen').hidden=true;
 
 reset();ui();draw();
 document.fonts?.ready.then(()=>draw());
-window.__tab={verdicts,get bpm(){return bpm},listenTo(node){node=node||out;an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;node.connect(an);buf=new Float32Array(an.fftSize);heard=[];return an},get ctx(){return ctx},pluck:(m,t,d,v)=>pluck(m,t,d,v),click:(t,a)=>click(t,a),get heard(){return heard},flash,hitAt,poofs,get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS};
+window.__tab={verdicts,get bpm(){return bpm},listenTo(node){node=node||out;an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;node.connect(an);buf=new Float32Array(an.fftSize);heard=[];return an},get ctx(){return ctx},pluck:(m,t,d,v)=>pluck(m,t,d,v),click:(t,a)=>click(t,a),get heard(){return heard},flash,hitAt,poofs,get playing(){return playing},beatNow,barAt,results,get hits(){return hits},get misses(){return misses},DRILLS,attempts};
 })();
