@@ -152,7 +152,7 @@ const server = http.createServer(async (req, res) => {
   if (!file.startsWith(ROOT + path.sep) || path.basename(file).startsWith('.')) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
-    const head = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes', ...(file.startsWith(SAVED) ? { 'Cache-Control': 'no-store' } : {}) };
+    const head = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': file.startsWith(SAVED) ? 'no-store' : 'no-cache' };   // no-cache: the browser checks for edits on every load instead of running an old copy
     // byte ranges, so the browser can jump around in a take instead of only playing it from the start
     const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
     if (m && (m[1] || m[2])) {
