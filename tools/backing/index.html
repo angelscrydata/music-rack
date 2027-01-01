@@ -127,7 +127,16 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 #styles{flex:1;display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:#4a2d52 #0b080c;scroll-snap-type:x proximity}
 #styles::-webkit-scrollbar{height:6px}#styles::-webkit-scrollbar-track{background:#0b080c}#styles::-webkit-scrollbar-thumb{background:#4a2d52}
 #styles .sm{flex:none;white-space:nowrap;scroll-snap-align:start}
-#reset{flex:none;align-self:flex-start;white-space:nowrap}
+.rwrap{position:relative;flex:none;align-self:flex-start}
+.rq{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;font:15px/1 VT323,monospace;color:#150d24;background:#b79cf0;border-radius:50%}
+#reset:disabled .rq{opacity:1}
+.rtip{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:6;width:min(300px,70vw);padding:10px 12px;font:15px/1.35 "Chakra Petch",sans-serif;color:#e6dcf5;
+  background:#161020;border:1px solid #4a3a72;box-shadow:0 12px 30px #000c}
+.rtip b{color:#d4bcff;font-weight:600}
+.rwrap:hover .rtip,.rwrap:focus-within .rtip{display:block}
+#reset{white-space:nowrap;color:#d4bcff;background:#150d24;border-color:#35275a #000 #000 #35275a}
+#reset:not(:disabled):hover{background:#221538;color:#efe6ff}
+#reset:not(:disabled){box-shadow:inset 0 0 10px #8a4dff33}
 .grid{display:grid;gap:3px;padding:8px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d}
 .grow{display:grid;grid-template-columns:64px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center}
 .grow>span{font:18px/1 VT323,monospace;color:#8a6f85}
@@ -218,7 +227,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 
    <div class="plate machine" id="machine">
     <div class="mhd"><h2>beat</h2><span class="eng">pick one, then click cells to change it</span></div>
-    <div class="presets"><div id="styles" role="group" aria-label="beat to start from"></div><button class="sm" id="reset" title="put this beat back the way it was: its hits, kit and swing">reset</button></div>
+    <div class="presets"><div id="styles" role="group" aria-label="beat to start from"></div><span class="rwrap"><button class="sm" id="reset" aria-describedby="rtip"><span id="rlabel">reset</span><span class="rq" aria-hidden="true">?</span></button><span class="rtip" id="rtip" role="tooltip"></span></span></div>
     <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button></div>
     <div class="grid" id="grid"></div>
     <div class="ctl">
@@ -298,7 +307,7 @@ const chordNotes=(K,b)=>{const r=48+((K+b[0])%12),q=b[1];   // around C3 to C4, 
 
 /* ---------- soundboard ---------- */
 const PADS=[['horn','air horn'],['crash','crash'],['tss','ba dum tss'],['scratch','scratch'],['laser','laser'],['cowbell','cowbell'],
-  ['whoosh','whoosh'],['drop','sub drop'],['clap','clap'],['gong','gong'],['siren','siren'],['rise','riser']];
+  ['whoosh','whoosh'],['drop','sub drop'],['clap','clap'],['gong','gong'],['rewind','rewind'],['revcym','reverse cymbal']];
 const PADKEYS=['1','2','3','4','5','6','7','8','9','0','-','='];
 
 /* ---------- saved settings ---------- */
@@ -619,7 +628,11 @@ function ui(){
   for(const k of ['vDrums','vChords','vPads']){$(k).value=prefs[k];$(k+'v').textContent=prefs[k]}
   $('key').value=prefs.key;$('progsel').value=prefs.prog;$('sound').value=prefs.sound;
   const B=base(),changed=!!prefs.pats[prefs.beat]||(B.kit&&B.kit!==prefs.kit)||(B.swing||0)!==prefs.swing;
-  $('reset').disabled=!changed;$('reset').textContent=changed?'reset to default':'reset';
+  $('reset').disabled=!changed;$('rlabel').textContent=changed?'reset to default':'reset';
+  // the hover text says what it does here: a built-in beat goes back to how it came, one of yours to how you saved it
+  const sl=isSlot(prefs.beat)?+prefs.beat.slice(4)+1:0;
+  $('rtip').innerHTML=`<b>on a built-in beat</b> (rock, lofi…): brings back its hits as they came, with its own kit and swing.<br><b>on one of your saved beats</b>: puts it back the way you last saved it, with its kit, swing, feel and tempo.<br>`+
+    (changed?(sl?`Now: back to slot ${sl} as saved.`:`Now: back to ${base().name} as it came.`):`Nothing to reset yet: change the beat first.`);
   stylesUi();infoUi();report();
 }
 

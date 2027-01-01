@@ -39,8 +39,8 @@ Twelve one-off sounds, played the moment you hit them: click or use <kbd>1</kbd>
 - **bass drop**: [Bass Drop - Nasty 001](https://freesound.org/people/GnoteSoundz/sounds/169713/) by GnoteSoundz
 - **clap**: [Clap 1.wav](https://freesound.org/people/Sorinious_Genious/sounds/561089/) by Sorinious_Genious
 - **gong**: [gong.WAV](https://freesound.org/people/BOSS%20MUSIC/sounds/121800/) by BOSS MUSIC
-- **siren**: [Two-Tone Siren Hi-Lo](https://freesound.org/people/Qvantor/sounds/882917/) by Qvantor
-- **riser**: [Riser sound effect short.wav](https://freesound.org/people/syntheffects/sounds/685256/) by syntheffects
+- **rewind**: [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/) by TasmanianPower
+- **reverse cymbal**: [Reverse Splash Cymbal](https://freesound.org/people/deleted_user_7146007/sounds/383902/) by deleted_user_7146007
 
 ## Drum hits
 
