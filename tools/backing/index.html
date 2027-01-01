@@ -473,17 +473,20 @@ const clips={},clipReady={};
 function loadClip(k){
   if(!clips[k])clips[k]=fetch(`sounds/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(buf=>{
     let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]))}
-    return clipReady[k]={buf,gain:Math.min(4,.8/(pk||1))};
+    // where the sound really starts: skip the silence at the front, so it lands right when you hit it (or on its step)
+    let first=0;const th=pk*.005;   // low, so a swell like the riser keeps its quiet start
+    find:for(let i=0;i<buf.length;i++)for(let c=0;c<buf.numberOfChannels;c++)if(Math.abs(buf.getChannelData(c)[i])>th){first=i;break find}
+    return clipReady[k]={buf,gain:Math.min(4,.8/(pk||1)),start:Math.max(0,first/buf.sampleRate-.003)};
   }).catch(e=>{delete clips[k];throw e});
   return clips[k];
 }
 async function playClip(k){
-  try{const {buf,gain}=await loadClip(k),s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=gain;s.connect(g).connect(busP);s.start()}
+  try{const {buf,gain,start}=await loadClip(k),s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=gain;s.connect(g).connect(busP);s.start(0,start)}
   catch(e){say("couldn't load that sound.")}
 }
 
 // a soundboard sound as part of the beat: it goes with the drums, so stop cuts it off too
-function clipHit(k,t,v=1){const o=clipReady[k];if(!o)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;g.gain.value=o.gain*v*.8;s.connect(g);out(g,'clip');s.start(Math.max(t,ctx.currentTime))}
+function clipHit(k,t,v=1){const o=clipReady[k];if(!o)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;g.gain.value=o.gain*v*.8;s.connect(g);out(g,'clip');s.start(Math.max(t,ctx.currentTime),o.start)}
 
 /* ---------- the clock ---------- */
 // a lookahead scheduler: every 25 ms, queue whatever falls in the next 120 ms on the audio clock
