@@ -188,7 +188,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
   </section>
   <section>
    <h3>record</h3>
-   <div class="recrow"><button class="recb" id="mxrec">rec</button><span class="rtime" id="mxtime"></span><span class="note" id="mxrecNote">records the mixing units: mic channel, vocoder, instruments</span></div>
+   <div class="recrow"><button class="recb" id="mxrec">rec</button><span class="rtime" id="mxtime"></span><span class="note" id="mxrecNote">records the mixing units: mic channel, vocoder, instruments, backing</span></div>
    <ul class="takes" id="takes"></ul>
    <p class="empty" id="mxempty">no takes yet</p>
    <p class="note" id="mxwhere" hidden>takes are audio files in the saved/mixer folder</p>
@@ -200,7 +200,7 @@ h1{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:6
 {
 // each tool is its own page under tools/, loaded into the stage in its own frame.
 // switching closes the tool you were on, which stops its mic and sound, so nothing keeps listening in the background.
-// the exception is a tool marked keep (the mic channel, the vocoder, instruments): it stays running, hidden, so your mic doesn't cut out
+// the exception is a tool marked keep (the mic channel, the vocoder, instruments, backing): it stays running, hidden, so your mic doesn't cut out
 // mid-song when you peek at another unit. it tells the rack when it's live, and its LED in the list blinks.
 // a new tool is a folder under tools/ plus one line here (the blurb shows as a hover hint).
 const TOOLS=[
@@ -211,6 +211,7 @@ const TOOLS=[
   {id:'mic-channel',group:'mixing',name:'mic channel',what:'live vocals + fx',  blurb:'sing through your speakers with reverb, echo and old timey radio',keep:true},
   {id:'vocoder',group:'mixing',   name:'vocoder',   what:'sing in chords',     blurb:'hold a chord on the keyboard and sing: your voice becomes the chord. has an imogen heap setting',keep:true},
   {id:'instruments',group:'mixing',name:'instruments',what:'drums, guitar, bass',blurb:'a mic for the band: drums, guitar, bass, whatever is in the room, on a setting that suits any instrument',keep:true},
+  {id:'backing',group:'mixing',   name:'backing',   what:'beats + chords',     blurb:'something to sing over: a metronome, drum beats, chords in a key and a soundboard',keep:true},
 ];
 const $=id=>document.getElementById(id),stage=$('stage'),frames={};
 // units come in two sections: practice (learning by ear and on your instrument) and mixing (live sound)

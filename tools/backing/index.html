@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/keep.js"></script>
+<script src="/rack-mic.js"></script>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>backing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A5%81%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Something to sing over: a metronome, drum beats you can edit, chords in any key, and a soundboard. Runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070508;--ink:#efe6f3;--dim:#8d7f96;--line:#ffffff14;
+  --sun:#ff8fd8;--hot:#ff3fb8;--vio:#b98cff;--lcd:#120716;
+  --screw:radial-gradient(circle,#9a8fa0 0 1.4px,#4a4050 2px,#120e14 3.2px,transparent 3.6px)}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(#ffffff0d 1px,transparent 1.2px);background-size:24px 24px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 3px)}
+h1,h2{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;font-weight:600}
+.band{padding:clamp(8px,1.2vw,14px) max(3vw,12px)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:8px}
+.px{font-family:VT323,ui-monospace,monospace;font-size:20px;line-height:1}
+.eng{font-size:14px;font-weight:500;color:#76697e;text-shadow:0 -1px 0 #000,0 1px 0 #ffffff0d}
+
+.plate{position:relative;padding:14px 16px;background:linear-gradient(180deg,#1a151c,#0f0b11);border:1px solid #2e2632;
+  box-shadow:inset 0 1px 0 #ffffff14,inset 0 -1px 0 #000,0 12px 30px #000a}
+.plate::before{content:"";position:absolute;inset:5px;pointer-events:none;
+  background:var(--screw) left top/8px 8px no-repeat,var(--screw) right top/8px 8px no-repeat,var(--screw) left bottom/8px 8px no-repeat,var(--screw) right bottom/8px 8px no-repeat}
+
+button,a.btn{font:600 15px "Chakra Petch",sans-serif;color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+  background:#1c171f;border:2px solid;border-color:#40364a #050306 #050306 #40364a}
+button:hover,a.btn:hover{color:#fff;background:#241d28}
+button:active,a.btn:active,button.on{border-color:#050306 #40364a #40364a #050306;transform:translateY(1px)}
+button.on{background:#2a1530;color:#ffe3f6;box-shadow:inset 0 0 14px #ff3fb844}
+button:focus-visible,a.btn:focus-visible,select:focus-visible,.fader:focus-visible,canvas:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default;transform:none}
+select{font:20px/1 VT323,monospace;color:#ff9ee0;min-height:34px;padding:0 26px 0 10px;cursor:pointer;appearance:none;width:100%;
+  background:#1a0b1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23ff8fd8'/%3E%3C/svg%3E") right 9px center no-repeat;
+  border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f;text-overflow:ellipsis}
+select:hover{background-color:#241029}
+.sm,a.sm{min-height:34px;padding:0 10px;font:20px/1 VT323,monospace;color:#ff9ee0;background:#1a0b1f;border-color:#3a1d3f #000 #000 #3a1d3f}
+.sm:hover{background:#241029;color:#ffe3f6}
+.sm.on{background:var(--sun);color:#1a0414;border-color:#ffe0f5 #99135f #99135f #ffe0f5;box-shadow:none}
+
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 22px}
+.head h1{font-size:20px;display:flex;align-items:baseline;gap:10px}
+.head h1 .px{color:var(--sun);text-shadow:0 0 6px #ff3fb888}
+
+.hero{display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);gap:10px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+/* deck */
+.deck{display:flex;flex-direction:column;gap:8px}
+.leds{display:flex;gap:16px;flex-wrap:wrap}
+.led{display:inline-flex;align-items:center;gap:6px}
+.led::before{content:"";width:8px;height:8px;background:#2a2230;box-shadow:inset 0 1px 1px #000}
+.led.on::before{background:var(--sun);box-shadow:0 0 6px var(--hot),0 0 1px #fff inset}
+.led.v.on::before{background:var(--vio);box-shadow:0 0 6px #8a4dff}
+.led.w.on::before{background:#fff;box-shadow:0 0 8px #fff}
+.go{justify-content:space-between;width:100%;min-height:50px;padding:0 18px;font:700 21px "Chakra Petch",sans-serif;color:#14031c;
+  background:#ad7cff;border:3px solid;border-color:#ecdcff #4b1f8f #4b1f8f #ecdcff}
+.go:hover{background:#b98cff;color:#14031c}
+.go::after{content:"";width:10px;height:10px;background:#14031c}
+.go:active{border-color:#4b1f8f #ecdcff #ecdcff #4b1f8f}
+.go.on{background:#ff74d2;color:#14031c;border-color:#ffe0f5 #99135f #99135f #ffe0f5;box-shadow:none}
+.go.on:active{border-color:#99135f #ffe0f5 #ffe0f5 #99135f}
+.go.on::after{background:#fff}
+.lcdline{background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000,0 1px 0 #ffffff0d;padding:7px 10px;min-height:36px;
+  font:20px/1.1 VT323,ui-monospace,monospace;color:#ff9ee0;text-shadow:0 0 6px #ff3fb877}
+.io{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center}
+.io .eng{color:#8a6f85;text-shadow:none}
+.meters{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;align-items:center}
+.meters .eng{color:#8a6f85;text-shadow:none;font-family:VT323,monospace;font-size:18px;line-height:1}
+.vu{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:12px;padding:2px;background:#050306}
+.vu i{background:#221b26}
+.vu i.l{background:#e07cc0}
+.vu i.l:nth-child(n+19){background:#ff9fdc}
+.vu i.l:nth-child(n+23){background:#ffc6ea}
+.vu i.pk{background:#8f6aa8}
+.ro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ro div{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:8px 10px 10px;background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000,0 1px 0 #ffffff0d}
+.ro .eng{color:#8a6f85;text-shadow:none}
+.ro .px{font-size:30px;color:#ffe3f6;text-shadow:0 0 8px #ff3fb888}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row .sp{flex:1}
+.how{position:static}   /* the tips open across the whole panel, so they never run off its edge */
+.how summary{list-style:none;cursor:pointer;font:20px/1 VT323,monospace;color:#ff9ee0;padding:6px 10px;background:#1a0b1f;border:2px solid;border-color:#3a1d3f #000 #000 #3a1d3f}
+.how summary::-webkit-details-marker{display:none}
+.how summary:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.how[open] summary{border-color:#000 #3a1d3f #3a1d3f #000}
+.tips{position:absolute;left:12px;right:12px;margin-top:6px;z-index:5;display:grid;gap:8px;padding:14px 16px;background:#161118;border:1px solid #3a303f;box-shadow:0 16px 40px #000c}
+.tips p{margin:0}.tips b{color:#a898b0;font-weight:600;margin-right:6px}
+kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a3a52;background:#1a0b1f}
+.tx{padding:2px 0 0;text-align:center}
+.tx span{font:13px/1.4 "Courier New",Courier,monospace;letter-spacing:.16em;color:#5a4f5e}
+.tx a{color:#8d7f96;text-decoration:underline;text-decoration-color:#8d7f9655;text-underline-offset:3px;text-decoration-thickness:1px;transition:color .15s}
+.tx a:hover{color:var(--sun);text-decoration-color:var(--sun)}
+
+/* the beat grid: one row per sound, one cell per step; click a cell to add or take out a hit */
+.hero{grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr)}
+.big{display:flex;align-items:baseline;gap:10px;padding:8px 12px;background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000,0 1px 0 #ffffff0d}
+.big b{font:700 44px/1 "Chakra Petch",sans-serif;color:#ffe3f6;text-shadow:0 0 2px #fff,0 0 16px #ff3fb8aa}
+.big span{font:20px/1 VT323,monospace;color:#c3a0d2}
+.beats{display:flex;gap:4px}
+.beats i{flex:1;height:10px;background:#2a1530}
+.beats i.on{background:var(--sun);box-shadow:0 0 8px var(--hot)}
+.beats i.on.one{background:#fff;box-shadow:0 0 8px #fff}
+.knob{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.knob .eng{color:#8a6f85;text-shadow:none}
+.knob output{font:20px/1 VT323,monospace;color:#ffe3f6;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:#050306;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff12}
+input[type=range]::-moz-range-track{height:6px;background:#050306}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:22px;margin-top:-8px;background:linear-gradient(180deg,#5a4e60,#2a222e 45%,#16111a 55%,#3a3040);border:1px solid;border-color:#7a6e80 #000 #000 #7a6e80}
+input[type=range]::-moz-range-thumb{width:14px;height:22px;border-radius:0;background:#3a3040;border:1px solid #7a6e80}
+input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.machine{display:flex;flex-direction:column;gap:10px}
+.mhd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mhd h2{font-size:22px;margin-right:6px}
+#styles{display:flex;gap:4px;flex-wrap:wrap}
+.grid{display:grid;gap:3px;padding:8px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d}
+.grow{display:grid;grid-template-columns:64px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center}
+.grow>span{font:18px/1 VT323,monospace;color:#8a6f85}
+.cell{min-height:26px;padding:0;background:#1d1720;border:0;box-shadow:inset 0 1px 0 #ffffff0d}
+.cell.b{background:#271e2b}
+.cell.x{background:#c06aa6;box-shadow:0 0 6px #ff3fb866}
+.cell.x.soft{background:#7d4f72}
+.cell.now{outline:1px solid #ffffff88;outline-offset:-1px}
+.cell.x.now{background:#fff;box-shadow:0 0 10px #ff8fd8}
+.cell:hover{background:#3a2442}
+.chordrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chordrow select{width:auto;min-width:110px}
+#prog{display:flex;gap:3px;flex:1}
+#prog span{flex:1;text-align:center;padding:5px 0;font:20px/1 VT323,monospace;color:#c3a0d2;background:#1a0b1f;border:1px solid #2a1530}
+#prog span.now{background:var(--sun);color:#1a0414}
+/* soundboard */
+.board .mhd{margin-bottom:10px}
+#pads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media(max-width:700px){#pads{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pad{flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:66px;padding:8px 10px;
+  background:linear-gradient(180deg,#221b25,#141016);border-color:#3c3242 #060407 #060407 #3c3242}
+.pad b{font:600 16px/1.1 "Chakra Petch",sans-serif}
+.pad kbd{align-self:flex-end}
+.pad.hit{background:linear-gradient(180deg,#3a1a38,#1d0f1d);box-shadow:inset 0 0 26px #ff3fb866}
+
+/* inside music rack: the rack supplies the header and footer */
+.embedded header.head,.embedded footer.tx{display:none}
+</style>
+</head>
+<body>
+<div class="band">
+ <div class="wrap">
+  <header class="plate head"><h1>backing <span class="px">bk-01</span></h1><span class="eng">runs in your browser · nothing uploaded</span></header>
+
+  <section class="hero">
+   <div class="plate deck">
+    <div class="leds eng"><span class="led" id="ledRun">run</span><span class="led v" id="ledOne">one</span></div>
+    <button class="go" id="go">play</button>
+    <div class="beats" id="beats" aria-hidden="true"></div>
+    <div class="big"><b id="bpmv">90</b><span>bpm</span><span class="sp" style="flex:1"></span><span id="barv">bar --</span></div>
+    <div class="knob"><span class="eng">tempo</span><input type="range" id="tempo" min="40" max="220" value="90" aria-label="tempo in beats per minute"><output id="tempov">90</output></div>
+    <div class="row">
+     <button class="sm" id="slower" title="5 slower">−5</button><button class="sm" id="faster" title="5 faster">+5</button>
+     <button class="sm" id="tap" title="tap a few times in time to set the tempo (T)">tap</button>
+     <span class="sp"></span>
+     <button class="sm" id="half" title="halve the tempo">½×</button><button class="sm" id="dbl" title="double the tempo">2×</button>
+    </div>
+    <div class="knob"><span class="eng">swing</span><input type="range" id="swing" min="0" max="100" value="0" aria-label="swing"><output id="swingv">0%</output></div>
+    <div class="knob"><span class="eng">drums</span><input type="range" id="vDrums" min="0" max="100" value="80" aria-label="drums level"><output id="vDrumsv">80</output></div>
+    <div class="knob"><span class="eng">chords</span><input type="range" id="vChords" min="0" max="100" value="55" aria-label="chords level"><output id="vChordsv">55</output></div>
+    <div class="knob"><span class="eng">pads</span><input type="range" id="vPads" min="0" max="100" value="70" aria-label="soundboard level"><output id="vPadsv">70</output></div>
+    <div class="lcdline" id="status" role="status">pick a beat and press play (space).</div>
+    <div class="row">
+     <span class="sp"></span>
+     <details class="how"><summary>tips</summary>
+      <div class="tips">
+       <p><b>what it's for</b>something to sing over: a click, a drum beat, and chords in a key if you want them. Start it, then go to the mic channel or vocoder: it keeps playing.</p>
+       <p><b>beats</b>pick one at the top of the grid. Click any cell to add or take out a hit; <i>reset</i> puts the beat back. Changes are kept for each beat.</p>
+       <p><b>chords</b>pick a key and a progression, one chord a bar, as a soft pad or keys with a bass note. <i>off</i> for drums alone.</p>
+       <p><b>swing</b>pushes every second eighth note late, for a shuffle or hip hop feel.</p>
+       <p><b>soundboard</b>one-off sounds, played the moment you hit them: click or use the keys shown.</p>
+       <p><b>recording</b>in the rack it records on its own track in the mixer, with your mic on another.</p>
+       <p><b>keys</b><kbd>space</kbd> play · <kbd>T</kbd> tap tempo · <kbd>1</kbd>–<kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> soundboard</p>
+      </div>
+     </details>
+    </div>
+   </div>
+
+   <div class="plate machine">
+    <div class="mhd"><h2>beat</h2><div id="styles"></div><span class="sp" style="flex:1"></span><button class="sm" id="reset" title="put this beat back the way it was">reset</button></div>
+    <div class="grid" id="grid"></div>
+    <div class="chordrow">
+     <span class="eng">chords</span>
+     <select id="key" aria-label="key"></select>
+     <select id="progsel" aria-label="progression"></select>
+     <select id="sound" aria-label="chord sound"><option value="pad">soft pad</option><option value="keys">keys</option><option value="pluck">plucked</option></select>
+    </div>
+    <div class="chordrow"><span class="eng">now</span><div id="prog"></div></div>
+   </div>
+  </section>
+
+  <section class="plate board">
+   <div class="mhd"><h2>soundboard</h2><span class="eng">one-off sounds, right away</span></div>
+   <div id="pads"></div>
+  </section>
+
+  <footer class="tx"><span>* a transmission from <a href="https://angelscrydata.com/">angels cry data</a> *</span></footer>
+ </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const R=window.rackMic||null;
+const say=t=>{$('status').textContent=t};
+
+/* ---------- beats ---------- */
+// steps per bar: 16 (sixteenth notes in 4/4) or 12 (eighth-note triplets... here: sixteenths in 3/4).
+// rows: which sounds; each pattern lists the steps a sound hits on, with soft hits (ghosts) after a '.'
+const ROWS=[['click','click'],['kick','kick'],['snare','snare'],['clap','clap'],['rim','rim'],['hat','hat'],['open','open hat'],['shaker','shaker']];
+const BEATS={
+  metronome:{name:'metronome',steps:16,per:4,rows:{click:[0,4,8,12]}},
+  rock:{name:'rock',steps:16,per:4,rows:{kick:[0,8,10],snare:[4,12],hat:[0,2,4,6,8,10,12,14]}},
+  pop:{name:'four on the floor',steps:16,per:4,rows:{kick:[0,4,8,12],clap:[4,12],hat:[0,4,8,12],open:[2,6,10,14]}},
+  hiphop:{name:'boom bap',steps:16,per:4,swing:35,rows:{kick:[0,7,10],snare:[4,12],hat:[0,2,4,6,8,10,12,14]}},
+  ballad:{name:'ballad',steps:16,per:4,rows:{kick:[0,10],rim:[8],hat:[0,4,8,12],shaker:[2,6,10,14]}},
+  shuffle:{name:'shuffle',steps:16,per:4,swing:65,rows:{kick:[0,8],snare:[4,12],hat:[0,2,4,6,8,10,12,14]}},
+  bossa:{name:'bossa',steps:16,per:4,rows:{kick:[0,3,4,7,8,11,12,15],rim:[0,3,6,10,13],shaker:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}},
+  halftime:{name:'half time',steps:16,per:4,rows:{kick:[0,3,14],snare:[8],hat:[0,2,4,6,8,10,12,14],open:[]}},
+  waltz:{name:'waltz (3/4)',steps:12,per:4,rows:{kick:[0],rim:[4,8],hat:[0,2,4,6,8,10]}},
+  click34:{name:'click 3/4',steps:12,per:4,rows:{click:[0,4,8]}},
+};
+// soft hits: hats and shakers off the beat sit back a little
+const soft=(row,i,per)=>(row==='hat'||row==='shaker')&&i%per!==0;
+
+/* ---------- chords ---------- */
+const NOTE=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+// one chord a bar: [degree in semitones from the key note, quality]
+const PROGS={
+  off:{name:'no chords',bars:[]},
+  pop:{name:'I V vi IV',bars:[[0,''],[7,''],[9,'m'],[5,'']]},
+  sad:{name:'vi IV I V',bars:[[9,'m'],[5,''],[0,''],[7,'']]},
+  fifties:{name:'I vi IV V',bars:[[0,''],[9,'m'],[5,''],[7,'']]},
+  minor:{name:'i VI III VII',bars:[[0,'m'],[8,''],[3,''],[10,'']],minor:true},
+  andal:{name:'i VII VI V',bars:[[0,'m'],[10,''],[8,''],[7,'']],minor:true},
+  two:{name:'I IV',bars:[[0,''],[5,'']]},
+  blues:{name:'12-bar blues',bars:[[0,'7'],[0,'7'],[0,'7'],[0,'7'],[5,'7'],[5,'7'],[0,'7'],[0,'7'],[7,'7'],[5,'7'],[0,'7'],[7,'7']]},
+  drone:{name:'drone (key note)',bars:[[0,'5']]},
+};
+const chordName=(K,b)=>NOTE[(K+b[0])%12]+(b[1]==='5'?'':b[1]);
+const chordNotes=(K,b)=>{const r=48+((K+b[0])%12),q=b[1];   // around C3 to C4, where a voice sits on top
+  const iv=q==='m'?[0,3,7,12]:q==='7'?[0,4,7,10]:q==='5'?[0,7,12]:[0,4,7,12];return iv.map(i=>r+i)};
+
+/* ---------- soundboard ---------- */
+const PADS=[['horn','air horn'],['crash','crash'],['tss','ba dum tss'],['scratch','scratch'],['laser','laser'],['cowbell','cowbell'],
+  ['whoosh','whoosh'],['drop','sub drop'],['claps','applause'],['gong','gong'],['siren','siren'],['rise','riser']];
+const PADKEYS=['1','2','3','4','5','6','7','8','9','0','-','='];
+
+/* ---------- saved settings ---------- */
+const KEY='backing-prefs';
+let prefs={beat:'rock',bpm:90,swing:0,vDrums:80,vChords:55,vPads:70,key:0,prog:'off',sound:'pad',edits:{}};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(!BEATS[prefs.beat])prefs.beat='rock';if(!PROGS[prefs.prog])prefs.prog='off';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}};
+// the beat as it is now: the preset, with your clicks on the grid
+function pattern(){
+  const B=BEATS[prefs.beat],ed=prefs.edits[prefs.beat];
+  if(ed)return {steps:B.steps,per:B.per,rows:ed};
+  return {steps:B.steps,per:B.per,rows:Object.fromEntries(ROWS.map(([r])=>[r,[...(B.rows[r]||[])]]))};
+}
+
+/* ---------- audio ---------- */
+let ctx=null,master=null,busD=null,busC=null,busP=null,noise=null;
+function audio(){
+  if(ctx)return;
+  ctx=new AudioContext({latencyHint:'interactive'});
+  // a gentle limiter at the end, so a loud pad on top of the beat doesn't clip
+  const lim=ctx.createDynamicsCompressor();lim.threshold.value=-8;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.2;
+  master=ctx.createGain();master.gain.value=.9;master.connect(lim);lim.connect(R?R.out(ctx):ctx.destination);
+  busD=ctx.createGain();busC=ctx.createGain();busP=ctx.createGain();[busD,busC,busP].forEach(b=>b.connect(master));levels();
+  noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1;busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads)}
+function env(g,t,a,peak,len){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+len)}
+function osc(type,f,t,len,vol,out,f2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,.002,vol,len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.05);return o}
+function hiss(t,len,type,freq,vol,out,q=1,a=.001){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;env(g,t,a,vol,len);s.connect(f).connect(g).connect(out);s.start(t,Math.random()*1.5);s.stop(t+a+len+.05);return {f,g}}
+const DRUM={
+  click:(t,acc)=>osc('square',acc?2100:1500,t,.035,acc?.28:.16,busD),
+  kick:(t,v)=>{osc('sine',160,t,.32,.95*v,busD,42);osc('triangle',900,t,.012,.25*v,busD,200)},
+  snare:(t,v)=>{hiss(t,.17,'bandpass',1900,.5*v,busD,.7);osc('triangle',200,t,.09,.3*v,busD,150)},
+  clap:(t,v)=>{for(const k of [0,.011,.022])hiss(t+k,.02,'bandpass',1300,.45*v,busD,1.2);hiss(t+.03,.16,'bandpass',1300,.4*v,busD,1)},
+  rim:(t,v)=>{osc('square',820,t,.025,.22*v,busD,780);hiss(t,.02,'bandpass',2500,.2*v,busD,3)},
+  hat:(t,v)=>hiss(t,.045,'highpass',8000,.16*v,busD),
+  open:(t,v)=>hiss(t,.28,'highpass',7000,.14*v,busD),
+  shaker:(t,v)=>hiss(t,.06,'bandpass',6500,.09*v,busD,1.5,.02),
+};
+// chords: one voice per note, a bass note under it
+function chordAt(t,len,notes){
+  const s=prefs.sound;
+  for(const m of notes){const hz=440*2**((m-69)/12);
+    if(s==='pad'){
+      // two slightly detuned saws through a soft filter, fading in and out
+      const g=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=.4;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+Math.min(.35,len*.3));g.gain.setValueAtTime(.05,t+len-.12);g.gain.linearRampToValueAtTime(0,t+len+.05);
+      for(const d of [-6,6]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=hz;o.detune.value=d;o.connect(lp);o.start(t);o.stop(t+len+.1)}
+      lp.connect(g).connect(busC);
+    }else if(s==='keys'){
+      // electric-piano-ish: a sine with a bell on top, restruck on each beat
+      const per=60/prefs.bpm;for(let b=0;b*per<len-.01;b++){const tt=t+b*per;osc('sine',hz,tt,Math.min(per*1.4,1.2),.07,busC);osc('sine',hz*4,tt,.15,.012,busC)}
+    }else{
+      // plucked: strummed on beats 1 and 3
+      const per=60/prefs.bpm;for(let b=0;b*per<len-.01;b+=2)notes.forEach((n,i)=>{const h=440*2**((n-69)/12),o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+        o.type='sawtooth';o.frequency.value=h;lp.type='lowpass';lp.frequency.setValueAtTime(h*6,t+b*per);lp.frequency.exponentialRampToValueAtTime(h*1.2,t+b*per+1);
+        env(g,t+b*per+i*.02,.004,.05,Math.min(1.6,per*2));o.connect(lp).connect(g).connect(busC);o.start(t+b*per+i*.02);o.stop(t+b*per+2)});
+      break;
+    }
+  }
+  // the bass: the chord's root an octave down, on beat 1 (and 3 when it's keys or plucked)
+  const root=notes[0]-12,hz=440*2**((root-69)/12),per=60/prefs.bpm;
+  for(let b=0;b*per<len-.01;b+=(s==='pad'?99:2)){const g=ctx.createGain(),o=ctx.createOscillator(),lp=ctx.createBiquadFilter();o.type='triangle';o.frequency.value=hz;lp.type='lowpass';lp.frequency.value=500;
+    env(g,t+b*per,.008,.2,Math.min(len,per*(s==='pad'?4:2))*.9);o.connect(lp).connect(g).connect(busC);o.start(t+b*per);o.stop(t+b*per+len+.1)}
+}
+// soundboard: each one built from oscillators and noise
+const PAD={
+  horn:t=>{for(const [f,d] of [[466,0],[470,4]]){const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(f*.92,t);o.frequency.linearRampToValueAtTime(f,t+.06);o.detune.value=d;lp.type='lowpass';lp.frequency.value=2600;
+    for(const [s,e] of [[0,.22],[.3,.52],[.6,1.3]]){g.gain.setValueAtTime(0,t+s);g.gain.linearRampToValueAtTime(.12,t+s+.02);g.gain.setValueAtTime(.12,t+e-.04);g.gain.linearRampToValueAtTime(0,t+e)}
+    o.connect(lp).connect(g).connect(busP);o.start(t);o.stop(t+1.35)}},
+  crash:t=>{hiss(t,2.2,'highpass',4500,.35,busP,.5);hiss(t,1.2,'bandpass',9000,.2,busP,.8)},
+  tss:t=>{DRUMP.snare(t);DRUMP.kick(t+.16);DRUMP.snare(t+.32);hiss(t+.48,1.4,'highpass',6000,.3,busP,.6)},
+  scratch:t=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type='bandpass';f.Q.value=4;
+    [[0,600],[.09,2400],[.16,500],[.24,2600],[.33,700]].forEach(([d,hz])=>f.frequency.linearRampToValueAtTime(hz,t+d));g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.02);g.gain.setValueAtTime(.5,t+.3);g.gain.linearRampToValueAtTime(0,t+.38);
+    s.connect(f).connect(g).connect(busP);s.start(t);s.stop(t+.4)},
+  laser:t=>{for(let i=0;i<3;i++)osc('square',2400,t+i*.13,.12,.1,busP,180)},
+  cowbell:t=>{osc('square',560,t,.35,.12,busP);osc('square',845,t,.35,.1,busP)},
+  whoosh:t=>{const {f}=hiss(t,.9,'bandpass',300,.45,busP,1.5,.5);f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(5000,t+.7);f.frequency.exponentialRampToValueAtTime(900,t+1.3)},
+  drop:t=>{osc('sine',120,t,1.6,.8,busP,30);osc('sine',240,t,.4,.15,busP,60)},
+  claps:t=>{for(let i=0;i<70;i++){const tt=t+Math.random()*2.2;hiss(tt,.03,'bandpass',900+Math.random()*1600,.12*(1-(tt-t)/2.6),busP,1.2)}},
+  gong:t=>{for(const [f,v] of [[98,.3],[147,.15],[223,.12],[311,.08],[419,.05]])osc('sine',f*(1+Math.random()*.004),t,4,v,busP)},
+  siren:t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';for(let i=0;i<4;i++){o.frequency.setValueAtTime(650,t+i*.5);o.frequency.linearRampToValueAtTime(1050,t+i*.5+.25);o.frequency.linearRampToValueAtTime(650,t+i*.5+.5)}
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.setValueAtTime(.12,t+1.9);g.gain.linearRampToValueAtTime(0,t+2);o.connect(g).connect(busP);o.start(t);o.stop(t+2.05)},
+  rise:t=>{const {f,g}=hiss(t,2,'bandpass',400,.0005,busP,2);g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(.01,t);g.gain.exponentialRampToValueAtTime(.4,t+1.9);g.gain.linearRampToValueAtTime(0,t+2);
+    f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(7000,t+2)},
+};
+// drum sounds for the soundboard, through the pads' level instead of the drums'
+const DRUMP={kick:t=>{osc('sine',160,t,.32,.9,busP,42)},snare:t=>{hiss(t,.17,'bandpass',1900,.5,busP,.7);osc('triangle',200,t,.09,.3,busP,150)}};
+
+/* ---------- the clock ---------- */
+// a lookahead scheduler: every 25 ms, queue whatever falls in the next 120 ms on the audio clock
+let playing=false,t0=0,step=0,nextT=0,timer=0,bar=0,tapT=[];
+const stepLen=()=>60/prefs.bpm/4;
+function swingOf(){return (prefs.swing/100)*.66}   // 100% swing: the off eighth lands a triplet late, and a bit more
+function schedule(){
+  if(!playing)return;
+  const P=pattern(),horizon=ctx.currentTime+.12;
+  while(nextT<horizon){
+    const i=step%P.steps;
+    if(i===0)bar=Math.floor(step/P.steps);
+    // swing: the second sixteenth-pair of each beat (steps 2, 6, 10, 14) comes late
+    const late=(i%4===2)?swingOf()*stepLen()*2*.5:0,t=nextT+late;
+    for(const [r] of ROWS){const hits=P.rows[r]||[];if(!hits.includes(i))continue;
+      if(r==='click')DRUM.click(t,i===0);else DRUM[r](t,soft(r,i,P.per)?.55:1)}
+    // chords: a new one at the top of every bar
+    if(i===0&&prefs.prog!=='off'){const pr=PROGS[prefs.prog],b=pr.bars[bar%pr.bars.length];chordAt(nextT,P.steps*stepLen(),chordNotes(prefs.key,b))}
+    queue.push({t:nextT,i,bar});
+    nextT+=stepLen();step++;
+  }
+}
+const queue=[];
+function start(){
+  audio();ctx.resume();
+  playing=true;step=0;bar=0;nextT=ctx.currentTime+.08;queue.length=0;
+  timer=setInterval(schedule,25);schedule();ui();report();requestAnimationFrame(loop);
+  say(PROGS[prefs.prog].bars.length?`playing: ${BEATS[prefs.beat].name}, ${PROGS[prefs.prog].name} in ${NOTE[prefs.key]}.`:`playing: ${BEATS[prefs.beat].name}.`);
+}
+function stop(){
+  playing=false;clearInterval(timer);
+  // fade out whatever's still ringing, then bring the level back for next time
+  if(ctx){const t=ctx.currentTime;master.gain.setTargetAtTime(0,t,.03);setTimeout(()=>{if(!playing&&ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.value=.9}},250)}
+  ui();report();draw(-1,-1);say('stopped.');
+}
+// inside music rack: tell it when it's playing, so its LED blinks while you're on another unit
+const report=()=>{if(parent!==window)try{parent.postMessage({unit:'backing',live:playing},location.origin)}catch(e){}};
+
+/* ---------- drawing ---------- */
+let shown=-1;
+function loop(){
+  if(!playing)return;
+  const now=ctx.currentTime;while(queue.length>1&&queue[1].t<=now)queue.shift();
+  const q=queue[0];if(q&&q.t<=now&&q.i!==shown){shown=q.i;draw(q.i,q.bar)}
+  requestAnimationFrame(loop);
+}
+function draw(i,b){
+  const P=pattern();
+  document.querySelectorAll('.cell').forEach(c=>c.classList.toggle('now',+c.dataset.i===i));
+  const beat=i<0?-1:Math.floor(i/P.per);
+  [...$('beats').children].forEach((x,k)=>{x.classList.toggle('on',k===beat);x.classList.toggle('one',k===0)});
+  $('ledRun').classList.toggle('on',playing);$('ledOne').classList.toggle('on',i===0);
+  $('barv').textContent=b<0?'bar --':'bar '+(b+1);
+  const pr=PROGS[prefs.prog];[...$('prog').children].forEach((x,k)=>x.classList.toggle('now',b>=0&&pr.bars.length&&k===b%pr.bars.length));
+}
+function grid(){
+  const P=pattern();
+  $('grid').style.setProperty('--n',P.steps);
+  // rows a beat doesn't use stay out of the way, but the click row is always there to add
+  $('grid').innerHTML=ROWS.filter(([r])=>r==='click'||(P.rows[r]||[]).length||BEATS[prefs.beat].rows[r]||['kick','snare','hat'].includes(r)).map(([r,label])=>`<div class="grow" style="--n:${P.steps}"><span>${label}</span>`+
+    [...Array(P.steps)].map((_,i)=>{const x=(P.rows[r]||[]).includes(i);return `<button class="cell${i%P.per===0?' b':''}${x?' x':''}${x&&soft(r,i,P.per)?' soft':''}" data-r="${r}" data-i="${i}" aria-label="${label} step ${i+1}" aria-pressed="${x}"></button>`}).join('')+'</div>').join('');
+  $('beats').innerHTML='<i></i>'.repeat(P.steps/P.per);
+}
+function progUi(){
+  const pr=PROGS[prefs.prog];
+  $('prog').innerHTML=pr.bars.length?pr.bars.map(b=>`<span>${chordName(prefs.key,b)}</span>`).join(''):'<span>drums only</span>';
+}
+function ui(){
+  $('go').classList.toggle('on',playing);$('go').textContent=playing?'stop':'play';
+  document.querySelectorAll('#styles button').forEach(b=>{const on=b.dataset.b===prefs.beat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('bpmv').textContent=prefs.bpm;$('tempo').value=prefs.bpm;$('tempov').textContent=prefs.bpm;
+  $('swing').value=prefs.swing;$('swingv').textContent=prefs.swing+'%';
+  for(const k of ['vDrums','vChords','vPads']){$(k).value=prefs[k];$(k+'v').textContent=prefs[k]}
+  $('key').value=prefs.key;$('progsel').value=prefs.prog;$('sound').value=prefs.sound;
+  $('reset').disabled=!prefs.edits[prefs.beat];
+}
+
+/* ---------- controls ---------- */
+$('styles').innerHTML=Object.entries(BEATS).map(([k,b])=>`<button class="sm" data-b="${k}">${b.name}</button>`).join('');
+$('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.beat=b.dataset.b;
+  // a beat that swings brings its swing with it
+  prefs.swing=BEATS[prefs.beat].swing||0;save();grid();ui();
+  // switching mid-play: the new beat starts from its first step, right on the next step of the old one
+  if(playing)step=0};
+$('grid').onclick=e=>{const c=e.target.closest('.cell');if(!c)return;const P=pattern(),r=c.dataset.r,i=+c.dataset.i;
+  const rows=Object.fromEntries(Object.entries(P.rows).map(([k,v])=>[k,[...v]]));rows[r]=rows[r]||[];
+  const k=rows[r].indexOf(i);if(k>=0)rows[r].splice(k,1);else{rows[r].push(i);rows[r].sort((a,b)=>a-b);if(ctx&&!playing){audio();r==='click'?DRUM.click(ctx.currentTime,i===0):DRUM[r](ctx.currentTime,1)}}
+  prefs.edits[prefs.beat]=rows;save();grid();ui()};
+$('reset').onclick=()=>{delete prefs.edits[prefs.beat];save();grid();ui()};
+const setBpm=v=>{prefs.bpm=Math.max(40,Math.min(220,Math.round(v)));save();ui()};
+$('tempo').oninput=e=>setBpm(+e.target.value);
+$('slower').onclick=()=>setBpm(prefs.bpm-5);$('faster').onclick=()=>setBpm(prefs.bpm+5);
+$('half').onclick=()=>setBpm(prefs.bpm/2);$('dbl').onclick=()=>setBpm(prefs.bpm*2);
+function tap(){const n=performance.now();tapT=tapT.filter(x=>n-x<2500);tapT.push(n);
+  if(tapT.length>=3){const gaps=tapT.slice(1).map((x,i)=>x-tapT[i]),avg=gaps.reduce((a,b)=>a+b)/gaps.length;setBpm(60000/avg);say(`tapped ${prefs.bpm} bpm.`)}else say('keep tapping…')}
+$('tap').onclick=tap;
+$('swing').oninput=e=>{prefs.swing=+e.target.value;save();ui()};
+for(const k of ['vDrums','vChords','vPads'])$(k).oninput=e=>{prefs[k]=+e.target.value;save();levels();ui()};
+$('key').innerHTML=NOTE.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+$('progsel').innerHTML=Object.entries(PROGS).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
+$('key').onchange=e=>{prefs.key=+e.target.value;save();progUi();ui()};
+$('progsel').onchange=e=>{prefs.prog=e.target.value;save();progUi();ui()};
+$('sound').onchange=e=>{prefs.sound=e.target.value;save()};
+$('go').onclick=()=>playing?stop():start();
+$('pads').innerHTML=PADS.map(([k,n],i)=>`<button class="pad" data-p="${k}"><b>${n}</b><kbd>${PADKEYS[i]}</kbd></button>`).join('');
+function pad(k){audio();ctx.resume();PAD[k](ctx.currentTime+.01);const b=document.querySelector(`.pad[data-p="${k}"]`);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),200)}
+$('pads').onclick=e=>{const b=e.target.closest('.pad');if(b)pad(b.dataset.p)};
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.code==='Space'){e.preventDefault();$('go').click()}
+  else if(e.key==='t'||e.key==='T')tap();
+  else{const i=PADKEYS.indexOf(e.key);if(i>=0)pad(PADS[i][0])}
+});
+// leaving the page stops it; hiding it (another unit in the rack) doesn't, so you can sing over it
+addEventListener('pagehide',()=>{if(playing)stop()});
+
+grid();progUi();ui();
+window.__bk={get ctx(){return ctx},get playing(){return playing},prefs,pattern,get step(){return step}};
+}
+</script>
+</body>
+</html>
