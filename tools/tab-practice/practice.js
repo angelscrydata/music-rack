@@ -405,7 +405,7 @@ function setTempo(v){
 /* ---------- listening: did you play it? ---------- */
 // pitch from the instrument mic (autocorrelation), and note starts (a jump in loudness). each note on the tab
 // gets a short window around its time: a matching pitch in it is a hit; when the window closes without one, a miss
-let mic=null,an=null,buf=null,heard=[],lastRms=0,hits=0,misses=0,streak=0,best=0;
+let lat=0,mic=null,an=null,buf=null,heard=[],lastRms=0,hits=0,misses=0,streak=0,best=0;
 // the last few verdicts, flashed at the play line: {at (ms), ok, word}
 const flashes=[];
 const verdicts=[];   // every verdict word, for the test hooks
@@ -417,6 +417,9 @@ async function startListening(){
     const stream=await navigator.mediaDevices.getUserMedia({audio:{...(want?{deviceId:{exact:want}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     audio();const src=R?R.micIn(ctx,stream):ctx.createMediaStreamSource(stream);
     an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;src.connect(an);buf=new Float32Array(an.fftSize);mic=stream;
+    // the click reaches your ears late (the speakers' delay) and your strum reaches us late (the mic's), so a strum that's
+    // right on the beat is heard this much after it
+    lat=Math.min(.25,(ctx.outputLatency||0)+(ctx.baseLatency||0)+(stream.getAudioTracks()[0]?.getSettings?.().latency||.01));
     const label=(stream.getAudioTracks()[0]?.label||'mic').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'');
     say(`listening on ${label}${prefs.countIn?' after the count in':''}.`);
   }catch(e){prefs.listen=false;save();ui();say("couldn't open the mic. allow it in the browser, then try listen again.")}
@@ -499,16 +502,24 @@ function check(e,t,now){
   for(const o of onsets){
     if(e.kind==='dead'){
       // an attack on top of our own click or drum can't be told from it: leave it unscored instead of guessing
-      if(beatHits.some(b=>o.t>=b-.02&&o.t<=b+.15)){wrong='unsure';continue}
+      if(beatHits.some(b=>o.t>=b+lat-.02&&o.t<=b+lat+.15)){wrong='unsure';continue}
       return 'hit';
     }
     const post=heard.filter(h=>!h.onset&&h.t>=o.t+.04&&h.t<=o.t+.22);
-    if(now<o.t+(e.d*spb()>=.4?.34:.2)&&now<end+.2)continue;   // let the frames after this attack come in first
-    // it has to keep sounding: a drum hit or a click dies away in a moment, a played string rings on
-    const early=heard.filter(h=>!h.onset&&h.t>=o.t+.04&&h.t<=o.t+.14),late=heard.filter(h=>!h.onset&&h.t>=o.t+.22&&h.t<=o.t+.34);
+    if(now<o.t+(e.d*spb()>=.4?.34:.2))continue;   // let the frames after this attack come in first (judge waits for them)
+    // it has to keep sounding: a drum hit or a click dies away in a moment, a played string rings on. the moments
+    // just after our own drum or click are left out of this, so one landing near the attack isn't taken for the string
+    const long=e.d*spb()>=.4,clean=h=>!h.onset&&!beatHits.some(b=>h.t>=b+lat-.01&&h.t<=b+lat+.14);
+    const early=heard.filter(h=>h.t>=o.t+.04&&h.t<=o.t+.2&&clean(h)),late=heard.filter(h=>h.t>=o.t+.24&&h.t<=o.t+.42&&clean(h));
+    if(long&&now<o.t+.42)continue;
     const avg=x=>x.reduce((u,f)=>u+f.rms,0)/Math.max(1,x.length);
-    // (not for quick notes, which may be stopped on purpose, as in muting: those still need their pitch held a moment)
-    if(e.d*spb()>=.4&&e.kind!=='dead'&&(!late.length||avg(late)<.35*avg(early)))continue;
+    if(long&&e.kind!=='dead'){
+      // (not for quick notes, which may be stopped on purpose, as in muting: those still need their pitch held a moment)
+      if(!early.length||!late.length||avg(late)<.35*avg(early))continue;
+      // and something of yours has to be there at all, louder than just before, not only the room
+      const pr=heard.filter(h=>h.t>=o.t-.16&&h.t<=o.t-.02&&clean(h));
+      if(avg(early)<.006||avg(early)<1.1*avg(pr))continue;
+    }
     if(!post.length)continue;
     // something of yours was played here (it rang on, so not our click or drum): if it's neither clearly right nor
     // clearly wrong, it isn't scored at all rather than guessed at
@@ -526,8 +537,13 @@ function check(e,t,now){
     }else{
       // which notes: from 120 ms after the attack, once a drum or click on the same beat has died away (a snare's
       // hiss would otherwise read as notes), up to the next attack
-      const nextOn=heard.find(h=>h.onset&&h.t>o.t+.05),cEnd=Math.min(o.t+.32,nextOn?nextOn.t:1e9);
-      let cpost=heard.filter(h=>!h.onset&&h.t>=o.t+.12&&h.t<=cEnd);if(cpost.length<2)cpost=post.filter(h=>h.t>=o.t+.08);
+      // our own click or drum landing just after an early strum isn't the next strum
+      const nextOn=heard.find(h=>h.onset&&h.t>o.t+.05&&!beatHits.some(b=>h.t>=b+lat-.02&&h.t<=b+lat+.14));
+      // a strum a little early has our own drum or click landing just after it: read the chord once that has died away too
+      let cStart=o.t+.12;for(const b of beatHits)if(b+lat>=o.t-.05&&b+lat<=o.t+.2)cStart=Math.max(cStart,b+lat+.16);
+      const cEnd=Math.min(Math.max(o.t+.32,cStart+.15),nextOn?nextOn.t:1e9);
+      if(now<cEnd)continue;   // not all in yet
+      let cpost=heard.filter(h=>!h.onset&&h.t>=cStart&&h.t<=cEnd);if(cpost.length<2)cpost=heard.filter(h=>!h.onset&&h.t>=cStart&&h.t<=cStart+.15);
       const pcs=[...new Set(e.notes.map(n=>((midiOf(n.s,n.f)%12)+12)%12))],a=chromaOf(cpost.length?cpost:post);
       // the same chord strummed again is already ringing, so ask only that the strum made it louder overall
       const sh=share(a,pcs),need=Math.min(.55,pcs.length/12+.15);
@@ -564,11 +580,13 @@ function judge(){
     bar.events.forEach((e,ei)=>{
       if(e.kind==='rest')return;
       const key=bi+':'+ei;if(results.has(key)||bi*4+e.t<cueAt)return;   // notes before a jump back aren't scored
-      const t=timeOf(bi*4+e.t);if(now<t-EARLY)return;
+      const t=timeOf(bi*4+e.t)+lat;if(now<t-EARLY)return;
       const got=check(e,t,now),end=t+Math.max(LATE,Math.min(.45,e.d*spb()));
       if(got==='hit'){results.set(key,'hit');hitAt.set(key,performance.now());poofs.push({at:performance.now(),B:bi*4+e.t,ss:e.notes.map(n=>n.s),seed:Math.random()*6.28});hits++;streak++;best=Math.max(best,streak);logAttempt(e,'hit',t);flash(true,streak>=5?streak+' in a row':'hit')}
+      // a late attack still has its sound coming in: wait for it before settling on anything but a hit
+      else if(heard.some(h=>h.onset&&h.t>=t-EARLY&&h.t<=end&&now<h.t+.8))return;
       else if(now>end+.25&&got==='unsure'){results.set(key,'skip');streak=0;logAttempt(e,'skip',t)}   // not scored, but the run of hits is over
-      else if(now>end+.25){   // a little past the window, so the frames after a late attack can still come in
+      else if(now>end+.25){
         results.set(key,'miss');misses++;streak=0;logAttempt(e,got==='wrong'?'wrong':'miss',t);
         // a pitch was heard but it wasn't this one: say so, it's a different fix from not playing at all
         flash(false,got==='wrong'?(e.kind==='note'?'wrong note':e.kind==='dead'?'missed':'wrong chord'):'missed');
