@@ -122,8 +122,8 @@ button:focus-visible,.lbl:focus-within{outline:2px solid var(--sun);outline-offs
 .tlp{display:grid;gap:4px}
 .tl{display:flex;gap:2px;padding:2px;background:#050306;border:1px solid #000;box-shadow:inset 0 1px 6px #000}
 .tl button{min-width:0;min-height:30px;padding:0 8px;justify-content:flex-start;overflow:hidden;font:20px/1 VT323,monospace;color:#fff;
-  background:hsl(var(--h) 40% 24%);border:0;box-shadow:inset 0 1px 0 hsl(var(--h) 50% 40%)}
-.tl button:hover{background:hsl(var(--h) 45% 30%)}
+  background:#3a2a5c;border:0;box-shadow:inset 0 1px 0 #5a4488}
+.tl button:hover{background:#4a3672}
 .tl button.on{outline:2px solid var(--sun);outline-offset:-2px}
 .tl button.now{position:relative}
 .tl button.now::after{content:"";position:absolute;right:2px;top:3px;bottom:3px;width:2px;background:var(--sun);box-shadow:0 0 6px var(--hot);animation:blink 1s steps(2) infinite}
@@ -568,8 +568,6 @@ function show(chroma,label,cents,secs,frames,off,win){
 // A: the recording so far. pickSec: a section tapped on the timeline (null: follow along)
 let A=null,pickSec=null,lastSecs=[];
 const keyShort=k=>spellScale(k.tonic,k.mode)[0]+(k.mode==='minor'?'m':'');
-// violet to pink: keys a fifth apart get neighbouring shades; a minor key takes its relative major's shade
-const keyHue=k=>{const t=k.mode==='minor'?(k.tonic+3)%12:k.tonic;return 250+((t*7)%12)*10};
 function update(){
   if(!A||!A.frames.length)return;
   const secs=keyTimeline(A.frames,A.off,A.hk,A.win);lastSecs=secs;
@@ -590,8 +588,8 @@ function update(){
 function drawTimeline(secs){
   const end=secs.length?secs[secs.length-1].to:0;
   $('tlp').hidden=!secs.length;if(!secs.length)return;
-  $('tl').innerHTML=secs.map((x,i)=>{const h=keyHue(x.k),on=pickSec===i;
-    return `<button style="flex:${Math.max(.5,x.to-x.from)} 1 0;--h:${h}" class="${on?'on':''}${A.live&&i===secs.length-1?' now':''}" data-i="${i}" aria-pressed="${on}" title="${spellScale(x.k.tonic,x.k.mode)[0]} ${x.k.mode} · ${mmss(x.from)}–${mmss(x.to)}">${keyShort(x.k)}</button>`}).join('');
+  $('tl').innerHTML=secs.map((x,i)=>{const on=pickSec===i;
+    return `<button style="flex:${Math.max(.5,x.to-x.from)} 1 0" class="${on?'on':''}${A.live&&i===secs.length-1?' now':''}" data-i="${i}" aria-pressed="${on}" title="${spellScale(x.k.tonic,x.k.mode)[0]} ${x.k.mode} · ${mmss(x.from)}–${mmss(x.to)}">${keyShort(x.k)}</button>`}).join('');
   $('tlax').innerHTML=`<span>00:00</span><span>${mmss(end)}</span>`;
   $('tlhint').textContent=pickSec!=null?'tap again to follow along':secs.length>1?'tap a section':'';
 }
