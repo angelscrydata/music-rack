@@ -122,7 +122,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .machine{display:flex;flex-direction:column;gap:10px}
 .mhd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mhd h2{font-size:22px;margin-right:6px}
-#styles{display:flex;gap:4px;flex-wrap:wrap}
+#styles{width:auto;min-width:150px;margin-right:8px}
 .grid{display:grid;gap:3px;padding:8px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d}
 .grow{display:grid;grid-template-columns:64px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center}
 .grow>span{font:18px/1 VT323,monospace;color:#8a6f85}
@@ -152,7 +152,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .ctl .knob{grid-template-columns:48px minmax(0,1fr) 40px}
 .slots{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #slots{display:flex;gap:4px;flex-wrap:wrap}
-#slots .sm{min-width:64px}
+#slots .sm{min-width:42px}
 #slots .sm.empty{color:#6a4f66}
 .saving #slots .sm{outline:1px dashed var(--sun);outline-offset:1px}
 .cell.x.soft{background:#7d4f72}
@@ -199,7 +199,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
        <p><b>what it's for</b>something to sing over: a click, a drum beat, and chords in a key if you want them. Start it, then go to the mic channel or vocoder: it keeps playing.</p>
        <p><b>beats</b>start from one of the beats, then click the grid to change it. Each click goes hit → soft hit → off; soft hits are the quiet ghost notes that make a beat breathe. <i>reset</i> puts the beat back.</p>
        <p><b>my beats</b>five slots for your own. Press <i>save…</i> then a slot (or shift-click a slot) to keep the beat as it is now, with its kit, swing, feel and tempo; click a slot to load it.</p>
-       <p><b>kit</b><i>808</i> is the classic drum machine, made in the browser the way the original made its sounds. <i>studio</i> is real drum hits. <i>lofi</i> is the same hits, darker and dustier.</p>
+       <p><b>kit</b><i>808</i> is the classic drum machine, made in the browser the way the original made its sounds. <i>studio</i> is real drum hits. <i>lofi</i> is the same hits tuned down, cut short and muffled, with vinyl crackle under them.</p>
        <p><b>feel</b>0 plays exactly on the grid. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.</p>
        <p><b>chords</b>pick a key and a progression, one chord a bar, as a soft pad or keys with a bass note. <i>off</i> for drums alone.</p>
        <p><b>swing</b>pushes every second sixteenth (or eighth, if the beat has no sixteenths) late, for a hip hop or shuffle feel.</p>
@@ -213,8 +213,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 
    <div class="plate machine" id="machine">
     <div class="mhd"><h2>beat</h2><span class="eng">pick one, then click cells to change it</span><span class="sp" style="flex:1"></span><button class="sm" id="reset" title="put this beat back the way it was">reset</button></div>
-    <div id="styles"></div>
-    <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button></div>
+    <div class="slots"><span class="eng">beat</span><select id="styles" aria-label="beat to start from"></select><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button></div>
     <div class="grid" id="grid"></div>
     <div class="ctl">
      <div class="knob"><span class="eng">kit</span><select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option></select><span></span></div>
@@ -357,7 +356,8 @@ function newRun(){
   dry.connect(tone);rev.connect(tone);tone.connect(drive).connect(sh).connect(comp).connect(makeup).connect(busD).connect(run);busC.connect(run);
   Object.assign(run,{dry,rev,tone,drive});kitFx();levels();
 }
-function kitFx(){if(!run)return;const lo=prefs.kit==='lofi';run.tone.frequency.value=lo?3200:18000;run.drive.gain.value=lo?1.8:1}
+function kitFx(){if(!run)return;const lo=prefs.kit==='lofi';run.tone.frequency.value=lo?2400:18000;run.drive.gain.value=lo?2:1;
+  if(lo&&playing&&!run.crack)run.crack=crackle();else if(run.crack&&!(lo&&playing)){try{run.crack.stop()}catch(e){}run.crack=null}}
 function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1*(prefs.kit==='lofi'?.75:prefs.kit==='808'?.7:1);busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads)}
 function env(g,t,a,peak,len){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+len)}
 function osc(type,f,t,len,vol,out,f2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,.002,vol,len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.05);return o}
@@ -376,7 +376,7 @@ function loadBuf(path){
 }
 // how much of each sound goes to the room: snares and claps more, kicks and hats barely
 const SEND={kick:.05,snare:.3,clap:.4,rim:.3,hat:.06,open:.12,shaker:.1,click:0};
-function out(node,row){node.connect(run.dry);if(SEND[row]){const s=ctx.createGain();s.gain.value=SEND[row];node.connect(s).connect(run.rev)}}
+function out(node,row){node.connect(run.dry);if(SEND[row]){const s=ctx.createGain();s.gain.value=SEND[row]*(prefs.kit==='lofi'?.3:1);node.connect(s).connect(run.rev)}}
 // one hit. the click is always the sample; the rest comes from the kit. a closed hat chokes an open one, like on a real kit
 let openG=null;
 function hit(row,t,v=1,accent=false){
@@ -386,10 +386,26 @@ function hit(row,t,v=1,accent=false){
   const o=ready['hits/'+HITFILE[row==='click'&&accent?'accent':row]];if(!o)return;
   const f=prefs.feel/100,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;
   // no two hits quite alike: a hair of pitch drift, like a drummer never hitting the same spot twice. lofi is tuned down, dusty
-  s.playbackRate.value=(row==='click'?1:(prefs.kit==='lofi'?.89:1)*(1+(Math.random()-.5)*.03*f));
-  g.gain.value=Math.min(6,.7/o.pk)*v*(row==='click'?.8:1);
-  s.connect(g);out(g,row);s.start(t,o.start);
+  const lo=prefs.kit==='lofi'&&row!=='click';
+  s.playbackRate.value=(row==='click'?1:(lo?.84:1)*(1+(Math.random()-.5)*.03*f));
+  const lvl=Math.min(6,.7/o.pk)*v*(row==='click'?.8:1)*(lo?LOFI[row][2]:1);
+  g.gain.value=lvl;
+  // lofi: every hit cut short, so nothing rings or crashes: a soft thump, a dull snap, a tick of hat
+  if(lo){g.gain.setValueAtTime(lvl,t+LOFI[row][0]);g.gain.setTargetAtTime(0,t+LOFI[row][0],LOFI[row][1])}
+  s.connect(g);out(g,row);s.start(t,o.start);if(lo)s.stop(t+LOFI[row][0]+LOFI[row][1]*8);
   if(row==='open')openG=g;
+}
+// lofi, per sound: how long it sounds before dying away, how fast it dies, how loud
+const LOFI={kick:[.2,.06,1],snare:[.09,.045,.8],clap:[.09,.045,.75],rim:[.05,.03,.9],hat:[.025,.012,.5],open:[.12,.05,.45],shaker:[.04,.02,.6]};
+// and the dust: vinyl crackle under a lofi beat while it plays
+let crackBuf=null;
+function crackle(){
+  if(!crackBuf){const n=ctx.sampleRate*6;crackBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=crackBuf.getChannelData(0);let lp=0;
+    for(let i=0;i<n;i++){lp+=.08*((Math.random()*2-1)-lp);d[i]=lp*.02}
+    const pops=n/ctx.sampleRate*14;for(let k=0;k<pops;k++){const at=Math.floor(Math.random()*(n-200)),a=(Math.random()<.08?.6:.15)*(Math.random()*.7+.3)*(Math.random()<.5?-1:1);
+      for(let j=0;j<120;j++)d[at+j]+=a*Math.exp(-j/18)*(j%2?-.6:1)}}
+  const s=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=crackBuf;s.loop=true;
+  bp.type='bandpass';bp.frequency.value=2200;bp.Q.value=.4;g.gain.value=.5;s.connect(bp).connect(g).connect(busD);s.start();return s;
 }
 // the 808, made the way the original makes its sounds: tuned oscillators and filtered noise
 const HATF=[2,3,4.16,5.43,6.79,8.21].map(k=>k*40);
@@ -511,7 +527,7 @@ async function start(){
   try{await Promise.all(Object.values(HITFILE).map(f=>loadBuf('hits/'+f)).concat(pattern().extra.filter(x=>x.k).map(x=>loadClip(x.k))))}
   catch(e){starting=false;say("couldn't load the drums. Check the connection and try again.");return}
   starting=false;
-  playing=true;step=0;bar=0;nextT=ctx.currentTime+.08;queue.length=0;
+  playing=true;step=0;bar=0;nextT=ctx.currentTime+.08;queue.length=0;kitFx();
   timer=setInterval(schedule,25);schedule();ui();report();requestAnimationFrame(loop);
   say(PROGS[prefs.prog].bars.length?`playing: ${base().name}, ${PROGS[prefs.prog].name} in ${NOTE[prefs.key]}.`:`playing: ${base().name}.`);
 }
@@ -551,7 +567,9 @@ function grid(){
   $('beats').innerHTML='<i></i>'.repeat(P.steps/P.per);
 }
 function stylesUi(){
-  document.querySelectorAll('#styles button').forEach(b=>{const on=b.dataset.b===prefs.beat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  // the list shows the beat you're on; when it's one of yours, that's at the top
+  $('styles').innerHTML=(isSlot(prefs.beat)?`<option value="${prefs.beat}">my beat ${+prefs.beat.slice(4)+1}</option>`:'')+Object.entries(BEATS).map(([k,b])=>`<option value="${k}">${b.name}</option>`).join('');
+  $('styles').value=prefs.beat;
   $('slots').innerHTML=[...Array(NSLOT)].map((_,n)=>{const S=prefs.slots[n],on=prefs.beat==='slot'+n;
     return `<button class="sm${S?'':' empty'}${on?' on':''}" data-s="${n}" aria-pressed="${on}" title="${S?'load my beat '+(n+1)+' (shift-click to save over it)':'empty: press save… then this, or shift-click it, to keep the beat here'}">${n+1}${S?'':' ·'}</button>`}).join('');
   $('saveb').classList.toggle('on',saving);$('machine').classList.toggle('saving',saving);
@@ -579,7 +597,6 @@ function ui(){
 }
 
 /* ---------- controls ---------- */
-$('styles').innerHTML=Object.entries(BEATS).map(([k,b])=>`<button class="sm" data-b="${k}">${b.name}</button>`).join('');
 // switching beats mid-play: the new one starts on its first step. a beat brings its kit and swing with it
 function useBeat(k){
   prefs.beat=k;const B=base();if(B.kit)prefs.kit=B.kit;prefs.swing=B.swing||0;if(B.feel!=null)prefs.feel=B.feel;
@@ -587,7 +604,7 @@ function useBeat(k){
   if(playing)step=0;kitFx();levels();save();grid();ui();
   if(ctx)pattern().extra.forEach(x=>x.k&&loadClip(x.k).catch(()=>{}));
 }
-$('styles').onclick=e=>{const b=e.target.closest('button');if(b){saving=false;useBeat(b.dataset.b)}};
+$('styles').onchange=e=>{saving=false;useBeat(e.target.value)};
 // my beats: five slots. save… then a slot (or shift-click) keeps the beat as it is now; a click loads one
 let saving=false;
 $('saveb').onclick=()=>{saving=!saving;stylesUi();say(saving?'pick a slot to save this beat in.':'')};
