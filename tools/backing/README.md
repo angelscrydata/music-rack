@@ -32,14 +32,14 @@ Twelve one-off sounds, played the moment you hit them: click or use <kbd>1</kbd>
 - **air horn**: [Airhorn](https://freesound.org/people/jacksonacademyashmore/sounds/414208/) by jacksonacademyashmore
 - **crash**: [Cymbal.aif](https://freesound.org/people/irjames/sounds/78513/) by irjames
 - **ba dum tss**: [Ryan_Cheesy_Rimshot.flac](https://freesound.org/people/Babij/sounds/115813/) by Babij
-- **scratch**: [record_scratch.wav](https://freesound.org/people/simkiott/sounds/43404/) by simkiott
+- **scratch**: [Vinyl Scratch](https://freesound.org/people/ChuckChuckGoof/sounds/668909/) by ChuckChuckGoof
 - **laser**: [blaster shot single 5.wav](https://freesound.org/people/MikeE63/sounds/466867/) by MikeE63
 - **cowbell**: [Cowbell2.wav](https://freesound.org/people/Neotone/sounds/75339/) by Neotone
 - **whoosh**: [Whoosh](https://freesound.org/people/qubodup/sounds/60013/) by qubodup
 - **bass drop**: [Bass Drop - Nasty 001](https://freesound.org/people/GnoteSoundz/sounds/169713/) by GnoteSoundz
-- **applause**: [Cheer 2.wav](https://freesound.org/people/jayfrosting/sounds/333404/) by jayfrosting
+- **clap**: [Clap 1.wav](https://freesound.org/people/Sorinious_Genious/sounds/561089/) by Sorinious_Genious
 - **gong**: [gong.WAV](https://freesound.org/people/BOSS%20MUSIC/sounds/121800/) by BOSS MUSIC
-- **siren**: [Acme Siren.wav](https://freesound.org/people/applauseav/sounds/331610/) by applauseav
+- **siren**: [Two-Tone Siren Hi-Lo](https://freesound.org/people/Qvantor/sounds/882917/) by Qvantor
 - **riser**: [Riser sound effect short.wav](https://freesound.org/people/syntheffects/sounds/685256/) by syntheffects
 
 ## Drum hits
