@@ -185,6 +185,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .cell.x.soft{background:#7d4f72}
 /* soundboard */
 .board .mhd{margin-bottom:10px}
+.mhd .sp{flex:1}
 #pads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 @media(max-width:700px){#pads{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pad{flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:66px;padding:8px 10px;
@@ -231,7 +232,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
        <p><b>chords</b>pick a key and a progression, one chord a bar, as a soft pad or keys with a bass note. <i>off</i> for drums alone.</p>
        <p><b>swing</b>pushes every second sixteenth (or eighth, if the beat has no sixteenths) late, for a hip hop or shuffle feel.</p>
        <p><b>reverse cymbal</b>swells up to a hit. While the beat plays it's stretched a touch so the hit lands on a beat: hit it on the soundboard and it lands on the next beat it can reach; in a beat row it starts on its cell and lands a whole number of beats later (about as many as it naturally lasts).</p>
-       <p><b>soundboard</b>one-off sounds, played the moment you hit them: click or use the keys shown. They're free-to-use (CC0) clips from freesound.org, like the studio drum hits.</p>
+       <p><b>soundboard</b>one-off sounds: click or use the keys shown. While the beat plays, <i>on the beat</i> holds each one for the next half beat so it lands in time; switch it to <i>right when hit</i> to play them straight away. They're free-to-use (CC0) clips from freesound.org, like the studio drum hits.</p>
        <p><b>recording</b>in the rack it records on its own track in the mixer, with your mic on another.</p>
        <p><b>keys</b><kbd>space</kbd> play · <kbd>T</kbd> tap tempo · <kbd>1</kbd>–<kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> soundboard</p>
       </div>
@@ -266,7 +267,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
   </section>
 
   <section class="plate board">
-   <div class="mhd"><h2>soundboard</h2><span class="eng">one-off sounds, right away · clips from freesound.org (CC0)</span></div>
+   <div class="mhd"><h2>soundboard</h2><span class="eng">one-off sounds · clips from freesound.org (CC0)</span><span class="sp"></span><button class="sm" id="snap" aria-pressed="true" title="while the beat plays, a pad waits for the next half beat, so it lands in time">on the beat</button></div>
    <div id="pads"></div>
   </section>
 
@@ -333,7 +334,7 @@ const PADKEYS=['1','2','3','4','5','6','7','8','9','0','-','='];
 
 /* ---------- saved settings ---------- */
 const KEY='backing-prefs';
-let prefs={beat:'lofi',kit:'lofi',bpm:78,swing:45,feel:50,vDrums:80,vChords:55,vPads:70,key:0,prog:'off',sound:'pad',pats:{},slots:[]};
+let prefs={beat:'lofi',kit:'lofi',bpm:78,swing:45,feel:50,vDrums:80,vChords:55,vPads:70,snap:true,key:0,prog:'off',sound:'pad',pats:{},slots:[]};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 // (older versions kept drum loops and edits in another shape: those go)
 delete prefs.src;delete prefs.loop;delete prefs.edits;
@@ -389,12 +390,15 @@ function newRun(){
   comp.threshold.value=-18;comp.knee.value=8;comp.ratio.value=3;comp.attack.value=.012;comp.release.value=.16;
   const makeup=ctx.createGain();makeup.gain.value=1.8;
   busD=ctx.createGain();busC=ctx.createGain();
+  // soundboard sounds in a beat row skip the drum sound (room, grit, squeeze, lofi muffle): clean, like hitting the pad,
+  // at the soundboard's level, but in this run so stop still cuts them off
+  const clipBus=ctx.createGain();clipBus.connect(run);run.clip=clipBus;
   dry.connect(tone);rev.connect(tone);tone.connect(drive).connect(sh).connect(comp).connect(makeup).connect(busD).connect(run);busC.connect(run);
   Object.assign(run,{dry,rev,tone,drive});kitFx();levels();
 }
 function kitFx(){if(!run)return;const lo=prefs.kit==='lofi';run.tone.frequency.value=lo?2400:18000;run.drive.gain.value=lo?2:1;
   if(lo&&playing&&!run.crack)run.crack=crackle();else if(run.crack&&!(lo&&playing)){try{run.crack.stop()}catch(e){}run.crack=null}}
-function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1*(prefs.kit==='lofi'?.75:prefs.kit==='808'?.7:prefs.kit==='basic'?1.6:1);busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads)}
+function levels(){if(!ctx)return;const v=x=>(x/100)**1.6;busD.gain.value=v(prefs.vDrums)*1.1*(prefs.kit==='lofi'?.75:prefs.kit==='808'?.7:prefs.kit==='basic'?1.6:1);busC.gain.value=v(prefs.vChords)*.9;busP.gain.value=v(prefs.vPads);if(run&&run.clip)run.clip.gain.value=v(prefs.vPads)}
 function env(g,t,a,peak,len){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+len)}
 function osc(type,f,t,len,vol,out,f2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len);env(g,t,.002,vol,len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.05);return o}
 function hiss(t,len,type,freq,vol,out,q=1,a=.001){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;env(g,t,a,vol,len);s.connect(f).connect(g).connect(out);s.start(t,Math.random()*1.5);s.stop(t+a+len+.05);return {f,g}}
@@ -537,6 +541,15 @@ function loadClip(k){
   }).catch(e=>{delete clips[k];throw e});
   return clips[k];
 }
+// on the beat: while the beat plays, a pad waits for the next half beat (an eighth note) and lands right on it,
+// so it's in time even though a press never is exactly (and your speakers or headphones add a delay of their own)
+function snapT(){
+  if(!playing||!prefs.snap)return 0;
+  const P=pattern(),L=stepLen(),div=P.per%2?1:2,now=ctx.currentTime+.004;
+  for(let m=-10;m<P.steps*2;m++){const i=(((step+m)%P.steps)+P.steps)%P.steps;if(i%div)continue;
+    const t=nextT+m*L+swingAt(P,i);if(t>=now)return t}
+  return 0;
+}
 // swells build up to a point: played over the beat, they're sped up or slowed down a touch (a few percent, so they sound
 // the same) so that point lands exactly on a beat
 const SWELL={revcym:1};
@@ -551,14 +564,14 @@ function swellRate(o){
 async function playClip(k){
   try{const o=clipReady[k]||await loadClip(k),{buf,gain,start}=o,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=gain;
     if(SWELL[k])s.playbackRate.value=swellRate(o);
-    s.connect(g).connect(busP);s.start(0,start)}
+    s.connect(g).connect(busP);s.start(SWELL[k]?0:snapT(),start)}
   catch(e){say("couldn't load that sound.")}
 }
 
 // a soundboard sound as part of the beat: it goes with the drums, so stop cuts it off too
 // in a beat row, a swell starts on its cell and peaks a whole number of beats later
 function clipHit(k,t,v=1){const o=clipReady[k];if(!o)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=o.buf;
-  if(SWELL[k]){const beat=stepLen()*pattern().per,nat=o.end-o.start,n=Math.max(1,Math.round(nat/beat));s.playbackRate.value=nat/(n*beat)}g.gain.value=o.gain*v*.8;s.connect(g);out(g,'clip',v);s.start(Math.max(t,ctx.currentTime),o.start)}
+  if(SWELL[k]){const beat=stepLen()*pattern().per,nat=o.end-o.start,n=Math.max(1,Math.round(nat/beat));s.playbackRate.value=nat/(n*beat)}g.gain.value=o.gain*v;s.connect(g).connect(run.clip);s.start(Math.max(t,ctx.currentTime),o.start)}
 
 /* ---------- the clock ---------- */
 // a lookahead scheduler: every 25 ms, queue whatever falls in the next 120 ms on the audio clock
@@ -759,6 +772,9 @@ $('pads').innerHTML=PADS.map(([k,n],i)=>`<button class="pad" data-p="${k}" dragg
 $('pads').addEventListener('dragstart',e=>{const b=e.target.closest('.pad');if(!b)return;e.dataTransfer.setData('text/x-pad',b.dataset.p);e.dataTransfer.effectAllowed='copy';audio();loadClip(b.dataset.p).catch(()=>{})});
 function pad(k){audio();ctx.resume();playClip(k);const b=document.querySelector(`.pad[data-p="${k}"]`);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),200)}
 // play on the press, not the release (a click waits for you to let go); a click with no pointer is the keyboard
+$('snap').onclick=()=>{prefs.snap=!prefs.snap;save();snapUi()};
+function snapUi(){$('snap').setAttribute('aria-pressed',prefs.snap);$('snap').classList.toggle('on',!!prefs.snap);$('snap').textContent=prefs.snap?'on the beat':'right when hit'}
+snapUi();
 $('pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(b&&e.button===0)pad(b.dataset.p)});
 $('pads').onclick=e=>{const b=e.target.closest('.pad');if(b&&e.detail===0)pad(b.dataset.p)};
 addEventListener('keydown',e=>{
