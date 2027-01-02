@@ -137,7 +137,10 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
 
 /* chords */
 .chords{display:flex;flex-direction:column;gap:10px}
-.chd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.chd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+/* which chords on the first line, the toggles for how they play on the second */
+.chtog .chsp{flex:1}
+.chtog{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .chd h2{font-size:22px;margin-right:4px}
 .fld{display:inline-flex;align-items:center;gap:6px}
 .fld select{width:auto}
@@ -214,10 +217,12 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
      <h2>chords</h2>
      <label class="fld"><span class="eng">key</span><select id="root" aria-label="key"></select><select id="mode" aria-label="major or minor"><option value="major">major</option><option value="minor">minor</option></select></label>
      <label class="fld"><span class="eng">range</span><select id="reg" aria-label="how high the chord sits"><option value="low">low</option><option value="mid">mid</option><option value="high">high</option></select></label>
-     <button class="sm" id="sev" title="play 7th chords (or hold shift)">7ths</button>
-     <button class="sm" id="bass" title="add the chord's root an octave below">low note</button>
-     <button class="sm" id="latch" title="on: a chord keeps playing until you pick another. off: only while held">hold</button>
-     <button class="sm" id="match" hidden title="while backing plays: take its key and follow its chords as they change" aria-pressed="false">match backing</button>
+     <div class="chtog">
+      <button class="sm" id="sev" title="play 7th chords (or hold shift)">7ths</button>
+      <button class="sm" id="bass" title="add the chord's root an octave below">low note</button>
+      <button class="sm" id="latch" title="on: a chord keeps playing until you pick another. off: only while held">hold</button>
+      <span class="chsp"></span><button class="sm" id="match" hidden title="while backing plays: take its key and follow its chords as they change" aria-pressed="false">match backing</button>
+     </div>
     </div>
     <div class="pads" id="pads"></div>
     <div class="piano" id="piano" aria-hidden="true"></div>
