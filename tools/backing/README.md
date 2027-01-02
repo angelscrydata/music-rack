@@ -19,7 +19,7 @@ Pick a beat to start from in the row of beats (it scrolls sideways): a **metrono
 - **swing** pushes every second sixteenth late (or every second eighth, if the beat has no sixteenths), for a hip hop or shuffle feel.
 - **feel**: at 0 every hit lands exactly on the grid at the same loudness. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.
 - **reverse cymbal** swells up to a hit, and while the beat plays it's stretched a few percent so the hit lands on a beat: from the soundboard it lands on the next beat it can reach; in a beat row it starts on its cell and lands a whole number of beats later.
-- **+ row** adds a row that plays a soundboard sound (up to three): press + row, then press a sound on the soundboard. Click its name to mute it; × takes it out.
+- **+ row** adds a row that plays a soundboard sound (up to three): drag a sound from the soundboard onto it, or pick one from its list.
 - **my beats**: five slots for your own. Press **save…** then a slot (or shift-click a slot) to keep the beat as it is now, with its kit, swing, feel and tempo. Click a slot to load it.
 
 ## Chords
