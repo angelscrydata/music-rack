@@ -243,9 +243,8 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
     <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button><span class="sp" style="flex:1"></span><span class="rwrap"><button class="sm" id="reset" aria-describedby="rtip"><span id="rlabel">reset</span><span class="rq" aria-hidden="true">?</span></button><span class="rtip" id="rtip" role="tooltip"></span></span></div>
     <div class="grid" id="grid"></div>
     <div class="ctl">
-     <div class="cbox" title="which drum sounds play the beat"><div class="ctop"><span class="eng">kit</span></div>
-      <select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option><option value="basic">basic</option></select>
-      <p class="hint" id="kithint"></p></div>
+     <div class="cbox" id="kitbox" title="which drum sounds play the beat"><div class="ctop"><span class="eng">kit</span></div>
+      <select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option><option value="basic">basic</option></select></div>
      <div class="cbox" title="swing: pushes every other note a little late, so the beat bounces instead of marching. 0 is straight; around 50 to 65 is a hip hop or shuffle groove"><div class="ctop"><span class="eng">swing</span><output id="swingv">0%</output></div>
       <input type="range" id="swing" min="0" max="100" value="0" aria-label="swing: straight to bouncy">
       <div class="ends"><span>straight</span><span>bouncy</span></div></div>
@@ -678,7 +677,8 @@ function ui(){
   $('go').classList.toggle('on',playing);$('go').textContent=playing?'stop':'play';
   $('bpmv').textContent=prefs.bpm;$('tempo').value=prefs.bpm;$('tempov').textContent=prefs.bpm;
   $('swing').value=prefs.swing;$('swingv').textContent=prefs.swing?prefs.swing+'%':'off';$('feel').value=prefs.feel;$('feelv').textContent=prefs.feel?prefs.feel:'off';$('kit').value=prefs.kit;
-  $('kithint').textContent=KITHINT[prefs.kit]||'';
+  // what the kit is: on hover, so it takes no room
+  $('kitbox').title=`${KITNAME[prefs.kit]}: ${KITHINT[prefs.kit]||''}.\nOthers: `+Object.keys(KITHINT).filter(k=>k!==prefs.kit).map(k=>`${KITNAME[k]}, ${KITHINT[k]}`).join('; ');
   for(const k of ['vDrums','vChords','vPads']){$(k).value=prefs[k];$(k+'v').textContent=prefs[k]}
   $('key').value=prefs.key;$('progsel').value=prefs.prog;$('sound').value=prefs.sound;
   const B=base(),changed=!!prefs.pats[prefs.beat]||(B.kit&&B.kit!==prefs.kit)||(B.swing||0)!==prefs.swing;
