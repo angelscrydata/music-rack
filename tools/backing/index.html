@@ -157,12 +157,12 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .cell.now{outline:1px solid #ffffff88;outline-offset:-1px}
 .cell.x.now{background:#fff;box-shadow:0 0 10px #ff8fd8}
 .cell:hover{background:#3a2442}
-.xl{display:flex;gap:2px}.xl select{font-size:16px;min-height:26px;padding:0 18px 0 4px;background-position:right 4px center}
+.xl{display:flex;gap:2px;min-width:0}.xl select{flex:1;min-width:0;font-size:16px;min-height:26px;padding:0 14px 0 3px;background-position:right 3px center;text-overflow:ellipsis}
 .xmute.on{color:#150d24;background:#ff8fd8}
 .grow.muted .xl select{opacity:.45;text-decoration:line-through}
-.xdel,.xmute{min-height:26px;padding:0 6px;font:18px/1 VT323,monospace;color:#8a6f85;background:#1a0b1f;border-width:1px}
-.grow:has(.xl){grid-template-columns:136px repeat(var(--n),minmax(0,1fr))}
-.grid:has(.xl) .grow{grid-template-columns:136px repeat(var(--n),minmax(0,1fr))}
+.xdel,.xmute{flex:none;min-height:26px;padding:0 4px;font:18px/1 VT323,monospace;color:#8a6f85;background:#1a0b1f;border-width:1px}
+.grow:has(.xl){grid-template-columns:118px repeat(var(--n),minmax(0,1fr))}
+.grid:has(.xl) .grow{grid-template-columns:118px repeat(var(--n),minmax(0,1fr))}
 .addrow{display:flex!important;gap:10px;align-items:center;padding:4px 0}
 .addrow .eng{color:#6a4f66;text-shadow:none}
 .drop{outline:2px dashed var(--sun);outline-offset:2px;background:#2a153044}
