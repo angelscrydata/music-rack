@@ -124,14 +124,12 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .mhd h2{font-size:22px;margin-right:6px}
 /* the beats: one row that scrolls sideways, reset at its end */
 .presets{display:flex;gap:6px;align-items:center}
-#styles{flex:1;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px 0 14px;scrollbar-width:auto;scrollbar-color:#a0528c #0b080c;scroll-snap-type:x proximity;scroll-behavior:smooth}
-#styles::-webkit-scrollbar{height:8px}#styles::-webkit-scrollbar-track{background:#0b080c}#styles::-webkit-scrollbar-thumb{background:#a0528c}#styles::-webkit-scrollbar-thumb:hover{background:#d47bb9}
-/* where more beats hide past an edge, that edge fades out and its arrow shows */
-#styles.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
-#styles.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}
-#styles.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
-.parr{flex:none;align-self:flex-start;min-width:34px;padding:0;justify-content:center;font-size:26px}
-.parr:disabled{visibility:hidden}
+#styles{flex:1;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px 0 4px;scroll-snap-type:x proximity}
+/* a scrollbar that's always there, in its own strip under the buttons (Chrome, Safari, Edge) */
+#styles::-webkit-scrollbar{height:10px;-webkit-appearance:none}#styles::-webkit-scrollbar-track{background:#0b080c;border:1px solid #241a28}
+#styles::-webkit-scrollbar-thumb{background:#a0528c;border:2px solid #0b080c}#styles::-webkit-scrollbar-thumb:hover{background:#d47bb9}
+/* Firefox has no such styling, so it gets its own coloured bar */
+@supports not selector(::-webkit-scrollbar){#styles{scrollbar-color:#a0528c #0b080c}}
 #styles .sm{flex:none;white-space:nowrap;scroll-snap-align:start}
 .rwrap{position:relative;flex:none}
 .rq{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;font:15px/1 VT323,monospace;color:#150d24;background:#b79cf0;border-radius:50%}
@@ -241,7 +239,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 
    <div class="plate machine" id="machine">
     <div class="mhd"><h2>beat</h2><span class="eng">pick one, then click cells to change it</span></div>
-    <div class="presets"><button class="sm parr" id="pl" aria-label="scroll the beats left" title="more beats">‹</button><div id="styles" role="group" aria-label="beat to start from"></div><button class="sm parr" id="pr" aria-label="scroll the beats right" title="more beats">›</button></div>
+    <div class="presets"><div id="styles" role="group" aria-label="beat to start from"></div></div>
     <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button><span class="sp" style="flex:1"></span><span class="rwrap"><button class="sm" id="reset" aria-describedby="rtip"><span id="rlabel">reset</span><span class="rq" aria-hidden="true">?</span></button><span class="rtip" id="rtip" role="tooltip"></span></span></div>
     <div class="grid" id="grid"></div>
     <div class="ctl">
@@ -704,12 +702,7 @@ $('styles').innerHTML=Object.entries(BEATS).map(([k,b])=>`<button class="sm" dat
 $('styles').onclick=e=>{const b=e.target.closest('button');if(b){saving=false;useBeat(b.dataset.b)}};
 // the row scrolls with the mouse wheel too, and starts with your beat in view
 $('styles').addEventListener('wheel',e=>{const el=$('styles');if(el.scrollWidth>el.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
-requestAnimationFrame(()=>{const b=document.querySelector('#styles .on'),el=$('styles');if(b)el.scrollLeft=Math.max(0,b.offsetLeft-el.offsetLeft-40);edges()});
-// arrows and fades only where there's more to see; an arrow scrolls most of a row's width
-function edges(){const el=$('styles'),l=el.scrollLeft>2,r=el.scrollLeft+el.clientWidth<el.scrollWidth-2;
-  el.classList.toggle('more-l',l);el.classList.toggle('more-r',r);$('pl').disabled=!l;$('pr').disabled=!r}
-$('styles').addEventListener('scroll',edges,{passive:true});addEventListener('resize',edges);
-$('pl').onclick=()=>{const el=$('styles');el.scrollLeft-=el.clientWidth*.7};$('pr').onclick=()=>{const el=$('styles');el.scrollLeft+=el.clientWidth*.7};
+requestAnimationFrame(()=>{const b=document.querySelector('#styles .on'),el=$('styles');if(b)el.scrollLeft=Math.max(0,b.offsetLeft-el.offsetLeft-40)});
 // my beats: five slots. save… then a slot (or shift-click) keeps the beat as it is now; a click loads one
 let saving=false;
 $('saveb').onclick=()=>{saving=!saving;stylesUi();say(saving?'pick a slot to save this beat in.':'')};
