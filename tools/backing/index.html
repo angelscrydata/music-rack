@@ -173,17 +173,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .cbox{display:grid;gap:4px;align-content:start;padding:8px 10px;background:#120c15;border:1px solid #000;box-shadow:inset 0 1px 4px #000,0 1px 0 #ffffff0d}
 .ctop{display:flex;justify-content:space-between;align-items:baseline}
 .ctop .eng{color:#c3a0d2;text-shadow:none;font-size:15px;font-weight:600}
-/* a quiet ? right after the word, that explains on hover or focus */
-.qt{position:relative;display:inline;outline:none;margin-left:2px}
-.qm{font:500 11px/1 "Chakra Petch",sans-serif;color:#6d5f78;vertical-align:super;cursor:help}
-.qt:hover .qm,.qt:focus .qm{color:#c3a0d2}
-.qb{display:none;position:absolute;left:-8px;bottom:calc(100% + 6px);z-index:8;width:min(260px,70vw);padding:8px 10px;font:400 13px/1.4 "Chakra Petch",sans-serif;color:#cbbfd2;text-transform:none;letter-spacing:0;
-  background:#140f17;border:1px solid #2e2632;box-shadow:0 8px 20px #000a}
-.qb b{color:#e6dcf5;font-weight:600}
-.ctop .eng:hover .qb,.qt:focus .qb{display:block}
-.ctop .eng{position:relative;cursor:help}.ctop .eng:hover .qm{color:#c3a0d2}
-.ctop .eng .qt{position:static}.ctop .eng .qb{left:-10px}
-.cbox:last-child .ctop .eng .qb{left:auto;right:-120px}
+
 .ctop output{font:20px/1 VT323,monospace;color:#ffe3f6}
 .ends{display:flex;justify-content:space-between;margin-top:-4px;font:16px/1 VT323,monospace;color:#8a6f85}
 .hint{margin:0;font:13px/1.3 "Chakra Petch",sans-serif;color:#877a8e}
@@ -237,7 +227,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
        <p><b>beats</b>start from one of the beats, then click the grid to change it. Each click goes hit → soft hit → off; soft hits are the quiet ghost notes that make a beat breathe. <i>reset to default</i>, at the right of my beats, puts it back the way it came, with its own kit and swing.</p>
        <p><b>my beats</b>five slots for your own. Press <i>save…</i> then a slot (or shift-click a slot) to keep the beat as it is now, with its kit, swing, feel and tempo; click a slot to load it.</p>
        <p><b>kit</b><i>basic</i> is the plain drums from guitar and bass practice. <i>808</i> is the classic drum machine, made in the browser the way the original made its sounds. <i>studio</i> is real drum hits. <i>lofi</i> is the same hits tuned down, cut short and muffled, with vinyl crackle under them.</p>
-       <p><b>feel</b>0 plays exactly on the grid. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.</p>
+       <p><b>feel</b>how human it plays. 0 plays exactly on the grid. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.</p>
        <p><b>chords</b>pick a key and a progression, one chord a bar, as a soft pad or keys with a bass note. <i>off</i> for drums alone.</p>
        <p><b>swing</b>pushes every second sixteenth (or eighth, if the beat has no sixteenths) late, for a hip hop or shuffle feel.</p>
        <p><b>reverse cymbal</b>swells up to a hit. While the beat plays it's stretched a touch so the hit lands on a beat: hit it on the soundboard and it lands on the next beat it can reach; in a beat row it starts on its cell and lands a whole number of beats later (about as many as it naturally lasts).</p>
@@ -255,12 +245,12 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
     <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button><span class="sp" style="flex:1"></span><span class="rwrap"><button class="sm" id="reset" aria-describedby="rtip"><span id="rlabel">reset</span><span class="rq" aria-hidden="true">?</span></button><span class="rtip" id="rtip" role="tooltip"></span></span></div>
     <div class="grid" id="grid"></div>
     <div class="ctl">
-     <div class="cbox"><div class="ctop"><span class="eng">kit <span class="qt" tabindex="0" aria-label="what is this?"><span class="qm" aria-hidden="true">?</span><span class="qb" role="tooltip" id="kittip"></span></span></span></div>
+     <div class="cbox"><div class="ctop"><span class="eng">kit</span></div>
       <select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option><option value="basic">basic</option></select></div>
-     <div class="cbox"><div class="ctop"><span class="eng">swing <span class="qt" tabindex="0" aria-label="what is this?"><span class="qm" aria-hidden="true">?</span><span class="qb" role="tooltip"><b>swing</b> pushes every other note a little late, so the beat bounces instead of marching. 0 is straight; around 50 to 65 is a hip hop or shuffle groove.</span></span></span><output id="swingv">0%</output></div>
+     <div class="cbox"><div class="ctop"><span class="eng">swing</span><output id="swingv">0%</output></div>
       <input type="range" id="swing" min="0" max="100" value="0" aria-label="swing: straight to bouncy">
       <div class="ends"><span>straight</span><span>bouncy</span></div></div>
-     <div class="cbox"><div class="ctop"><span class="eng">feel <span class="qt" tabindex="0" aria-label="what is this?"><span class="qm" aria-hidden="true">?</span><span class="qb" role="tooltip"><b>feel</b> is how human it plays. 0 is a machine: every hit exactly on time and just as loud. Higher lets hits drift a few milliseconds and vary in loudness, and the snare sits back a touch. 30 to 60 loosens it up without sounding off time.</span></span></span><output id="feelv">50</output></div>
+     <div class="cbox"><div class="ctop"><span class="eng">feel</span><output id="feelv">50</output></div>
       <input type="range" id="feel" min="0" max="100" value="50" aria-label="feel: machine to human">
       <div class="ends"><span>machine</span><span>human</span></div></div>
     </div>
@@ -689,8 +679,6 @@ function ui(){
   $('go').classList.toggle('on',playing);$('go').textContent=playing?'stop':'play';
   $('bpmv').textContent=prefs.bpm;$('tempo').value=prefs.bpm;$('tempov').textContent=prefs.bpm;
   $('swing').value=prefs.swing;$('swingv').textContent=prefs.swing?prefs.swing+'%':'off';$('feel').value=prefs.feel;$('feelv').textContent=prefs.feel?prefs.feel:'off';$('kit').value=prefs.kit;
-  // what each kit is, in the kit's ?, so it takes no room
-  $('kittip').innerHTML='<b>kit</b>: which drum sounds play the beat.'+Object.keys(KITHINT).map(k=>`<br>${k===prefs.kit?'▸ ':''}<b>${KITNAME[k]}</b>: ${KITHINT[k]}`).join('');
   for(const k of ['vDrums','vChords','vPads']){$(k).value=prefs[k];$(k+'v').textContent=prefs[k]}
   $('key').value=prefs.key;$('progsel').value=prefs.prog;$('sound').value=prefs.sound;
   const B=base(),changed=!!prefs.pats[prefs.beat]||(B.kit&&B.kit!==prefs.kit)||(B.swing||0)!==prefs.swing;
