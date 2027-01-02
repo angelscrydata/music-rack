@@ -634,7 +634,17 @@ const inRack=parent!==window;let lastNow='',everPlayed=false;
 // for the vocoder's match backing button: the key, and the chord sounding right now
 window.backingNow=()=>{
   const pr=PROGS[prefs.prog],now=ctx?ctx.currentTime:0,b=queue.length&&queue[0].t<=now?queue[0].bar:bar;
-  return {playing,key:prefs.key,minor:!!pr.minor,chord:pr.bars.length?pr.bars[b%pr.bars.length]:null,name:pr.bars.length?chordName(prefs.key,pr.bars[b%pr.bars.length]):''};
+  const at={playing,key:prefs.key,minor:!!pr.minor,chord:pr.bars.length?pr.bars[b%pr.bars.length]:null,name:pr.bars.length?chordName(prefs.key,pr.bars[b%pr.bars.length]):''};
+  // and when the next bar starts, as the moment it reaches your ears (ms since 1970, the same in every frame), with its chord,
+  // so the vocoder can switch right on it instead of catching up afterwards
+  if(playing&&pr.bars.length){
+    const P=pattern(),L=stepLen();let t=null,nb=null;
+    for(const q of queue)if(q.i===0&&q.t>now){t=q.t;nb=q.bar;break}
+    if(t==null)for(let m=0;m<=P.steps;m++)if((step+m)%P.steps===0){t=nextT+m*L;nb=Math.floor((step+m)/P.steps);break}
+    if(t!=null){const ts=ctx.getOutputTimestamp();const ch=pr.bars[nb%pr.bars.length];
+      at.next={at:performance.timeOrigin+ts.performanceTime+(t-ts.contextTime)*1000,chord:ch,name:chordName(prefs.key,ch)}}
+  }
+  return at;
 };
 const tell=m=>{if(inRack)try{parent.postMessage({unit:'backing',live:playing,...m},location.origin)}catch(e){}};
 function report(){

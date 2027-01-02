@@ -327,10 +327,13 @@ class Harm extends AudioWorkletProcessor{
     this.mk=new Float64Array(512);this.mT=new Float32Array(512);this.mV=new Uint8Array(512);this.mn=0;this.last=-1e9;
     this.v=[];for(let i=0;i<MAXV;i++)this.v.push({f:220,tf:220,g:0,tg:0,p:0,next:-1});
     this.fs=1;this.unv=.3;this.glide=.05;
+    // a chord can come with a time (at, on the audio clock): it waits for that moment, so it lands on backing's bar line
     this.port.onmessage=e=>{const m=e.data;
       if(m.fs!=null)this.fs=m.fs;if(m.glide!=null)this.glide=m.glide;if(m.unv!=null)this.unv=m.unv;
-      if(m.v)for(let i=0;i<MAXV;i++){const s=this.v[i],t=m.v[i];
-        if(t){if(s.g<.02)s.f=t.f;s.tf=t.f;s.tg=t.g;s.p=t.p}else s.tg=0}};
+      if(m.v){if(m.at!=null&&m.at>currentTime)this.pend=m;else{this.pend=null;this.voices(m.v)}}};
+  }
+  voices(v){for(let i=0;i<MAXV;i++){const s=this.v[i],t=v[i];
+        if(t){if(s.g<.02)s.f=t.f;s.tf=t.f;s.tg=t.g;s.p=t.p}else s.tg=0}
   }
   // pitch: normalized autocorrelation on a half-rate copy, first strong peak wins (the McLeod method)
   detect(){
@@ -382,6 +385,7 @@ class Harm extends AudioWorkletProcessor{
   }
   add(p,T,v){const i=this.mn&511;this.mk[i]=p;this.mT[i]=T;this.mV[i]=v;this.mn++;this.last=p}
   process(ins,outs){
+    if(this.pend&&currentTime>=this.pend.at){this.voices(this.pend.v);this.pend=null}
     const inp=ins[0]&&ins[0][0],L=outs[0][0],R=outs[0][1]||L,B=L.length,x=this.x,lp=this.lp,M=this.M,sr=this.sr;
     const a=Math.exp(-2*Math.PI*900/sr),o0=this.w;
     for(let i=0;i<B;i++){
@@ -563,8 +567,8 @@ function voiceList(){
 }
 function applyVoices(){
   if(!nodes)return;
-  const vs=voiceList(),t=ctx.currentTime,gl=prefs.glide/100*.4;
-  if(nodes.harm)nodes.harm.port.postMessage({v:vs.map(v=>({f:v.f,g:v.g,p:v.p})),glide:gl,fs:Math.pow(2,(prefs.formant-50)/50*.5)});
+  const vs=voiceList(),later=switchAt>ctx.currentTime,t=later?switchAt:ctx.currentTime,gl=prefs.glide/100*.4;
+  if(nodes.harm)nodes.harm.port.postMessage({v:vs.map(v=>({f:v.f,g:v.g,p:v.p})),glide:gl,fs:Math.pow(2,(prefs.formant-50)/50*.5),at:later?switchAt:null});
   // vocoder carrier: the same notes on saws
   nodes.synths.forEach((s,i)=>{
     const v=vs[i];
@@ -589,11 +593,15 @@ function applyLevels(){
 }
 const applyAll=()=>{applyLevels();applyVoices()};
 
-function play(deg,sev,src){
+// when a chord switch is waiting for backing's bar line: its time on this page's audio clock
+let switchAt=0;
+function play(deg,sev,src,at){
   if(src!=='match')stopFollow();
+  switchAt=at||0;
   const p=chordOf(deg,sev),v=voiceChord(p);
   cur={deg,sev,p,up:v.up,bass:v.bass,src};
-  chordUi();applyAll();
+  if(at&&ctx)setTimeout(chordUi,Math.max(0,(at-ctx.currentTime)*1000));else chordUi();
+  applyAll();
   // the piano preview is for picking chords by hand with the mic off; matching backing only sets the chord, for your voice
   if(!ctx){if(src!=='match')preview();else say(`${chordName(p)}: turn the mic on and sing to hear it.`);return}
   else if(sungRecently())say(`${chordName(p)} · ${ROMAN[prefs.mode][deg]}${sev?'7':''} of ${pcName(prefs.root)} ${prefs.mode}`);
@@ -638,12 +646,22 @@ if(parent!==window)$('match').hidden=false;
 let follow=0,lastSay='';
 function matchUi(){$('match').classList.toggle('on',!!follow);$('match').setAttribute('aria-pressed',!!follow)}
 function stopFollow(){if(!follow)return;clearInterval(follow);follow=0;matchUi()}
+let queued=null;
 function followTick(){
   const B=backingNow();if(!B||!B.playing)return;
   const mode=B.minor?'minor':'major';
-  if(prefs.root!==B.key||prefs.mode!==mode){prefs.root=B.key;prefs.mode=mode;save();cur=null;relabel()}
+  if(prefs.root!==B.key||prefs.mode!==mode){prefs.root=B.key;prefs.mode=mode;save();cur=null;queued=null;relabel()}
+  const degOf=ch=>ch?SCALE[prefs.mode].indexOf(ch[0]):-1;
+  // the next bar's chord, sent ahead with the moment it reaches your ears, so it switches right on the bar line
+  const N=B.next&&{...B.next,at:B.next.at-performance.timeOrigin};   // onto this frame's clock
+  if(N&&ctx&&N.at-performance.now()<120&&(!queued||Math.abs(queued-N.at)>5)){
+    const d=degOf(N.chord);queued=N.at;
+    if(d>=0&&!(cur&&cur.deg===d&&!cur.sev)){const ts=ctx.getOutputTimestamp();play(d,false,'match',ts.contextTime+(N.at-ts.performanceTime)/1000)}
+    return;
+  }
+  if(queued&&performance.now()<queued+60)return;   // a switch is on its way: don't undo it
   if(!B.chord){if(cur&&cur.src==='match')release();return}
-  const deg=SCALE[prefs.mode].indexOf(B.chord[0]);
+  const deg=degOf(B.chord);
   if(deg<0){if(lastSay!==B.name){lastSay=B.name;say(`${B.name} isn't one of the chords in ${pcName(B.key)} ${prefs.mode}, so it keeps the last one.`)}return}
   if(!cur||cur.deg!==deg||cur.sev)play(deg,false,'match');
 }
