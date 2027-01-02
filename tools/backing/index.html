@@ -124,7 +124,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .mhd h2{font-size:22px;margin-right:6px}
 /* the beats: one row that scrolls sideways, reset at its end */
 .presets{display:flex;gap:6px;align-items:center}
-#styles{flex:1;display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:auto;scrollbar-color:#a0528c #0b080c;scroll-snap-type:x proximity;scroll-behavior:smooth}
+#styles{flex:1;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px 0 14px;scrollbar-width:auto;scrollbar-color:#a0528c #0b080c;scroll-snap-type:x proximity;scroll-behavior:smooth}
 #styles::-webkit-scrollbar{height:8px}#styles::-webkit-scrollbar-track{background:#0b080c}#styles::-webkit-scrollbar-thumb{background:#a0528c}#styles::-webkit-scrollbar-thumb:hover{background:#d47bb9}
 /* where more beats hide past an edge, that edge fades out and its arrow shows */
 #styles.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
