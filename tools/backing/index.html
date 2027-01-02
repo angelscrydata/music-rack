@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/keep.js"></script>
+<script src="/tips.js" defer></script>
 <script src="/rack-mic.js"></script>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -171,7 +172,16 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 @media(max-width:640px){.ctl{grid-template-columns:minmax(0,1fr)}}
 .cbox{display:grid;gap:4px;align-content:start;padding:8px 10px;background:#120c15;border:1px solid #000;box-shadow:inset 0 1px 4px #000,0 1px 0 #ffffff0d}
 .ctop{display:flex;justify-content:space-between;align-items:baseline}
-.ctop .eng{color:#c3a0d2;text-shadow:none;font-size:15px;font-weight:600}
+.ctop .eng{color:#c3a0d2;text-shadow:none;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+/* a ? that explains, on hover or focus (plain title tooltips don't show everywhere) */
+.qt{position:relative;display:inline-grid;outline:none}
+.qm{display:inline-grid;place-items:center;width:16px;height:16px;font:15px/1 VT323,monospace;color:#150d24;background:#8d7f96;border-radius:50%;cursor:help}
+.qt:hover .qm,.qt:focus .qm{background:#d4bcff}
+.qb{display:none;position:absolute;left:-8px;bottom:calc(100% + 8px);z-index:8;width:min(300px,70vw);padding:10px 12px;font:400 14px/1.4 "Chakra Petch",sans-serif;color:#e6dcf5;text-transform:none;letter-spacing:0;
+  background:#161020;border:1px solid #4a3a72;box-shadow:0 12px 30px #000c}
+.qb b{color:#d4bcff;font-weight:600}
+.qt:hover .qb,.qt:focus .qb,.qt:focus-within .qb{display:block}
+.cbox:last-child .qb{left:auto;right:-60px}
 .ctop output{font:20px/1 VT323,monospace;color:#ffe3f6}
 .ends{display:flex;justify-content:space-between;margin-top:-4px;font:16px/1 VT323,monospace;color:#8a6f85}
 .hint{margin:0;font:13px/1.3 "Chakra Petch",sans-serif;color:#877a8e}
@@ -243,12 +253,12 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
     <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button><span class="sp" style="flex:1"></span><span class="rwrap"><button class="sm" id="reset" aria-describedby="rtip"><span id="rlabel">reset</span><span class="rq" aria-hidden="true">?</span></button><span class="rtip" id="rtip" role="tooltip"></span></span></div>
     <div class="grid" id="grid"></div>
     <div class="ctl">
-     <div class="cbox" id="kitbox" title="which drum sounds play the beat"><div class="ctop"><span class="eng">kit</span></div>
+     <div class="cbox"><div class="ctop"><span class="eng">kit <span class="qt" tabindex="0" aria-label="what is this?"><span class="qm" aria-hidden="true">?</span><span class="qb" role="tooltip" id="kittip"></span></span></span></div>
       <select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option><option value="basic">basic</option></select></div>
-     <div class="cbox" title="swing: pushes every other note a little late, so the beat bounces instead of marching. 0 is straight; around 50 to 65 is a hip hop or shuffle groove"><div class="ctop"><span class="eng">swing</span><output id="swingv">0%</output></div>
+     <div class="cbox"><div class="ctop"><span class="eng">swing <span class="qt" tabindex="0" aria-label="what is this?"><span class="qm" aria-hidden="true">?</span><span class="qb" role="tooltip"><b>swing</b> pushes every other note a little late, so the beat bounces instead of marching. 0 is straight; around 50 to 65 is a hip hop or shuffle groove.</span></span></span><output id="swingv">0%</output></div>
       <input type="range" id="swing" min="0" max="100" value="0" aria-label="swing: straight to bouncy">
       <div class="ends"><span>straight</span><span>bouncy</span></div></div>
-     <div class="cbox" title="feel: how human it plays. 0 is a machine: every hit exactly on time and just as loud. Higher lets hits drift a few milliseconds and vary in loudness, and the snare sits back a touch"><div class="ctop"><span class="eng">feel</span><output id="feelv">50</output></div>
+     <div class="cbox"><div class="ctop"><span class="eng">feel <span class="qt" tabindex="0" aria-label="what is this?"><span class="qm" aria-hidden="true">?</span><span class="qb" role="tooltip"><b>feel</b> is how human it plays. 0 is a machine: every hit exactly on time and just as loud. Higher lets hits drift a few milliseconds and vary in loudness, and the snare sits back a touch. 30 to 60 loosens it up without sounding off time.</span></span></span><output id="feelv">50</output></div>
       <input type="range" id="feel" min="0" max="100" value="50" aria-label="feel: machine to human">
       <div class="ends"><span>machine</span><span>human</span></div></div>
     </div>
@@ -677,8 +687,8 @@ function ui(){
   $('go').classList.toggle('on',playing);$('go').textContent=playing?'stop':'play';
   $('bpmv').textContent=prefs.bpm;$('tempo').value=prefs.bpm;$('tempov').textContent=prefs.bpm;
   $('swing').value=prefs.swing;$('swingv').textContent=prefs.swing?prefs.swing+'%':'off';$('feel').value=prefs.feel;$('feelv').textContent=prefs.feel?prefs.feel:'off';$('kit').value=prefs.kit;
-  // what the kit is: on hover, so it takes no room
-  $('kitbox').title=`${KITNAME[prefs.kit]}: ${KITHINT[prefs.kit]||''}.\nOthers: `+Object.keys(KITHINT).filter(k=>k!==prefs.kit).map(k=>`${KITNAME[k]}, ${KITHINT[k]}`).join('; ');
+  // what each kit is, in the kit's ?, so it takes no room
+  $('kittip').innerHTML='<b>kit</b>: which drum sounds play the beat.'+Object.keys(KITHINT).map(k=>`<br>${k===prefs.kit?'▸ ':''}<b>${KITNAME[k]}</b>: ${KITHINT[k]}`).join('');
   for(const k of ['vDrums','vChords','vPads']){$(k).value=prefs[k];$(k+'v').textContent=prefs[k]}
   $('key').value=prefs.key;$('progsel').value=prefs.prog;$('sound').value=prefs.sound;
   const B=base(),changed=!!prefs.pats[prefs.beat]||(B.kit&&B.kit!==prefs.kit)||(B.swing||0)!==prefs.swing;
