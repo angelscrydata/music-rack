@@ -202,6 +202,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
        <p><b>hold</b>on: a chord keeps playing until you pick another or click it again. Off: it plays only while you hold the key or the mouse button, like a piano.</p>
        <p><b>headphones</b>wear them. The mic would hear the harmony coming out of the speakers and feed it back in. With a laptop's own mic and no headphones, it starts muted.</p>
        <p><b>delay</b>the harmony voices trail your voice by about two of its cycles (around 10 ms for most voices), the time it takes to hear what note you're on.</p>
+       <p><b>match backing</b>in the rack, while backing plays: takes backing's key and plays the chord it's on right now. Press it again when backing moves to the next chord.</p>
        <p><b>mic off</b>clicking a chord plays it on a soft piano, so you can learn the chords before you sing.</p>
       </div>
      </details>
@@ -216,6 +217,7 @@ kbd{font:18px/1 VT323,monospace;color:#ffe3f6;padding:0 4px;border:1px solid #4a
      <button class="sm" id="sev" title="play 7th chords (or hold shift)">7ths</button>
      <button class="sm" id="bass" title="add the chord's root an octave below">low note</button>
      <button class="sm" id="latch" title="on: a chord keeps playing until you pick another. off: only while held">hold</button>
+     <button class="sm" id="match" hidden title="while backing plays: take its key and play the chord it's on">match backing</button>
     </div>
     <div class="pads" id="pads"></div>
     <div class="piano" id="piano" aria-hidden="true"></div>
@@ -627,6 +629,19 @@ function keyUi(){
 }
 const relabel=()=>{prevUp=null;const was=cur;keyUi();renderPads();renderPiano();if(was){cur=null;play(was.deg,was.sev,was.src)}};
 $('root').onchange=e=>{prefs.root=+e.target.value;save();relabel()};
+// match backing (in the rack): take backing's key, and play the chord it's on right now
+function backingNow(){try{const f=parent.document.querySelector('iframe[src="tools/backing/"]');return f&&f.contentWindow.backingNow?f.contentWindow.backingNow():null}catch(e){return null}}
+if(parent!==window)$('match').hidden=false;
+$('match').onclick=()=>{
+  const B=backingNow();
+  if(!B||!B.playing)return say('start backing first, then press match backing.');
+  prefs.root=B.key;prefs.mode=B.minor?'minor':'major';save();relabel();
+  if(!B.chord)return say(`key set to ${pcName(B.key)} ${prefs.mode}. backing has no chords on.`);
+  // backing's chord is a step up from its key; find it in this key's scale (a drone or a blues chord lands on its root)
+  const iv=B.chord[0],deg=SCALE[prefs.mode].indexOf(iv);
+  if(deg<0)return say(`key set to ${pcName(B.key)} ${prefs.mode}; ${B.name} isn't one of its chords.`);
+  play(deg,false,'match');
+};
 $('mode').onchange=e=>{prefs.mode=e.target.value;save();relabel()};
 $('reg').onchange=e=>{prefs.reg=e.target.value;save();relabel()};
 $('sev').onclick=()=>{prefs.sev=!prefs.sev;save();relabel()};

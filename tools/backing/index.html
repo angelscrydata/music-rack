@@ -631,6 +631,11 @@ function stop(){
 // so its now-playing bar can show the beat and chords from any unit: the beat squeezed to three lanes (kick; snare,
 // clap and rim; hats, shaker and soundboard rows) and the chords, plus each step just before it sounds
 const inRack=parent!==window;let lastNow='',everPlayed=false;
+// for the vocoder's match backing button: the key, and the chord sounding right now
+window.backingNow=()=>{
+  const pr=PROGS[prefs.prog],now=ctx?ctx.currentTime:0,b=queue.length&&queue[0].t<=now?queue[0].bar:bar;
+  return {playing,key:prefs.key,minor:!!pr.minor,chord:pr.bars.length?pr.bars[b%pr.bars.length]:null,name:pr.bars.length?chordName(prefs.key,pr.bars[b%pr.bars.length]):''};
+};
 const tell=m=>{if(inRack)try{parent.postMessage({unit:'backing',live:playing,...m},location.origin)}catch(e){}};
 function report(){
   if(!inRack)return;if(playing)everPlayed=true;
