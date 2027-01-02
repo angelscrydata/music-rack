@@ -169,7 +169,10 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .linfo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:20px/1.1 VT323,monospace;color:#c3a0d2;padding:6px 10px;background:var(--lcd);border:1px solid #000;box-shadow:inset 0 1px 6px #000}
 .linfo .sm{min-height:26px}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px}
-.ctl .knob{grid-template-columns:48px minmax(0,1fr) 40px}
+.ctl .knob{grid-template-columns:48px minmax(0,1fr) 44px}
+.cbox{display:grid;gap:2px;align-content:start}
+.ends{display:flex;justify-content:space-between;margin:-4px 44px 0 56px;font:16px/1 VT323,monospace;color:#8a6f85}
+.hint{margin:0 0 0 56px;font:13px/1.3 "Chakra Petch",sans-serif;color:#877a8e}
 .slots{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #slots{display:flex;gap:4px;flex-wrap:wrap}
 #slots .sm{min-width:42px}
@@ -238,9 +241,12 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
     <div class="slots"><span class="eng">my beats</span><div id="slots"></div><button class="sm" id="saveb" title="save this beat: press, then pick a slot (or shift-click a slot)">save…</button><span class="sp" style="flex:1"></span><span class="rwrap"><button class="sm" id="reset" aria-describedby="rtip"><span id="rlabel">reset</span><span class="rq" aria-hidden="true">?</span></button><span class="rtip" id="rtip" role="tooltip"></span></span></div>
     <div class="grid" id="grid"></div>
     <div class="ctl">
-     <div class="knob"><span class="eng">kit</span><select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option><option value="basic">basic</option></select><span></span></div>
-     <div class="knob"><span class="eng">swing</span><input type="range" id="swing" min="0" max="100" value="0" aria-label="swing"><output id="swingv">0%</output></div>
-     <div class="knob"><span class="eng">feel</span><input type="range" id="feel" min="0" max="100" value="50" aria-label="feel: how loose and human it plays"><output id="feelv">50</output></div>
+     <div class="cbox" title="which drum sounds play the beat"><div class="knob"><span class="eng">kit</span><select id="kit" aria-label="drum kit"><option value="808">808</option><option value="studio">studio</option><option value="lofi">lofi</option><option value="basic">basic</option></select><span></span></div>
+      <p class="hint" id="kithint"></p></div>
+     <div class="cbox" title="swing: pushes every other note a little late, so the beat bounces instead of marching. 0 is straight; around 50 to 65 is a hip hop or shuffle groove"><div class="knob"><span class="eng">swing</span><input type="range" id="swing" min="0" max="100" value="0" aria-label="swing: straight to bouncy"><output id="swingv">0%</output></div>
+      <div class="ends"><span>straight</span><span>bouncy</span></div><p class="hint">pushes every other note late, for a groove</p></div>
+     <div class="cbox" title="feel: how human it plays. 0 is a machine: every hit exactly on time and just as loud. Higher lets hits drift a few milliseconds and vary in loudness, and the snare sits back a touch"><div class="knob"><span class="eng">feel</span><input type="range" id="feel" min="0" max="100" value="50" aria-label="feel: machine to human"><output id="feelv">50</output></div>
+      <div class="ends"><span>machine</span><span>human</span></div><p class="hint">how loose the timing and loudness are</p></div>
     </div>
     <div class="linfo" id="linfo"></div>
     <div class="chordrow">
@@ -290,6 +296,7 @@ const BEATS={
   shuffle:{name:'shuffle',kit:'studio',bpm:90,steps:12,per:3,rows:{kick:'x-----x-----',snare:'---x-----x--',hat:'x-ox-ox-ox-o'}},
   waltz:{name:'waltz (3/4)',kit:'studio',bpm:90,steps:12,per:4,rows:{kick:'x-----------',rim:'----x---x---',hat:'x---x---x---'}},
 };
+const KITHINT={'808':'the classic drum machine: booming kick, snappy clap',studio:'real drums, recorded',lofi:'real drums, muffled and dusty, with crackle',basic:'the plain drums from guitar and bass practice'};
 const KITNAME={'808':'808',studio:'studio',lofi:'lofi',basic:'basic'};
 const NSLOT=5;
 // the grid's sampled sounds: real one-shot hits (the studio and lofi kits, and the click)
@@ -665,7 +672,8 @@ function progUi(){
 function ui(){
   $('go').classList.toggle('on',playing);$('go').textContent=playing?'stop':'play';
   $('bpmv').textContent=prefs.bpm;$('tempo').value=prefs.bpm;$('tempov').textContent=prefs.bpm;
-  $('swing').value=prefs.swing;$('swingv').textContent=prefs.swing+'%';$('feel').value=prefs.feel;$('feelv').textContent=prefs.feel;$('kit').value=prefs.kit;
+  $('swing').value=prefs.swing;$('swingv').textContent=prefs.swing?prefs.swing+'%':'off';$('feel').value=prefs.feel;$('feelv').textContent=prefs.feel?prefs.feel:'off';$('kit').value=prefs.kit;
+  $('kithint').textContent=KITHINT[prefs.kit]||'';
   for(const k of ['vDrums','vChords','vPads']){$(k).value=prefs[k];$(k+'v').textContent=prefs[k]}
   $('key').value=prefs.key;$('progsel').value=prefs.prog;$('sound').value=prefs.sound;
   const B=base(),changed=!!prefs.pats[prefs.beat]||(B.kit&&B.kit!==prefs.kit)||(B.swing||0)!==prefs.swing;
