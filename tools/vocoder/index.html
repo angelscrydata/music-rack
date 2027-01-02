@@ -594,7 +594,8 @@ function play(deg,sev,src){
   const p=chordOf(deg,sev),v=voiceChord(p);
   cur={deg,sev,p,up:v.up,bass:v.bass,src};
   chordUi();applyAll();
-  if(!ctx)preview();
+  // the piano preview is for picking chords by hand with the mic off; matching backing only sets the chord, for your voice
+  if(!ctx){if(src!=='match')preview();else say(`${chordName(p)}: turn the mic on and sing to hear it.`);return}
   else if(sungRecently())say(`${chordName(p)} · ${ROMAN[prefs.mode][deg]}${sev?'7':''} of ${pcName(prefs.root)} ${prefs.mode}`);
   else say(prefs.engine==='harm'?`${chordName(p)}: sing any note and it becomes the chord.`:`${chordName(p)}: sing, talk or whisper.`);
 }
