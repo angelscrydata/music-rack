@@ -172,16 +172,18 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 @media(max-width:640px){.ctl{grid-template-columns:minmax(0,1fr)}}
 .cbox{display:grid;gap:4px;align-content:start;padding:8px 10px;background:#120c15;border:1px solid #000;box-shadow:inset 0 1px 4px #000,0 1px 0 #ffffff0d}
 .ctop{display:flex;justify-content:space-between;align-items:baseline}
-.ctop .eng{color:#c3a0d2;text-shadow:none;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
-/* a ? that explains, on hover or focus (plain title tooltips don't show everywhere) */
-.qt{position:relative;display:inline-grid;outline:none}
-.qm{display:inline-grid;place-items:center;width:16px;height:16px;font:15px/1 VT323,monospace;color:#150d24;background:#8d7f96;border-radius:50%;cursor:help}
-.qt:hover .qm,.qt:focus .qm{background:#d4bcff}
-.qb{display:none;position:absolute;left:-8px;bottom:calc(100% + 8px);z-index:8;width:min(300px,70vw);padding:10px 12px;font:400 14px/1.4 "Chakra Petch",sans-serif;color:#e6dcf5;text-transform:none;letter-spacing:0;
-  background:#161020;border:1px solid #4a3a72;box-shadow:0 12px 30px #000c}
-.qb b{color:#d4bcff;font-weight:600}
-.qt:hover .qb,.qt:focus .qb,.qt:focus-within .qb{display:block}
-.cbox:last-child .qb{left:auto;right:-60px}
+.ctop .eng{color:#c3a0d2;text-shadow:none;font-size:15px;font-weight:600}
+/* a quiet ? right after the word, that explains on hover or focus */
+.qt{position:relative;display:inline;outline:none;margin-left:2px}
+.qm{font:500 11px/1 "Chakra Petch",sans-serif;color:#6d5f78;vertical-align:super;cursor:help}
+.qt:hover .qm,.qt:focus .qm{color:#c3a0d2}
+.qb{display:none;position:absolute;left:-8px;bottom:calc(100% + 6px);z-index:8;width:min(260px,70vw);padding:8px 10px;font:400 13px/1.4 "Chakra Petch",sans-serif;color:#cbbfd2;text-transform:none;letter-spacing:0;
+  background:#140f17;border:1px solid #2e2632;box-shadow:0 8px 20px #000a}
+.qb b{color:#e6dcf5;font-weight:600}
+.ctop .eng:hover .qb,.qt:focus .qb{display:block}
+.ctop .eng{position:relative;cursor:help}.ctop .eng:hover .qm{color:#c3a0d2}
+.ctop .eng .qt{position:static}.ctop .eng .qb{left:-10px}
+.cbox:last-child .ctop .eng .qb{left:auto;right:-120px}
 .ctop output{font:20px/1 VT323,monospace;color:#ffe3f6}
 .ends{display:flex;justify-content:space-between;margin-top:-4px;font:16px/1 VT323,monospace;color:#8a6f85}
 .hint{margin:0;font:13px/1.3 "Chakra Petch",sans-serif;color:#877a8e}
@@ -231,7 +233,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
      <span class="sp"></span>
      <details class="how"><summary>tips</summary>
       <div class="tips">
-       <p><b>what it's for</b>something to sing over: a click, a drum beat, and chords in a key if you want them. Start it, then go to the mic channel or vocoder: it keeps playing.</p>
+       <p><b>what it's for</b>something to sing or noodle over: a click, a drum beat, and chords in a key if you want them. Start it, then go to the mic channel or vocoder: it keeps playing.</p>
        <p><b>beats</b>start from one of the beats, then click the grid to change it. Each click goes hit → soft hit → off; soft hits are the quiet ghost notes that make a beat breathe. <i>reset to default</i>, at the right of my beats, puts it back the way it came, with its own kit and swing.</p>
        <p><b>my beats</b>five slots for your own. Press <i>save…</i> then a slot (or shift-click a slot) to keep the beat as it is now, with its kit, swing, feel and tempo; click a slot to load it.</p>
        <p><b>kit</b><i>basic</i> is the plain drums from guitar and bass practice. <i>808</i> is the classic drum machine, made in the browser the way the original made its sounds. <i>studio</i> is real drum hits. <i>lofi</i> is the same hits tuned down, cut short and muffled, with vinyl crackle under them.</p>
