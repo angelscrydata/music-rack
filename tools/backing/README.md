@@ -1,6 +1,6 @@
 # backing `bk-01`
 
-Something to sing over: a click, drum beats, chords in a key and a soundboard. Part of [music rack](../../README.md).
+Something to sing or noodle over: a click, drum beats, chords in a key and a soundboard. Part of [music rack](../../README.md).
 
 It runs entirely in your browser. Nothing is uploaded.
 

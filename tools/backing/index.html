@@ -327,8 +327,10 @@ const chordNotes=(K,b)=>{const r=48+((K+b[0])%12),q=b[1];   // around C3 to C4, 
   const iv=q==='m'?[0,3,7,12]:q==='7'?[0,4,7,10]:q==='5'?[0,7,12]:[0,4,7,12];return iv.map(i=>r+i)};
 
 /* ---------- soundboard ---------- */
-const PADS=[['horn','air horn'],['crash','crash'],['tss','ba dum tss'],['scratch','scratch'],['laser','laser'],['cowbell','cowbell'],
-  ['whoosh','whoosh'],['drop','sub drop'],['clap','clap'],['gong','gong'],['rewind','rewind'],['revcym','reverse cymbal']];
+// small hits for beats first, then build-ups and transitions, then the silly ones
+const PADS=[['clap','clap'],['cowbell','cowbell'],['scratch','scratch'],['crash','crash'],
+  ['revcym','reverse cymbal'],['whoosh','whoosh'],['drop','sub drop'],['rewind','rewind'],
+  ['laser','laser'],['tss','ba dum tss'],['horn','air horn'],['gong','gong']];
 const PADKEYS=['1','2','3','4','5','6','7','8','9','0','-','='];
 
 /* ---------- saved settings ---------- */
