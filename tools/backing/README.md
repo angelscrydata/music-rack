@@ -33,7 +33,7 @@ Twelve one-off sounds, played the moment you hit them: click or use <kbd>1</kbd>
 - **air horn**: [Airhorn](https://freesound.org/people/jacksonacademyashmore/sounds/414208/) by jacksonacademyashmore
 - **crash**: [Cymbal.aif](https://freesound.org/people/irjames/sounds/78513/) by irjames
 - **ba dum tss**: [Ryan_Cheesy_Rimshot.flac](https://freesound.org/people/Babij/sounds/115813/) by Babij
-- **scratch**: [Vinyl Scratch](https://freesound.org/people/ChuckChuckGoof/sounds/668909/) by ChuckChuckGoof
+- **scratch**: [Scratch 4x](https://freesound.org/people/LiftPizzas/sounds/610676/) by LiftPizzas (its first burst)
 - **laser**: [blaster shot single 5.wav](https://freesound.org/people/MikeE63/sounds/466867/) by MikeE63
 - **cowbell**: [Cowbell2.wav](https://freesound.org/people/Neotone/sounds/75339/) by Neotone
 - **whoosh**: [Whoosh](https://freesound.org/people/qubodup/sounds/60013/) by qubodup
