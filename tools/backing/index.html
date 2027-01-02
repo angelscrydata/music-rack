@@ -143,13 +143,13 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 #reset:not(:disabled):hover{background:#221538;color:#efe6ff}
 #reset:not(:disabled){box-shadow:inset 0 0 10px #8a4dff33}
 .grid{display:grid;gap:3px;padding:8px;background:#0b080c;border:1px solid #000;box-shadow:inset 0 2px 10px #000,0 1px 0 #ffffff0d}
-.grow{display:grid;grid-template-columns:64px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center}
+.grow{display:grid;grid-template-columns:64px 16px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center}
 .grow>span{font:18px/1 VT323,monospace;color:#8a6f85}
 /* a row's name mutes it; its hits stay put */
 .grow>.rlab{all:unset;box-sizing:border-box;font:18px/1 VT323,monospace;color:#8a6f85;cursor:pointer;padding:2px 0}
 .grow>.rlab:hover{color:#ff9ee0}.grow>.rlab:focus-visible{outline:2px solid #ff8fd8;outline-offset:2px}
 .grow.muted>.rlab{color:#4d3f55;text-decoration:line-through}
-.grow.muted>button:not(.rlab){opacity:.3}
+.grow.muted>button:not(.rlab):not(.mt){opacity:.3}
 .cell{min-height:26px;padding:0;background:#1d1720;border:0;box-shadow:inset 0 1px 0 #ffffff0d}
 .cell.b{background:#271e2b}
 .cell.x{background:#c06aa6;box-shadow:0 0 6px #ff3fb866}
@@ -158,11 +158,14 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .cell.x.now{background:#fff;box-shadow:0 0 10px #ff8fd8}
 .cell:hover{background:#3a2442}
 .xl{display:flex;gap:2px;min-width:0}.xl select{flex:1;min-width:0;font-size:16px;min-height:26px;padding:0 14px 0 3px;background-position:right 3px center;text-overflow:ellipsis}
-.xmute.on{color:#150d24;background:#ff8fd8}
+.mt{all:unset;box-sizing:border-box;display:grid;place-items:center;width:16px;height:22px;color:#4a3d52;cursor:pointer}
+.mt svg{width:13px;height:13px}
+.mt:hover{color:#c690b6}.mt:focus-visible{outline:2px solid #ff8fd8;outline-offset:1px}
+.grow.muted .mt{color:#ff8fd8}
 .grow.muted .xl select{opacity:.45;text-decoration:line-through}
-.xdel,.xmute{flex:none;min-height:26px;padding:0 4px;font:18px/1 VT323,monospace;color:#8a6f85;background:#1a0b1f;border-width:1px}
-.grow:has(.xl){grid-template-columns:118px repeat(var(--n),minmax(0,1fr))}
-.grid:has(.xl) .grow{grid-template-columns:118px repeat(var(--n),minmax(0,1fr))}
+.xdel{flex:none;min-height:26px;padding:0 4px;font:18px/1 VT323,monospace;color:#8a6f85;background:#1a0b1f;border-width:1px}
+.grow:has(.xl){grid-template-columns:118px 16px repeat(var(--n),minmax(0,1fr))}
+.grid:has(.xl) .grow{grid-template-columns:118px 16px repeat(var(--n),minmax(0,1fr))}
 .addrow{display:flex!important;gap:10px;align-items:center;padding:4px 0}
 .addrow .eng{color:#6a4f66;text-shadow:none}
 .drop{outline:2px dashed var(--sun);outline-offset:2px;background:#2a153044}
@@ -231,7 +234,7 @@ input[type=range]:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
      <details class="how"><summary>tips</summary>
       <div class="tips">
        <p><b>what it's for</b>something to sing or noodle over: a click, a drum beat, and chords in a key if you want them. Start it, then go to the mic channel or vocoder: it keeps playing.</p>
-       <p><b>beats</b>start from one of the beats, then click the grid to change it. Each click goes hit → soft hit → off; soft hits are quiet ghost notes. Click a row's name (kick, snare…) to mute it, or the <i>m</i> on a soundboard row; click again to bring it back, hits and all. <i>reset to default</i>, at the right of my beats, puts it back the way it came, with its own kit and swing.</p>
+       <p><b>beats</b>start from one of the beats, then click the grid to change it. Each click goes hit → soft hit → off; soft hits are quiet ghost notes. Click a row's name (kick, snare…) to mute it, or the speaker next to any row; click again to bring it back, hits and all. <i>reset to default</i>, at the right of my beats, puts it back the way it came, with its own kit and swing.</p>
        <p><b>my beats</b>five slots for your own. Press <i>save…</i> then a slot (or shift-click a slot) to keep the beat as it is now, with its kit, swing, feel and tempo; click a slot to load it.</p>
        <p><b>kit</b><i>basic</i> is the plain drums from guitar and bass practice. <i>808</i> is the classic drum machine, synthesized. <i>studio</i> is real drum hits. <i>lofi</i> is the same hits tuned down, cut short and muffled, with vinyl crackle under them.</p>
        <p><b>feel</b>how human it plays. 0 plays exactly on the grid. Turn it up and the hits drift a few milliseconds and change loudness like a person playing, and the snare sits back a little.</p>
@@ -338,6 +341,10 @@ const chordNotes=(K,b)=>{const r=48+((K+b[0])%12),q=b[1];   // around C3 to C4, 
 const PADS=[['clap','clap'],['cowbell','cowbell'],['scratch','scratch'],['crash','crash'],
   ['revcym','reverse cymbal'],['whoosh','whoosh'],['drop','sub drop'],['rewind','rewind'],
   ['laser','laser'],['tss','ba dum tss'],['horn','air horn'],['gong','gong']];
+// speaker on / off, for each row's mute
+const SPK_ON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6 6 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const SPK_OFF='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const muteBtn=(key,label)=>`<button class="mt" data-m="${key}" aria-pressed="${muted.has(key)}" title="${muted.has(key)?'unmute':'mute'} ${label} (its hits stay)">${muted.has(key)?SPK_OFF:SPK_ON}</button>`;
 const PADKEYS=['1','2','3','4','5','6','7','8','9','0','-','='];
 
 /* ---------- saved settings ---------- */
@@ -682,8 +689,8 @@ const cells=(s,row,label,P)=>[...s].map((c,i)=>`<button class="cell${i%P.per===0
 function grid(){
   const P=pattern();
   const padOpts=k=>`<option value="">drop a sound…</option>`+PADS.map(([p,n])=>`<option value="${p}"${p===k?' selected':''}>${n}</option>`).join('');
-  $('grid').innerHTML=ROWS.map(([r,label])=>`<div class="grow${muted.has(r)?' muted':''}" style="--n:${P.steps}"><button class="rlab" data-m="${r}" aria-pressed="${muted.has(r)}" title="${muted.has(r)?'unmute':'mute'} ${label} (its hits stay)">${label}</button>${cells(P.rows[r],r,label,P)}</div>`).join('')+
-    P.extra.map((x,j)=>`<div class="grow xrow${muted.has('x'+j)?' muted':''}" style="--n:${P.steps}" data-x="${j}"><span class="xl"><select data-x="${j}" aria-label="sound for extra row ${j+1}">${padOpts(x.k)}</select><button class="xmute${muted.has('x'+j)?' on':''}" data-x="${j}" aria-pressed="${muted.has('x'+j)}" title="${muted.has('x'+j)?'unmute':'mute'} this row (its hits stay)">m</button><button class="xdel" data-x="${j}" title="take this row out" aria-label="take out extra row ${j+1}">×</button></span>${cells(x.s,'x'+j,x.k||'extra row '+(j+1),P)}</div>`).join('')+
+  $('grid').innerHTML=ROWS.map(([r,label])=>`<div class="grow${muted.has(r)?' muted':''}" style="--n:${P.steps}"><button class="rlab" data-m="${r}" aria-pressed="${muted.has(r)}" title="${muted.has(r)?'unmute':'mute'} ${label} (its hits stay)">${label}</button>${muteBtn(r,label)}${cells(P.rows[r],r,label,P)}</div>`).join('')+
+    P.extra.map((x,j)=>`<div class="grow xrow${muted.has('x'+j)?' muted':''}" style="--n:${P.steps}" data-x="${j}"><span class="xl"><select data-x="${j}" aria-label="sound for extra row ${j+1}">${padOpts(x.k)}</select><button class="xdel" data-x="${j}" title="take this row out" aria-label="take out extra row ${j+1}">×</button></span>${muteBtn('x'+j,x.k?PADS.find(p=>p[0]===x.k)[1]:'this row')}${cells(x.s,'x'+j,x.k||'extra row '+(j+1),P)}</div>`).join('')+
     (P.extra.length<3?`<div class="grow addrow" style="--n:${P.steps}"><button class="sm" id="addrow" title="a row that plays a soundboard sound: drag a sound from the soundboard onto it">+ row</button><span class="eng">drag a soundboard sound here to put it in the beat</span></div>`:'');
   $('beats').innerHTML='<i></i>'.repeat(P.steps/P.per);
 }
@@ -748,9 +755,8 @@ $('slots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+
 // a cell goes hit → soft hit → off; a new hit plays, so you hear what you added
 const NEXT={'-':'x',x:'o',o:'-'};
 $('grid').onclick=e=>{
-  const ml=e.target.closest('.rlab');if(ml){const r=ml.dataset.m;muted.has(r)?muted.delete(r):muted.add(r);grid();return}
+  const ml=e.target.closest('.rlab,.mt');if(ml){const r=ml.dataset.m;muted.has(r)?muted.delete(r):muted.add(r);grid();return}
   if(e.target.id==='addrow'){edit(c=>c.extra.push({k:'',s:''}));grid();ui();return}
-  const xm=e.target.closest('.xmute');if(xm){const k='x'+xm.dataset.x;muted.has(k)?muted.delete(k):muted.add(k);grid();return}
   const del=e.target.closest('.xdel');if(del){const j=+del.dataset.x,n=pattern().extra.length;
     for(let i=j;i<n;i++){muted.delete('x'+i);if(i+1<n&&muted.has('x'+(i+1)))muted.add('x'+i)}
     edit(c=>c.extra.splice(j,1));grid();ui();return}
